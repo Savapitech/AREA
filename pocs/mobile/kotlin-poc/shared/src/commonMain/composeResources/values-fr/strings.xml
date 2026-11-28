@@ -1,0 +1,10 @@
+<resources>
+    <string name="title">POC Kotlin AREA</string>
+    <string name="server">Serveur</string>
+    <string name="email">E-mail</string>
+    <string name="password">Mot de passe</string>
+    <string name="log_in">Se connecter</string>
+    <string name="register">S'inscrire</string>
+    <string name="logged_in_as">Connecté en tant que %1$s</string>
+    <string name="other_language">English</string>
+</resources>
