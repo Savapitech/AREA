@@ -1,0 +1,10 @@
+{
+  "title": "AREA React Native POC",
+  "server": "Server",
+  "email": "Email",
+  "password": "Password",
+  "logIn": "Log in",
+  "register": "Register",
+  "loggedInAs": "Logged in as {{email}}",
+  "otherLanguage": "Français"
+}

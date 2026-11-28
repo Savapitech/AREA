@@ -1,0 +1,11 @@
+{
+  "title": "AREA Flutter POC",
+  "server": "Server",
+  "email": "Email",
+  "password": "Password",
+  "logIn": "Log in",
+  "register": "Register",
+  "loggedInAs": "Logged in as {email}",
+  "@loggedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "otherLanguage": "Français"
+}

@@ -1,0 +1,5 @@
+build/
+out/
+.dart_tool/
+ios/Pods/
+android/.gradle/
