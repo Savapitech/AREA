@@ -1,0 +1,10 @@
+{
+  "title": "POC React Native AREA",
+  "server": "Serveur",
+  "email": "E-mail",
+  "password": "Mot de passe",
+  "logIn": "Se connecter",
+  "register": "S'inscrire",
+  "loggedInAs": "Connecté en tant que {{email}}",
+  "otherLanguage": "English"
+}
