@@ -31,9 +31,10 @@ architecture question (see @ref architecture_questions).
 
 ## 3. Method
 
-The group works in **Kanban**, on the GitHub Project
-[AREA](https://github.com/orgs/Savapitech/projects/8), with the three
-milestones as deadlines.
+The group works in **Scrumban**: Scrum's sprints and meetings, on a Kanban
+board. The board is the GitHub Project
+[AREA](https://github.com/orgs/Savapitech/projects/8), and the three
+milestones are the deadlines the sprints lead to.
 
 | Status | Meaning |
 | ------ | ------- |
@@ -42,10 +43,21 @@ milestones as deadlines.
 | Review | A pull request is open and waits for its checks and a review |
 | Done | Merged into `main`, or the result is committed |
 
-Kanban rather than fixed sprints, because the milestones already give the
-deadlines and the work of the Plan was exploratory: tasks of very different
-sizes started and ended at their own pace. Each task stays small enough to be
-done in a few days, and a task blocked in a status is visible on the board.
+| Meeting | When | Purpose |
+| ------- | ---- | ------- |
+| Daily | Every working day during a sprint | What each member did, will do, and what blocks them |
+| Weekly | Once a week | Review of the sprint that ends, planning of the next one, and update of the plan when evidence changed it |
+
+The sprints give a rhythm to plan and review the work, and the board shows its
+state at any time without waiting for a meeting. Each task stays small enough
+to be done within a sprint, and a task blocked in a status is visible on the
+board.
+
+### Communication
+
+The group communicates on **Discord**, between and during the meetings.
+Decisions taken there that matter for the project are written down in the
+issues or in this documentation, so that they do not live only in a chat.
 
 ## 4. Tasks
 

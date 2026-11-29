@@ -49,8 +49,9 @@ comfort, and across several domains.
 - **Security, 3 points.** SEC-CRYPTO and SEC-DEPS protect the most sensitive
   data the product holds, the third party tokens, and its supply chain.
 
-The ownership of each feature is decided with the task breakdown of the
-project.
+The owner of each feature is the assignee of its issues in the project board
+(see @ref project_organization): ownership lives there, so it can change
+without rewriting this page.
 
 **No artificial intelligence feature.** The AI features of the catalogue add
 model evaluation, prompt versioning or human review on top of an AI node, and
