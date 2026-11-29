@@ -17,6 +17,22 @@ of the repository, and every task belongs to one of them.
 | Minimum Viable Product | 2026-12-14 | A deployable product with a workflow running end to end (trigger, condition, two reactions), first technical documentation, updated plan, progress on a third of the feature points |
 | Final Product | 2027-01-19 | The complete product, all selected features, documentation, accessibility audit, post-mortem, defense |
 
+The work between the milestones is split into one-week sprints. Every task
+carries the label of its sprint (`sprint 1` to `sprint 7`) in the project
+board.
+
+| Sprint | Dates | Milestone | Main goal |
+| ------ | ----- | --------- | --------- |
+| 1 | 2026-11-30 to 2026-12-06 | Minimum Viable Product | Repository layout, Docker Compose, CI, data model, local accounts, client skeletons, SYS-SECRETS and SEC-DEPS |
+| 2 | 2026-12-07 to 2026-12-13 | Minimum Viable Product | OAuth 2.0 subscriptions, workflow API and validation, runners (ENG-ASYNC), hooks, GitHub and Discord, builder, SEC-CRYPTO, tests, MVP demo |
+| 3 | 2026-12-14 to 2026-12-20 | Final Product | Google OpenID Connect, Gmail, Notion, Todoist, Telegram and Reachy Mini connectors, mobile services, SYS-HEALTH |
+| 4 | 2026-12-21 to 2026-12-27 | Final Product | ENG-RETRY, SYS-OBS, SYS-BACKUP, Google Calendar, mobile run history |
+| 5 | 2026-12-28 to 2027-01-03 | Final Product | SYS-RELEASE, accessible builder, mobile accessibility and translations, Spotify |
+| 6 | 2027-01-04 to 2027-01-10 | Final Product | SYS-K8S, responsive web and translations, failure path tests, README, HOWTOCONTRIBUTE, accessibility audits |
+| 7 | 2027-01-11 to 2027-01-18 | Final Product | Evidence pages, architecture decisions, final planning, post-mortem, presentation and demo |
+
+Sprints 4 and 5 fall during the holidays and carry less work.
+
 ## 2. Team
 
 | Member | GitHub account |

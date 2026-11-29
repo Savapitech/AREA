@@ -12,19 +12,19 @@ with the subject (`area-additional_features.pdf`).
 The group has four members, so the selection must reach at least 2 × 4 = **8
 points**. We selected **20**.
 
-| Id | Feature | Points | Need behind it, in our words |
-| -- | ------- | -----: | ---------------------------- |
-| ENG-ASYNC | Asynchronous execution | 3 | A slow partner must not slow the API or lose a run: workflows run in separate runners fed by a queue (see @ref workflow_runners). |
-| ENG-RETRY | Retries and idempotency | 2 | A transient error is retried with growing delays, a REAction never has its side effect twice, and a run that keeps failing is kept to be inspected and replayed. |
-| SEC-CRYPTO | Encryption at rest | 2 | A dump of the database must not reveal the OAuth tokens of the users: they are encrypted with an authenticated cipher, with a key outside the code and the database. |
-| SYS-BACKUP | Backup and restore | 2 | Scheduled PostgreSQL backups, stored outside its container, and one command that restores them. |
-| SYS-HEALTH | Health checks | 1 | One endpoint that names the failing dependency (database, identity providers, queue and runners) in under a second. |
-| SYS-K8S | Container orchestration | 3 | The product runs on a Kubernetes cluster with several server replicas and keeps answering when one is deleted. |
-| SYS-SECRETS | Secrets management | 1 | No secret in the sources, the history, the images or the logs, and a complete `.env.example` from which a fresh clone runs. |
-| SEC-DEPS | Dependency scanning | 1 | Vulnerable dependencies of the server and both clients are found on every contribution, and above a threshold they block it. |
-| SYS-OBS | Observability | 3 | Every run is recorded and the product's activity is visible over time: metrics read by Prometheus, a provisioned Grafana dashboard, and views in the web client. |
-| SYS-RELEASE | Release automation | 2 | Every version is built once, tagged with its commit, published, released with its APK and changelog, and rolled back automatically when it breaks. |
-| | **Total** | **20** | |
+| Id | Feature | Points | Owner | Need behind it, in our words |
+| -- | ------- | -----: | ----- | ---------------------------- |
+| ENG-ASYNC | Asynchronous execution | 3 | Savinien | A slow partner must not slow the API or lose a run: workflows run in separate runners fed by a queue (see @ref workflow_runners). |
+| ENG-RETRY | Retries and idempotency | 2 | Savinien | A transient error is retried with growing delays, a REAction never has its side effect twice, and a run that keeps failing is kept to be inspected and replayed. |
+| SEC-CRYPTO | Encryption at rest | 2 | Titouan | A dump of the database must not reveal the OAuth tokens of the users: they are encrypted with an authenticated cipher, with a key outside the code and the database. |
+| SYS-BACKUP | Backup and restore | 2 | Titouan | Scheduled PostgreSQL backups, stored outside its container, and one command that restores them. |
+| SYS-HEALTH | Health checks | 1 | Titouan | One endpoint that names the failing dependency (database, identity providers, queue and runners) in under a second. |
+| SYS-K8S | Container orchestration | 3 | Arthur | The product runs on a Kubernetes cluster with several server replicas and keeps answering when one is deleted. |
+| SYS-SECRETS | Secrets management | 1 | Arthur | No secret in the sources, the history, the images or the logs, and a complete `.env.example` from which a fresh clone runs. |
+| SEC-DEPS | Dependency scanning | 1 | Arthur | Vulnerable dependencies of the server and both clients are found on every contribution, and above a threshold they block it. |
+| SYS-OBS | Observability | 3 | Enzo | Every run is recorded and the product's activity is visible over time: metrics read by Prometheus, a provisioned Grafana dashboard, and views in the web client. |
+| SYS-RELEASE | Release automation | 2 | Enzo | Every version is built once, tagged with its commit, published, released with its APK and changelog, and rolled back automatically when it breaks. |
+| | **Total** | **20** | | |
 
 | Domain | Points | Features |
 | ------ | -----: | -------- |
@@ -49,9 +49,17 @@ comfort, and across several domains.
 - **Security, 3 points.** SEC-CRYPTO and SEC-DEPS protect the most sensitive
   data the product holds, the third party tokens, and its supply chain.
 
-The owner of each feature is the assignee of its issues in the project board
-(see @ref project_organization): ownership lives there, so it can change
-without rewriting this page.
+Each member owns 5 points, so the effort is spread evenly across the group:
+
+| Owner | Features | Points |
+| ----- | -------- | -----: |
+| Savinien | ENG-ASYNC, ENG-RETRY | 5 |
+| Titouan | SEC-CRYPTO, SYS-BACKUP, SYS-HEALTH | 5 |
+| Arthur | SYS-K8S, SYS-SECRETS, SEC-DEPS | 5 |
+| Enzo | SYS-OBS, SYS-RELEASE | 5 |
+
+The owner is also the assignee of the feature's issues in the project board
+(see @ref project_organization). If ownership changes, both are updated.
 
 **No artificial intelligence feature.** The AI features of the catalogue add
 model evaluation, prompt versioning or human review on top of an AI node, and
