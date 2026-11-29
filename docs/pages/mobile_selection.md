@@ -3,8 +3,9 @@
 [TOC]
 
 This document is the mobile part of the front-end technology selection asked
-by the Plan milestone. It lists the technologies we considered for the mobile
-client, the criteria we evaluated them against, security included, the
+by the Plan milestone; the web part is @ref web_selection. It lists the
+technologies we considered for the mobile client, the criteria we evaluated
+them against, security included, the
 comparison we performed and its results, and the final choice with its
 justification. Every measured claim comes from a proof of concept committed in
 the repository and can be reproduced with the commands of

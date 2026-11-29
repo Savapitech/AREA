@@ -18,6 +18,8 @@ they rely on.
 | Know why the data is stored in PostgreSQL | @ref persistence_selection |
 | Know why the server uses TypeORM | @ref persistence_selection_orm |
 | Reproduce the persistence measures | @ref persistence_selection_evidence |
+| Know why the web client uses React | @ref web_selection |
+| Reproduce the web measures | @ref web_selection_evidence |
 | Know why the mobile client uses Flutter | @ref mobile_selection |
 | Reproduce the mobile measures | @ref mobile_selection_evidence |
 | Know why workflows run in separate runners | @ref workflow_runners |
@@ -28,7 +30,7 @@ they rely on.
 | ---- | ----- |
 | Application server | NestJS on Node.js 24, TypeScript |
 | Database | PostgreSQL 17, through TypeORM |
-| Web client | React, TypeScript |
+| Web client | React, TypeScript, React Flow for the builder |
 | Mobile client | Flutter, Dart (Android, iOS as a bonus) |
 | Build and run | Docker Compose |
 | Documentation | Doxygen with doxygen-awesome-css, built with `make docs` |
@@ -47,5 +49,6 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 
 - @subpage backend_selection
 - @subpage persistence_selection
+- @subpage web_selection
 - @subpage mobile_selection
 - @subpage workflow_runners
