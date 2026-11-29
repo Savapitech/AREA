@@ -1,0 +1,127 @@
+# Workflow execution in runners {#workflow_runners}
+
+[TOC]
+
+| Status | Date |
+| ------ | ---- |
+| Accepted | 2026-11-29 |
+
+**Short answer.** The application server does not execute workflows. When a
+hook detects an Action, the server records a run and puts it in a queue.
+Separate processes, the **runners**, take runs from the queue and walk their
+nodes. The API keeps answering the clients whatever the workflows are doing, and
+the execution capacity grows by adding runners, without touching the API.
+
+## 1. Context
+
+A workflow run is the slowest and least predictable work of the product. It
+calls third party services that may answer in seconds or not at all, it
+transforms their data between nodes, and it runs at moments chosen by the
+hooks, not by the users: many workflows can start at the same time.
+
+In @ref backend_selection, the hooks run inside the NestJS process that serves
+the API. If the workflows they start also ran there, every run would share with
+the API:
+
+- **the event loop.** Node.js waits on many HTTP calls at once without effort,
+  but any CPU work done by a run (parsing and mapping large payloads, and later
+  any heavier node) delays every API request queued behind it;
+- **the memory and the database connections.** Payloads of many runs are held
+  at the same time, and runs and API requests draw from the same connection
+  pool;
+- **the failures.** A run that crashes or exhausts the memory takes the API
+  down with it;
+- **the deployments.** Restarting the API to ship a fix interrupts the runs in
+  progress.
+
+The users would see it as a slow or unavailable product exactly when their
+automations are busy, which is when they look at it.
+
+## 2. Decision
+
+- The API and the hooks stay in the NestJS server. A hook that detects an
+  Action records a run in PostgreSQL, with its state, and enqueues its
+  identifier. It does not execute it.
+- The runners are separate processes started from the **same NestJS code
+  base**, with another entry point: a standalone NestJS application
+  (`NestFactory.createApplicationContext`) that loads the workflow engine and
+  the Service modules, but no HTTP server. The node implementations, the
+  Service connectors and the persistence code are written once.
+- A runner takes a run from the queue, executes its nodes in order, writes each
+  node result and the final state to PostgreSQL, and acknowledges the run only
+  then. A run whose runner dies is delivered again to another one.
+- The number of runners and the number of runs each one executes at once are
+  configuration, not code.
+
+The queue technology is not chosen by this page. The candidates are pg-boss,
+which keeps the queue in the PostgreSQL we already run, and BullMQ, which has a
+NestJS module but adds a Redis server. The choice will be measured like the
+other technologies of the project.
+
+## 3. Scaling
+
+Runners hold no state of their own: everything is in the queue and in
+PostgreSQL. Adding capacity is starting more of them.
+
+| Deployment | How capacity is added |
+| ---------- | --------------------- |
+| Docker Compose | `docker compose up --scale runner=4`, or `deploy.replicas` in the compose file |
+| Kubernetes, pool of runners | A Deployment of runners, its replica count driven by the length of the queue (KEDA or a custom metric of the Horizontal Pod Autoscaler) |
+| Kubernetes, one Job per run | Each run is a Kubernetes Job: full isolation of memory and failures between runs, at the cost of starting a pod for every run |
+
+The pool of runners is the default: a run starts as soon as a runner is free,
+with no pod to schedule. A Job per run remains possible for nodes that need
+strong isolation, because a runner and a Job execute the same entry point.
+
+The API scales on its own, by the number of client requests, and the runners
+by the number of runs. Neither has to be sized for the peak of the other.
+
+## 4. Alternatives considered
+
+| Alternative | Why it was rejected for this project |
+| ----------- | ------------------------------------ |
+| Execute the run in the server process, right after the hook detects it | Every point of section 1: the API shares its event loop, memory, connections, failures and deployments with the runs. |
+| Worker threads inside the server process | The CPU work leaves the event loop, but the memory, the failures and the deployments are still shared, and capacity can only grow by growing the API. |
+| One service per Service connector (microservices) | Many deployables for four members, a network hop between the nodes of one run, and no need for it: the load is per run, not per connector. |
+| Serverless functions per node | A platform dependency the subject does not ask for, and Docker Compose must run the whole product locally. |
+
+## 5. Consequences
+
+**What we gain.**
+
+- The API latency no longer depends on the workflows in progress.
+- A run that fails or crashes affects its runner only. The run is retried on
+  another runner, and the API is untouched.
+- Deploying the API does not interrupt runs, and runners can be restarted
+  without losing the runs waiting in the queue.
+- Capacity is a number in the configuration, for Compose and for Kubernetes.
+
+**What it costs.**
+
+- One more component to run, the queue, and one more process type to deploy
+  and monitor.
+- A run may be delivered more than once (after a runner crash, for instance).
+  Side-effecting REActions must therefore be idempotent, which is the subject
+  of retries and idempotency in the catalogue.
+- A run is no longer a single call stack: following it means reading its state
+  and node results in the database, which the run records must make easy.
+- A small delay between the detection and the start of the run: the time to go
+  through the queue.
+
+**Link with the catalogue.** This decision is the base of ENG-ASYNC (execution
+outside the request, a justified broker or job queue, a worker that can be
+stopped and restarted without losing work, capacity through configuration) and
+makes ENG-RETRY and SYS-K8S (several replicas, one deleted while the product
+keeps answering) easier to deliver.
+
+## 6. How it will be verified
+
+These claims are not measured yet. They become evidence at the MVP with:
+
+- a load of runs whose nodes do CPU work, while the API latency is measured,
+  once with the runs in the server and once in the runners;
+- a runner stopped with runs waiting in the queue, then restarted: every run
+  completes, none is lost;
+- a runner killed in the middle of a run: the run is delivered again and
+  completes once;
+- `docker compose up --scale runner=N`: the throughput of runs grows with N.

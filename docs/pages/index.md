@@ -20,6 +20,7 @@ they rely on.
 | Reproduce the persistence measures | @ref persistence_selection_evidence |
 | Know why the mobile client uses Flutter | @ref mobile_selection |
 | Reproduce the mobile measures | @ref mobile_selection_evidence |
+| Know why workflows run in separate runners | @ref workflow_runners |
 
 ## Project at a glance
 
@@ -47,3 +48,4 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage backend_selection
 - @subpage persistence_selection
 - @subpage mobile_selection
+- @subpage workflow_runners
