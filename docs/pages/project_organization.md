@@ -70,6 +70,9 @@ The group communicates on **Discord**, between and during the meetings.
   that the order of the work is visible.
 - **The pull request closes its issue**, which moves it to Done.
 
+The whole breakdown, with the owner, priority, sprint, estimate and
+dependencies of each task, is in @ref task_breakdown.
+
 ## 5. Code
 
 - **Branches.** One branch per piece of work, named after its kind:
