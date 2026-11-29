@@ -56,8 +56,6 @@ board.
 ### Communication
 
 The group communicates on **Discord**, between and during the meetings.
-Decisions taken there that matter for the project are written down in the
-issues or in this documentation, so that they do not live only in a chat.
 
 ## 4. Tasks
 
