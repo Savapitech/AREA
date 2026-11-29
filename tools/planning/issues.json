@@ -1,0 +1,2937 @@
+[
+ {
+  "key": "T01",
+  "title": "Set up the repository layout",
+  "body": "Create the server, web, mobile and deploy folders and agree on the shared conventions: lint configs, editor config, folder names.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": null
+ },
+ {
+  "key": "T02",
+  "title": "Docker Compose for the whole stack",
+  "body": "One compose file that starts PostgreSQL, Redis, the server, the runner, the web client, the APK build and Mailpit. Every variable it needs is listed in .env.example with a harmless value.\n\nEstimate: 1.5 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T01"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T02.1",
+  "title": "Compose: PostgreSQL, Redis and Mailpit",
+  "body": "Add the three services with their volumes and health checks.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T02"
+ },
+ {
+  "key": "T02.2",
+  "title": "Compose: server and runner",
+  "body": "Dockerfiles for the server and the runner, and their services in the compose file.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T02"
+ },
+ {
+  "key": "T02.3",
+  "title": "Compose: web client, APK build and .env.example",
+  "body": "Serve the web client, produce the APK in a shared volume, and list every variable in .env.example.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T02"
+ },
+ {
+  "key": "T03",
+  "title": "CI: lint, test and build on every pull request",
+  "body": "Add the jobs for the server, the web client and the mobile app. A failing job must block the pull request. The APK is built on an x86_64 runner because the Android build tools hang under emulation on Apple Silicon.\n\nEstimate: 1.5 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T01"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T03.1",
+  "title": "CI: server job",
+  "body": "Lint, tests and build of the server.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T03"
+ },
+ {
+  "key": "T03.2",
+  "title": "CI: web job",
+  "body": "Lint, tests and build of the web client.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T03"
+ },
+ {
+  "key": "T03.3",
+  "title": "CI: mobile job",
+  "body": "flutter analyze, tests and the release APK, on an x86_64 runner.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "infra",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T03"
+ },
+ {
+  "key": "T04",
+  "title": "Server skeleton",
+  "body": "NestJS project with configuration from the environment, TypeORM migrations instead of synchronize, and Swagger with the compiler plugin so request bodies are documented.\n\nEstimate: 1 day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T01"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T05",
+  "title": "Data model and migrations",
+  "body": "Tables for users, external identities, service subscriptions with their tokens, workflows, nodes, runs and node results.\n\nEstimate: 1.5 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T04"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T05.1",
+  "title": "Tables: users and external identities",
+  "body": "A user can have a local password, a Google identity, or both.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T05"
+ },
+ {
+  "key": "T05.2",
+  "title": "Tables: service subscriptions and tokens",
+  "body": "One row per user and service, with the delegated tokens and their expiry.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T05"
+ },
+ {
+  "key": "T05.3",
+  "title": "Tables: workflows, nodes and runs",
+  "body": "Workflows with their nodes and edges, runs and the result of each node.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T05"
+ },
+ {
+  "key": "T06",
+  "title": "Web client skeleton",
+  "body": "React with Vite, routing, react-i18next with French and English, and a TypeScript client generated from the server OpenAPI.\n\nEstimate: 1 day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T04"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T07",
+  "title": "Mobile app skeleton",
+  "body": "Flutter app with gen-l10n in French and English, a settings screen for the server address, a Dart client generated from the server OpenAPI and secure storage for the token.\n\nEstimate: 1 day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "mobile",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T04"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T08",
+  "title": "Local accounts",
+  "body": "Registration, email confirmation and login with a JWT. A login with an unknown email must take the same time as with a known one, so accounts cannot be guessed.\n\nEstimate: 2 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T05"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T08.1",
+  "title": "Registration",
+  "body": "Create an account with an email and a hashed password.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T08"
+ },
+ {
+  "key": "T08.2",
+  "title": "Email confirmation",
+  "body": "Send a confirmation link, caught by Mailpit in development. Unconfirmed accounts cannot log in.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T08"
+ },
+ {
+  "key": "T08.3",
+  "title": "Login and JWT guard",
+  "body": "Return a JWT on login and protect the routes that need a user.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T08"
+ },
+ {
+  "key": "T08.4",
+  "title": "Same login time for unknown emails",
+  "body": "Compare against a dummy hash when the email does not exist, and add a test that measures both cases.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T08"
+ },
+ {
+  "key": "T09",
+  "title": "Login with Google (OpenID Connect)",
+  "body": "Log in with a Google account and link it to a local account. Write down the linking rules. Add the button to the web client.\n\nEstimate: 2 days. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "server",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T08"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T09.1",
+  "title": "Google OpenID Connect flow",
+  "body": "Server side of the login with Google.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "server",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T09"
+ },
+ {
+  "key": "T09.2",
+  "title": "Document the identity linking rules",
+  "body": "When a Google account is linked to an existing local account, and when a new account is created.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "server",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T09"
+ },
+ {
+  "key": "T09.3",
+  "title": "Web: login with Google button",
+  "body": "Button and callback page in the web client.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "server",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T09"
+ },
+ {
+  "key": "T10",
+  "title": "Subscribe to services with OAuth 2.0",
+  "body": "Generic flow to connect a user to a service: authorization, callback with state and PKCE when the service supports it, token refresh, and revocation when the user unsubscribes. Document how delegated tokens are kept and removed.\n\nEstimate: 2 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T05"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T10.1",
+  "title": "OAuth authorization and callback",
+  "body": "Redirect to the service, check the state on return, use PKCE when supported, store the tokens.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T10"
+ },
+ {
+  "key": "T10.2",
+  "title": "Token refresh and revocation",
+  "body": "Refresh expired tokens before use, revoke and delete them when the user unsubscribes.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T10"
+ },
+ {
+  "key": "T10.3",
+  "title": "Document the delegated token lifecycle",
+  "body": "How tokens are obtained, stored, refreshed and deleted.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T10"
+ },
+ {
+  "key": "T11",
+  "title": "Node interface and service catalogue",
+  "body": "Common interface for every node type (validate, execute, declared output keys), registry filled at start-up, and the about.json endpoint that lists services, Actions and REActions for the clients.\n\nEstimate: 1.5 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T05"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T11.1",
+  "title": "Node interface",
+  "body": "validate, execute and the list of keys each node publishes.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T11"
+ },
+ {
+  "key": "T11.2",
+  "title": "Node registry",
+  "body": "Node types register themselves at start-up. No dynamic loading.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T11"
+ },
+ {
+  "key": "T11.3",
+  "title": "about.json endpoint",
+  "body": "Versioned description of the services, Actions and REActions with their parameters, built from the registry.\n\nEstimate: half a day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T11"
+ },
+ {
+  "key": "T12",
+  "title": "Workflow API with validation on save",
+  "body": "Endpoints to create, list, update, enable and delete workflows. Saving checks the structure (at most one condition, two branches that never merge) and refuses key paths to keys that were not declared.\n\nEstimate: 2 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T05",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T12.1",
+  "title": "Workflow endpoints",
+  "body": "Create, list, update, enable, disable and delete.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T12"
+ },
+ {
+  "key": "T12.2",
+  "title": "Structure validation",
+  "body": "At most one condition, two branches that never merge, any number of reactions.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T12"
+ },
+ {
+  "key": "T12.3",
+  "title": "Key path validation",
+  "body": "Refuse a reference to a key the earlier node does not declare.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T12"
+ },
+ {
+  "key": "T12.4",
+  "title": "Tests with invalid workflows",
+  "body": "Nested condition, merging branches, unknown key path, and a valid workflow with five reactions.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T12"
+ },
+ {
+  "key": "T13",
+  "title": "Key path substitution",
+  "body": "Replace references like {{ trigger.subject }} with the values of earlier nodes. Data only, user text is never evaluated. Decide and document what happens when a value is missing at run time.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T12"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T14",
+  "title": "ENG-ASYNC: job queue and runners",
+  "body": "Workflow runs go into a queue and are executed by runner processes separate from the API. Compare BullMQ and pg-boss before choosing. Calls to third parties have timeouts and the number of runners comes from the configuration.\n\nEstimate: 3 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T02",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T14.1",
+  "title": "Compare BullMQ and pg-boss",
+  "body": "Same scenario on both, write down the result and the choice.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T14"
+ },
+ {
+  "key": "T14.2",
+  "title": "Enqueue a run when an Action is detected",
+  "body": "The hook only records the run and puts it in the queue.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T14"
+ },
+ {
+  "key": "T14.3",
+  "title": "Runner entry point",
+  "body": "Start the NestJS app without HTTP server and consume the queue.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T14"
+ },
+ {
+  "key": "T14.4",
+  "title": "Timeouts on third party calls",
+  "body": "Every outgoing call has a timeout, written in the documentation.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T14"
+ },
+ {
+  "key": "T14.5",
+  "title": "Runner capacity from configuration",
+  "body": "Concurrency per runner from an environment variable, several runners with docker compose up --scale.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T14"
+ },
+ {
+  "key": "T15",
+  "title": "Run workflows in the runners",
+  "body": "The runner walks the nodes in order, follows the right branch of the condition, saves the run and the result of each node, and the API exposes the run history.\n\nEstimate: 2 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T13",
+   "T14"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T15.1",
+  "title": "Walk the nodes",
+  "body": "Run the nodes in order and follow the branch chosen by the condition.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T15"
+ },
+ {
+  "key": "T15.2",
+  "title": "Save runs and node results",
+  "body": "Status, timing, inputs and outputs of each node.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T15"
+ },
+ {
+  "key": "T15.3",
+  "title": "Run history endpoints",
+  "body": "List the runs of a workflow and show the detail of one run.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T15"
+ },
+ {
+  "key": "T16",
+  "title": "Hooks: detect Actions by polling",
+  "body": "Scheduler that polls the services, skips events already seen (unique source and external id) and enqueues a run for each new one.\n\nEstimate: 1.5 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T14"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T16.1",
+  "title": "Polling scheduler",
+  "body": "Poll each subscribed Action at its interval.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T16"
+ },
+ {
+  "key": "T16.2",
+  "title": "Skip events already seen",
+  "body": "Unique constraint on the source and the external id of the event.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T16"
+ },
+ {
+  "key": "T16.3",
+  "title": "Enqueue runs for new events",
+  "body": "One run per new event, with tests.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "server",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T16"
+ },
+ {
+  "key": "T17",
+  "title": "Gmail connector",
+  "body": "Actions: mail received (filter on sender or subject), mail with an attachment. REActions: send a mail, label or archive a mail.\n\nEstimate: 2 days. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T17.1",
+  "title": "Gmail: mail received",
+  "body": "Action with a filter on the sender or the subject.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T17"
+ },
+ {
+  "key": "T17.2",
+  "title": "Gmail: mail with an attachment",
+  "body": "Action that publishes the file names.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T17"
+ },
+ {
+  "key": "T17.3",
+  "title": "Gmail: send a mail",
+  "body": "REAction with recipient, subject and body.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T17"
+ },
+ {
+  "key": "T17.4",
+  "title": "Gmail: label or archive a mail",
+  "body": "REAction on the mail that triggered the workflow.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T17"
+ },
+ {
+  "key": "T18",
+  "title": "GitHub connector",
+  "body": "Actions: issue opened, pull request opened, release published. REActions: create an issue, comment on an issue or a pull request.\n\nEstimate: 2 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T18.1",
+  "title": "GitHub actions",
+  "body": "Issue opened, pull request opened, release published.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T18"
+ },
+ {
+  "key": "T18.2",
+  "title": "GitHub reactions",
+  "body": "Create an issue, comment on an issue or a pull request.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T18"
+ },
+ {
+  "key": "T19",
+  "title": "Discord connector",
+  "body": "Bot installed on the user's server through OAuth 2.0. Action: message containing a keyword in a channel. REAction: send a message to a channel.\n\nEstimate: 1.5 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T19.1",
+  "title": "Discord: bot installation",
+  "body": "Install the bot on a server through the OAuth 2.0 flow.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T19"
+ },
+ {
+  "key": "T19.2",
+  "title": "Discord: message with a keyword",
+  "body": "Action on new messages of a channel.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T19"
+ },
+ {
+  "key": "T19.3",
+  "title": "Discord: send a message",
+  "body": "REAction that posts to a channel.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "connector",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T19"
+ },
+ {
+  "key": "T20",
+  "title": "Web: register and login pages",
+  "body": "Pages to register, confirm the email and log in.\n\nEstimate: 1.5 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T06",
+   "T08"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T20.1",
+  "title": "Web: register and confirmation pages",
+  "body": "Form, error messages and the page opened from the confirmation link.\n\nEstimate: 0.75 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T20"
+ },
+ {
+  "key": "T20.2",
+  "title": "Web: login page and session",
+  "body": "Keep the session, redirect to the login page when it expires.\n\nEstimate: 0.75 days. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T20"
+ },
+ {
+  "key": "T21",
+  "title": "Web: services page",
+  "body": "List the services from about.json, connect and disconnect them through OAuth.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T10",
+   "T20"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T22",
+  "title": "Web: workflow list",
+  "body": "List the user's workflows and let them enable, disable or delete one.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T12",
+   "T20"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T23",
+  "title": "Web: workflow builder",
+  "body": "React Flow canvas to place the trigger, the condition and the reactions. The form of each node comes from the catalogue, the user picks values of earlier nodes for key paths, and the errors returned on save are shown on the right node.\n\nEstimate: 3 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T12",
+   "T21"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T23.1",
+  "title": "Builder: canvas",
+  "body": "Place and connect the trigger, the condition and the reactions.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T23"
+ },
+ {
+  "key": "T23.2",
+  "title": "Builder: node forms from the catalogue",
+  "body": "Generate each form from the parameters given by about.json.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T23"
+ },
+ {
+  "key": "T23.3",
+  "title": "Builder: key path picker",
+  "body": "Pick a value published by an earlier node instead of typing it.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T23"
+ },
+ {
+  "key": "T23.4",
+  "title": "Builder: save and show errors",
+  "body": "Send the workflow and show each server error on its node.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "web",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T23"
+ },
+ {
+  "key": "T24",
+  "title": "Mobile: login and registration",
+  "body": "Screens to register and log in. The token is kept in secure storage and removed on logout.\n\nEstimate: 1.5 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "mobile",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T07",
+   "T08"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T24.1",
+  "title": "Mobile: login and registration screens",
+  "body": "Forms with their error messages, in French and English.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "mobile",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T24"
+ },
+ {
+  "key": "T24.2",
+  "title": "Mobile: token storage and logout",
+  "body": "Keep the token in the Keystore or Keychain, remove it on logout.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "mobile",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T24"
+ },
+ {
+  "key": "T25",
+  "title": "Mobile: workflow list",
+  "body": "List the user's workflows and enable or disable them.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T24"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T26",
+  "title": "SYS-HEALTH: health endpoint",
+  "body": "GET /health reports the database, Google, Redis and the runners one by one, answers in less than a second even when one is down, and never shows a secret or a stack trace.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T14"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T27",
+  "title": "SYS-SECRETS: secret scanning",
+  "body": "Scan the current files and the whole git history in CI, and check that no secret ends up in the logs of the services.\n\nEstimate: 1 day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T02",
+   "T03"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T28",
+  "title": "SEC-DEPS: dependency scanning",
+  "body": "Run OSV-Scanner on the server, the web client and the mobile app in CI. Findings above the chosen severity block the pull request. Keep the report reachable.\n\nEstimate: 1 day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T03"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T29",
+  "title": "SEC-CRYPTO: encrypt tokens at rest",
+  "body": "Encrypt third party tokens with AES-256-GCM. The key is not in the code, the repository or the database. Altered ciphertext must be refused. Document key rotation.\n\nEstimate: 1.5 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T10"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T29.1",
+  "title": "Encrypt tokens with AES-256-GCM",
+  "body": "Encrypt on write, decrypt on use.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T29"
+ },
+ {
+  "key": "T29.2",
+  "title": "Key provisioning and rotation",
+  "body": "Where the key comes from, and what happens to data encrypted with the old key.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T29"
+ },
+ {
+  "key": "T29.3",
+  "title": "Tamper test and database dump",
+  "body": "Change one byte of a token and check it is refused. Compare a dump before and after encryption.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T29"
+ },
+ {
+  "key": "T30",
+  "title": "ENG-ASYNC: evidence",
+  "body": "Show that work survives a runner restart: stop the runner, trigger runs, start it again, every run completes once.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "feature",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T15"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T31",
+  "title": "OpenAPI contract test",
+  "body": "Test in CI that fails when the server routes and the OpenAPI description disagree.\n\nEstimate: 1 day. Sprint 1, 30 November to 6 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "quality",
+   "sprint 1"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T04",
+   "T03"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T32",
+  "title": "Tests of the main behaviours",
+  "body": "Unit and functional tests for authentication, workflow validation and execution.\n\nEstimate: 1.5 days. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "quality",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T08",
+   "T12",
+   "T15"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T32.1",
+  "title": "Tests: authentication",
+  "body": "Registration, confirmation, login, wrong password, expired token.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "quality",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T32"
+ },
+ {
+  "key": "T32.2",
+  "title": "Tests: workflow validation",
+  "body": "Valid and invalid workflows.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "quality",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T32"
+ },
+ {
+  "key": "T32.3",
+  "title": "Tests: execution",
+  "body": "Both branches of a condition, a failing node, a missing value.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P0",
+   "quality",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": "T32"
+ },
+ {
+  "key": "T33",
+  "title": "First technical documentation",
+  "body": "Describe the core architecture, the workflow model and what happens when a node fails.\n\nEstimate: 1 day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P0",
+   "docs",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T12",
+   "T15"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T34",
+  "title": "Update the plan for the MVP",
+  "body": "Update the task breakdown, write what changed since the Plan and why, and decide if the feature selection changes.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "docs",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [],
+  "parent": null
+ },
+ {
+  "key": "T35",
+  "title": "MVP demo workflow",
+  "body": "On a fresh Docker Compose stack: a GitHub issue is opened, a condition checks its title, then a Discord message is sent and the issue gets a comment.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P0",
+   "demo",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T15",
+   "T16",
+   "T18",
+   "T19",
+   "T23"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T36",
+  "title": "MVP rehearsal",
+  "body": "Each member presents what they built and why, then we run the demo.\n\nEstimate: half a day. Sprint 2, 7 December to 13 December.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "demo",
+   "sprint 2"
+  ],
+  "milestone": 2,
+  "deps": [
+   "T35"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T37",
+  "title": "Google Calendar connector",
+  "body": "Actions: event starting in a given number of minutes, event created. REAction: create an event.\n\nEstimate: 1.5 days. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T37.1",
+  "title": "Google Calendar actions",
+  "body": "Event starting soon, event created.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T37"
+ },
+ {
+  "key": "T37.2",
+  "title": "Google Calendar: create an event",
+  "body": "REAction with title, start and end.\n\nEstimate: half a day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T37"
+ },
+ {
+  "key": "T38",
+  "title": "Notion connector",
+  "body": "Action: page added to a database. REActions: create a page in a database, append content to a page.\n\nEstimate: 1.5 days. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T38.1",
+  "title": "Notion: page added to a database",
+  "body": "Action on a database chosen by the user.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T38"
+ },
+ {
+  "key": "T38.2",
+  "title": "Notion reactions",
+  "body": "Create a page in a database, append content to a page.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T38"
+ },
+ {
+  "key": "T39",
+  "title": "Todoist connector",
+  "body": "Actions: task completed, task created with a given label. REActions: create a task, complete a task.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T40",
+  "title": "Telegram connector",
+  "body": "Uses a bot token. Action: message received by the bot. REAction: send a message.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T41",
+  "title": "Reachy Mini connector",
+  "body": "Connect the robot through the REST API of its daemon on the local network. The robot address given by the user is checked before any call.\n\nEstimate: 3 days. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T11",
+   "T16"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T41.1",
+  "title": "Reachy: robot address",
+  "body": "Store the address in the subscription and refuse anything that is not a local robot.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T41"
+ },
+ {
+  "key": "T41.2",
+  "title": "Reachy: NFC tag and movement actions",
+  "body": "NFC tag scanned, robot picked up or shaken (IMU).\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T41"
+ },
+ {
+  "key": "T41.3",
+  "title": "Reachy: speech and face actions",
+  "body": "Speech detected with its direction, face detected.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T41"
+ },
+ {
+  "key": "T41.4",
+  "title": "Reachy: emotion and sound reactions",
+  "body": "Play an emotion or a dance, play a sound.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T41"
+ },
+ {
+  "key": "T41.5",
+  "title": "Reachy: head and sleep reactions",
+  "body": "Turn the head towards a direction, wake up or go to sleep.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T41"
+ },
+ {
+  "key": "T41.6",
+  "title": "Reachy: tests with a mock of the robot",
+  "body": "Record real answers of the robot API and test the connector against them.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "connector",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T41"
+ },
+ {
+  "key": "T42",
+  "title": "Spotify connector",
+  "body": "Action: track liked. REActions: add a track to a playlist, like a track.\n\nEstimate: 1.5 days. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P2",
+   "connector",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T10",
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T42.1",
+  "title": "Spotify: track liked",
+  "body": "Action on the liked tracks of the user.\n\nEstimate: half a day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P2",
+   "connector",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T42"
+ },
+ {
+  "key": "T42.2",
+  "title": "Spotify reactions",
+  "body": "Add a track to a playlist, like a track.\n\nEstimate: 1 day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P2",
+   "connector",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T42"
+ },
+ {
+  "key": "T43",
+  "title": "ENG-RETRY: retries and idempotency",
+  "body": "Failed nodes are retried a limited number of times with growing delays. A REAction with a side effect is never done twice. Runs that keep failing go to a dead letter store where they can be read and replayed.\n\nEstimate: 3 days. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T15"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T43.1",
+  "title": "Retry policy",
+  "body": "Number of attempts and delays from the configuration.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T43"
+ },
+ {
+  "key": "T43.2",
+  "title": "Idempotent reactions",
+  "body": "A retried REAction must not repeat its side effect. Explain the mechanism.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T43"
+ },
+ {
+  "key": "T43.3",
+  "title": "Dead letter store and replay",
+  "body": "Keep runs that exhausted their retries, list them and replay one.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T43"
+ },
+ {
+  "key": "T44",
+  "title": "SYS-OBS: observability",
+  "body": "Every run is recorded and never rewritten. Run count, failure rate and duration are exposed for Prometheus, a Grafana dashboard comes up with the stack, and the web client shows the activity over a period and the AREA that fail most.\n\nEstimate: 3 days. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T15"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T44.1",
+  "title": "Immutable run records",
+  "body": "A finished run cannot be changed, and we can explain how this is enforced.\n\nEstimate: half a day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T44"
+ },
+ {
+  "key": "T44.2",
+  "title": "Prometheus metrics",
+  "body": "Run count, failure rate and duration on a metrics endpoint.\n\nEstimate: half a day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T44"
+ },
+ {
+  "key": "T44.3",
+  "title": "Grafana dashboard",
+  "body": "Provisioned with the stack, no manual setup.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T44"
+ },
+ {
+  "key": "T44.4",
+  "title": "Web: activity views",
+  "body": "How much the product ran over a period, which AREA fails most.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T44"
+ },
+ {
+  "key": "T45",
+  "title": "SYS-BACKUP: backup and restore",
+  "body": "Scheduled backups of PostgreSQL stored outside its container, one command to restore, and the worst case data loss written down.\n\nEstimate: 1.5 days. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T02",
+   "T29"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T45.1",
+  "title": "Scheduled database backups",
+  "body": "Timestamped pg_dump on a schedule, stored outside the database container.\n\nEstimate: half a day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T45"
+ },
+ {
+  "key": "T45.2",
+  "title": "Restore command",
+  "body": "One script that restores a given backup.\n\nEstimate: half a day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T45"
+ },
+ {
+  "key": "T45.3",
+  "title": "Document backup guarantees",
+  "body": "Worst case data loss from the schedule, and how tokens are protected in backups.\n\nEstimate: half a day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T45"
+ },
+ {
+  "key": "T46",
+  "title": "SYS-RELEASE: release automation",
+  "body": "Images built once per commit and published, a release with the APK and a changelog on each version tag, deployment of published images with automatic rollback, and a status badge in the README.\n\nEstimate: 3 days. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T03"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T46.1",
+  "title": "Publish images tagged with the commit",
+  "body": "Build the server and web images once on main and push them to a registry.\n\nEstimate: half a day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T46"
+ },
+ {
+  "key": "T46.2",
+  "title": "Release on version tag",
+  "body": "GitHub release with the image tags, the APK and a changelog since the last release.\n\nEstimate: 1 day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T46"
+ },
+ {
+  "key": "T46.3",
+  "title": "Deploy and roll back",
+  "body": "Deploy the published images, check after deployment, put the previous release back if the check fails.\n\nEstimate: 1 day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T46"
+ },
+ {
+  "key": "T46.4",
+  "title": "Redeploy an older release and README badge",
+  "body": "One command to deploy any earlier release, and the CI status badge in the README.\n\nEstimate: half a day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T46"
+ },
+ {
+  "key": "T47",
+  "title": "SYS-K8S: run on Kubernetes",
+  "body": "Manifests for the whole product, several server replicas that keep answering when one is deleted, configuration and secrets from the cluster, and the hooks detecting each event once.\n\nEstimate: 3.5 days. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T46",
+   "T27"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T47.1",
+  "title": "Kubernetes manifests",
+  "body": "Deployments, services, entry point, configuration and secrets in a k8s folder.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T47"
+ },
+ {
+  "key": "T47.2",
+  "title": "Replicas, config and secrets from the cluster",
+  "body": "Several server replicas, nothing read from the image or files.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T47"
+ },
+ {
+  "key": "T47.3",
+  "title": "Hooks with several replicas",
+  "body": "Each event must be detected once even with three replicas.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T47"
+ },
+ {
+  "key": "T47.4",
+  "title": "Diagnose a broken component",
+  "body": "Break one component on purpose and find the problem with kubectl.\n\nEstimate: half a day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "feature",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T47"
+ },
+ {
+  "key": "T48",
+  "title": "Mobile: login with Google",
+  "body": "Log in with Google in the system browser and come back to the app with a deep link.\n\nEstimate: 1.5 days. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T09",
+   "T24"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T48.1",
+  "title": "Mobile: Google login in the browser",
+  "body": "Open the system browser and return through a deep link.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T48"
+ },
+ {
+  "key": "T48.2",
+  "title": "Mobile: tests of the login flow",
+  "body": "Success, cancel and error cases.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T48"
+ },
+ {
+  "key": "T49",
+  "title": "Mobile: services screen",
+  "body": "List the services and connect them through OAuth in the browser.\n\nEstimate: 1.5 days. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T10",
+   "T24"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T49.1",
+  "title": "Mobile: services list",
+  "body": "Built from about.json.\n\nEstimate: half a day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T49"
+ },
+ {
+  "key": "T49.2",
+  "title": "Mobile: connect a service",
+  "body": "OAuth in the system browser, back to the app when done.\n\nEstimate: 1 day. Sprint 3, 14 December to 20 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 3"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T49"
+ },
+ {
+  "key": "T50",
+  "title": "Mobile: run history",
+  "body": "Show what each workflow did: its last runs and their result.\n\nEstimate: 1 day. Sprint 4, 21 December to 27 December.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 4"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T15",
+   "T25"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T51",
+  "title": "Mobile: accessibility and translations",
+  "body": "meetsGuideline tests on every screen and French and English on the whole flow.\n\nEstimate: 1 day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "mobile",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T49"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T52",
+  "title": "Web: accessible builder",
+  "body": "The builder must work with the keyboard only and with a screen reader, also for workflows with four reactions or more.\n\nEstimate: 2 days. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T23"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T52.1",
+  "title": "Builder: keyboard use",
+  "body": "Add, move, connect and edit nodes without a mouse.\n\nEstimate: 1 day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T52"
+ },
+ {
+  "key": "T52.2",
+  "title": "Builder: screen reader",
+  "body": "Nodes and changes are announced.\n\nEstimate: half a day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T52"
+ },
+ {
+  "key": "T52.3",
+  "title": "Builder: four reactions and more",
+  "body": "Large workflows stay readable.\n\nEstimate: half a day. Sprint 5, 28 December to 3 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 5"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T52"
+ },
+ {
+  "key": "T53",
+  "title": "Web: responsive layout and translations",
+  "body": "Usable on small screens, same look on every page, French and English on the whole flow.\n\nEstimate: 1.5 days. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T23"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T53.1",
+  "title": "Web: responsive layout",
+  "body": "Pages usable on a phone and a desktop.\n\nEstimate: 0.75 days. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T53"
+ },
+ {
+  "key": "T53.2",
+  "title": "Web: French and English everywhere",
+  "body": "From registration to the creation of an AREA.\n\nEstimate: 0.75 days. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "web",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T53"
+ },
+ {
+  "key": "T54",
+  "title": "Mobile: iOS build",
+  "body": "Build and run the app on iOS. Bonus.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P2",
+   "mobile",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T49"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T55",
+  "title": "Tests of success and failure paths",
+  "body": "Complete the tests of the server and the clients on the important success and failure paths.\n\nEstimate: 2 days. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "quality",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T32"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T55.1",
+  "title": "Server failure path tests",
+  "body": "Third party errors, timeouts, invalid input, missing values.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "quality",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T55"
+ },
+ {
+  "key": "T55.2",
+  "title": "Client failure path tests",
+  "body": "Network errors and server errors in the web client and the app.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "quality",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T55"
+ },
+ {
+  "key": "T56",
+  "title": "Incident demo workflow",
+  "body": "A Gmail alert, a condition on its subject, then a GitHub issue, a Notion page, a Todoist task, a Discord message and a Reachy emotion.\n\nEstimate: half a day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "demo",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T17",
+   "T37",
+   "T38",
+   "T39",
+   "T41"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T57",
+  "title": "README",
+  "body": "How to set up and run the project, how to use it, and the public API.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": null
+ },
+ {
+  "key": "T58",
+  "title": "HOWTOCONTRIBUTE",
+  "body": "How to add a service, an Action, a REAction and a node type, step by step.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T11"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T59",
+  "title": "Persistence and workflow model documentation",
+  "body": "Final version of the persistence model, the important data structures, the workflow model and its failure semantics.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T33"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T60",
+  "title": "Web accessibility audit report",
+  "body": "What was measured, with which tool, on which screens, what was fixed and what was not, and why.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T52",
+   "T53"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T61",
+  "title": "Mobile accessibility audit report",
+  "body": "What was measured, with which tool, on which screens, what was fixed and what was not, and why.\n\nEstimate: 1 day. Sprint 6, 4 January to 10 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 6"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T51"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T62",
+  "title": "ENG-ASYNC and ENG-RETRY evidence pages",
+  "body": "For each acceptance criterion, how to see it.\n\nEstimate: 1 day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T43"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T63",
+  "title": "SEC-CRYPTO, SYS-BACKUP and SYS-HEALTH evidence pages",
+  "body": "For each acceptance criterion, how to see it. SEC-CRYPTO follows the security evidence template.\n\nEstimate: 1 day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "Titouanhct"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T45"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T64",
+  "title": "SYS-OBS and SYS-RELEASE evidence pages",
+  "body": "For each acceptance criterion, how to see it.\n\nEstimate: 1 day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "eiffis"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T44",
+   "T46"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T65",
+  "title": "SYS-K8S, SYS-SECRETS and SEC-DEPS evidence pages",
+  "body": "For each acceptance criterion, how to see it. SEC-DEPS follows the security evidence template.\n\nEstimate: 1 day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T47"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T66",
+  "title": "Architecture decisions and answers to our questions",
+  "body": "Important decisions with their alternatives, consequences and later changes, and each member's answer to their architecture question.\n\nEstimate: 1 day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": null
+ },
+ {
+  "key": "T67",
+  "title": "Final planning and post-mortem",
+  "body": "Planning that matches what really happened, and a post-mortem: what worked, what failed, what changed and what we would do differently.\n\nEstimate: 1 day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P1",
+   "docs",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": null
+ },
+ {
+  "key": "T68",
+  "title": "Final presentation and demo",
+  "body": "Slides, the demo script and a recording to use if a third party service or the robot fails.\n\nEstimate: 1.5 days. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "demo",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [
+   "T56"
+  ],
+  "parent": null
+ },
+ {
+  "key": "T68.1",
+  "title": "Slides",
+  "body": "Product, context, architecture and decisions.\n\nEstimate: half a day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "demo",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T68"
+ },
+ {
+  "key": "T68.2",
+  "title": "Demo script",
+  "body": "Order of the demo and what each member shows.\n\nEstimate: half a day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "demo",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T68"
+ },
+ {
+  "key": "T68.3",
+  "title": "Fallback recording",
+  "body": "Record the demo in case a third party or the robot fails on the day.\n\nEstimate: half a day. Sprint 7, 11 January to 18 January.",
+  "assignees": [
+   "savalet",
+   "Titouanhct",
+   "eiffis",
+   "Arthur-gtr"
+  ],
+  "labels": [
+   "P0",
+   "demo",
+   "sprint 7"
+  ],
+  "milestone": 3,
+  "deps": [],
+  "parent": "T68"
+ }
+]

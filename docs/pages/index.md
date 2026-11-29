@@ -22,10 +22,12 @@ they rely on.
 | Reproduce the web measures | @ref web_selection_evidence |
 | Know why the mobile client uses Flutter | @ref mobile_selection |
 | Reproduce the mobile measures | @ref mobile_selection_evidence |
+| Know which services, Actions and REActions the product offers | @ref services |
 | Know why workflows run in separate runners | @ref workflow_runners |
 | Know which additional features we selected and who owns them | @ref additional_features |
 | Know the architecture question of each member | @ref architecture_questions |
 | Know how the project is organized | @ref project_organization |
+| See every task, its owner and its sprint | @ref task_breakdown |
 
 ## Project at a glance
 
@@ -54,7 +56,9 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage persistence_selection
 - @subpage web_selection
 - @subpage mobile_selection
+- @subpage services
 - @subpage workflow_runners
 - @subpage additional_features
 - @subpage architecture_questions
 - @subpage project_organization
+- @subpage task_breakdown
