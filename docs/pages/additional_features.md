@@ -3,8 +3,8 @@
 [TOC]
 
 This page is the selection of additional features asked by the Plan milestone:
-what we chose from the catalogue, why, what each owner wants to learn, and how
-the selection is planned. The detail of each feature is in the catalogue given
+what we chose from the catalogue, why, what the group wants to learn from it,
+and how the selection is planned. The detail of each feature is in the catalogue given
 with the subject (`area-additional_features.pdf`).
 
 ## 1. Selection
@@ -12,19 +12,19 @@ with the subject (`area-additional_features.pdf`).
 The group has four members, so the selection must reach at least 2 × 4 = **8
 points**. We selected **20**.
 
-| Id | Feature | Points | Owner | Need behind it, in our words |
-| -- | ------- | -----: | ----- | ---------------------------- |
-| ENG-ASYNC | Asynchronous execution | 3 | Savinien | A slow partner must not slow the API or lose a run: workflows run in separate runners fed by a queue (see @ref workflow_runners). |
-| ENG-RETRY | Retries and idempotency | 2 | Savinien | A transient error is retried with growing delays, a REAction never has its side effect twice, and a run that keeps failing is kept to be inspected and replayed. |
-| SEC-CRYPTO | Encryption at rest | 2 | Titouan | A dump of the database must not reveal the OAuth tokens of the users: they are encrypted with an authenticated cipher, with a key outside the code and the database. |
-| SYS-BACKUP | Backup and restore | 2 | Titouan | Scheduled PostgreSQL backups, stored outside its container, and one command that restores them. |
-| SYS-HEALTH | Health checks | 1 | Titouan | One endpoint that names the failing dependency (database, identity providers, queue and runners) in under a second. |
-| SYS-K8S | Container orchestration | 3 | Arthur | The product runs on a Kubernetes cluster with several server replicas and keeps answering when one is deleted. |
-| SYS-SECRETS | Secrets management | 1 | Arthur | No secret in the sources, the history, the images or the logs, and a complete `.env.example` from which a fresh clone runs. |
-| SEC-DEPS | Dependency scanning | 1 | Arthur | Vulnerable dependencies of the server and both clients are found on every contribution, and above a threshold they block it. |
-| SYS-OBS | Observability | 3 | Enzo | Every run is recorded and the product's activity is visible over time: metrics read by Prometheus, a provisioned Grafana dashboard, and views in the web client. |
-| SYS-RELEASE | Release automation | 2 | Enzo | Every version is built once, tagged with its commit, published, released with its APK and changelog, and rolled back automatically when it breaks. |
-| | **Total** | **20** | | |
+| Id | Feature | Points | Need behind it, in our words |
+| -- | ------- | -----: | ---------------------------- |
+| ENG-ASYNC | Asynchronous execution | 3 | A slow partner must not slow the API or lose a run: workflows run in separate runners fed by a queue (see @ref workflow_runners). |
+| ENG-RETRY | Retries and idempotency | 2 | A transient error is retried with growing delays, a REAction never has its side effect twice, and a run that keeps failing is kept to be inspected and replayed. |
+| SEC-CRYPTO | Encryption at rest | 2 | A dump of the database must not reveal the OAuth tokens of the users: they are encrypted with an authenticated cipher, with a key outside the code and the database. |
+| SYS-BACKUP | Backup and restore | 2 | Scheduled PostgreSQL backups, stored outside its container, and one command that restores them. |
+| SYS-HEALTH | Health checks | 1 | One endpoint that names the failing dependency (database, identity providers, queue and runners) in under a second. |
+| SYS-K8S | Container orchestration | 3 | The product runs on a Kubernetes cluster with several server replicas and keeps answering when one is deleted. |
+| SYS-SECRETS | Secrets management | 1 | No secret in the sources, the history, the images or the logs, and a complete `.env.example` from which a fresh clone runs. |
+| SEC-DEPS | Dependency scanning | 1 | Vulnerable dependencies of the server and both clients are found on every contribution, and above a threshold they block it. |
+| SYS-OBS | Observability | 3 | Every run is recorded and the product's activity is visible over time: metrics read by Prometheus, a provisioned Grafana dashboard, and views in the web client. |
+| SYS-RELEASE | Release automation | 2 | Every version is built once, tagged with its commit, published, released with its APK and changelog, and rolled back automatically when it breaks. |
+| | **Total** | **20** | |
 
 | Domain | Points | Features |
 | ------ | -----: | -------- |
@@ -33,29 +33,24 @@ points**. We selected **20**.
 | Security | 3 | SEC-CRYPTO, SEC-DEPS |
 | Artificial intelligence | 0 | |
 
-| Owner | Points |
-| ----- | -----: |
-| Savinien | 5 |
-| Titouan | 5 |
-| Arthur | 5 |
-| Enzo | 5 |
-
 ## 2. Learning rationale
 
 The subject asks to choose against the weaknesses of the group rather than for
-comfort. Savinien is the only member with experience of containers,
-orchestration and continuous integration; the other three have worked on
-application code. The ownership follows from it:
+comfort, and across several domains.
 
-- **Savinien takes no Systems feature.** He owns ENG-ASYNC and ENG-RETRY, which
-  are about the design of the workflow engine and its failure semantics rather
-  than its infrastructure, and reviews the Systems features of the others.
-- **Arthur and Enzo, who work on the web client, own the deployment chain**:
-  Kubernetes, secrets, dependency scanning, release automation and
-  observability. They learn how the product is built, shipped and watched, and
-  SYS-OBS gives Enzo the run history views of the web client.
-- **Titouan, who works on the server and the database, owns what protects the
-  data**: encryption of the tokens, backups and health checks.
+- **Systems, 12 points.** It is where the group has the least experience: one
+  member has worked with containers, orchestration and continuous integration,
+  the three others on application code. Running the product on Kubernetes,
+  releasing it, watching it and restoring it is what we want to learn.
+- **Software engineering, 5 points.** ENG-ASYNC and ENG-RETRY are about the
+  design of the workflow engine and its failure semantics: queues, delivery
+  guarantees, idempotency: the part of the product with the most design
+  decisions.
+- **Security, 3 points.** SEC-CRYPTO and SEC-DEPS protect the most sensitive
+  data the product holds, the third party tokens, and its supply chain.
+
+The ownership of each feature is decided with the task breakdown of the
+project.
 
 **No artificial intelligence feature.** The AI features of the catalogue add
 model evaluation, prompt versioning or human review on top of an AI node, and
