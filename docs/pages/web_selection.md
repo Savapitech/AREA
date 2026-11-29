@@ -255,6 +255,6 @@ Each prototype also starts on its own with `npm ci` then `npm run dev`.
 - [ngx-vflow](https://www.ngx-vflow.org/)
 - [React, common components and dangerouslySetInnerHTML](https://react.dev/reference/react-dom/components/common)
 - [Vue, security best practices](https://vuejs.org/guide/best-practices/security)
-- [Svelte, {@html}](https://svelte.dev/docs/svelte/@html)
+- [Svelte, the html tag](https://svelte.dev/docs/svelte/@html)
 - [Angular, security](https://angular.dev/best-practices/security)
 - [npm download counts API](https://api.npmjs.org/downloads/point/last-week/@xyflow/react)
