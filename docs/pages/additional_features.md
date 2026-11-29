@@ -98,8 +98,8 @@ points, 7 of 20.
 
 | Milestone | Features delivered or observable | Points |
 | --------- | -------------------------------- | -----: |
-| MVP, 2026-12-14 | ENG-ASYNC, SEC-CRYPTO, SYS-HEALTH, SYS-SECRETS, SEC-DEPS | 8 |
-| Final, 2027-01-19 | ENG-RETRY, SYS-BACKUP, SYS-K8S, SYS-OBS, SYS-RELEASE | 12 |
+| MVP, 2026-12-14 | ENG-ASYNC, SEC-CRYPTO, SYS-SECRETS, SEC-DEPS | 7 |
+| Final, 2027-01-19 | SYS-HEALTH, ENG-RETRY, SYS-BACKUP, SYS-K8S, SYS-OBS, SYS-RELEASE | 13 |
 
 The tasks of each feature, with their dates and dependencies, are in the task
 breakdown of the project.
