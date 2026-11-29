@@ -25,6 +25,7 @@ they rely on.
 | Know why workflows run in separate runners | @ref workflow_runners |
 | Know which additional features we selected and who owns them | @ref additional_features |
 | Know the architecture question of each member | @ref architecture_questions |
+| Know how the project is organized | @ref project_organization |
 
 ## Project at a glance
 
@@ -56,3 +57,4 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage workflow_runners
 - @subpage additional_features
 - @subpage architecture_questions
+- @subpage project_organization
