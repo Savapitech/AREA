@@ -1,7 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Index, ManyToOne, JoinColumn } from "typeorm";
 import { User } from "./user.entity";
 
-@Entity('external-identities')
+@Entity('external_identities')
 @Index(['provider', 'providerUserId'], {unique: true})
 export class ExternalIdentity {
   @PrimaryGeneratedColumn('uuid')

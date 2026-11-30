@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-
+import { User } from './users/entities/user.entity';
+import { ExternalIdentity } from './users/entities/external-identity.entity';
 
 @Module({
   imports: [
@@ -23,6 +24,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         migrationsRun: false,
       }),
     }),
+
+    TypeOrmModule.forFeature([User, ExternalIdentity]),
   ],
   controllers: [],
   providers: [],

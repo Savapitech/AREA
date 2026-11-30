@@ -9,6 +9,9 @@ export class User {
   @Column({ type: 'varchar', length: 255, unique: true})
   email!: string;
 
+  @Column({name: 'password_hash', type: 'varchar', length: 255, nullable: true,})
+  passwordHash!: string | null;
+
   @Column({ name: 'email_verified_at', type: 'timestamptz', nullable: true,})
   emailVerifiedAt!: Date | null;
 
