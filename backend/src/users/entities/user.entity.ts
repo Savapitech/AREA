@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { ExternalIdentity } from "./external-identity.entity";
+import { ServiceSubscription } from '../../connections/entities/service-subscription.entity';
 
 @Entity('users')
 export class User {
@@ -23,4 +24,7 @@ export class User {
 
   @OneToMany(() => ExternalIdentity, (identity) => identity.user)
   externalIdentities!: ExternalIdentity[];
+
+  @OneToMany(() => ServiceSubscription, (subscription) => subscription.user,)
+  serviceSubscriptions!: ServiceSubscription[];
 }
