@@ -1,0 +1,20 @@
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  const config = app.get(ConfigService);
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('AREA API')
+    .setDescription('AREA Backend API documentation')
+    .setVersion('1.0')
+    .build();
+  const doc = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, doc);
+
+  await app.listen(Number(config.getOrThrow<string>('PORT')));
+}
+
+void bootstrap();
