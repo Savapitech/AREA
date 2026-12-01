@@ -1,5 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn, Index, } from 'typeorm';
 import { Workflow } from './workflow.entity';
+import { NodeResult, nodeResult } from './node-result.entity';
 
 @Entity('runs')
 @Index(['workflowId'])
@@ -25,5 +26,8 @@ export class Run {
   })
   @JoinColumn({ name: 'workflow_id' })
   workflow!: Workflow;
+
+  @OneToMany(() => NodeResult, (nodeResult) => nodeResult.run)
+  nodeResults!: NodeResult[];
 
 }

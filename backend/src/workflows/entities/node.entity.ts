@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { Workflow } from "./workflow.entity";
 import { Edge } from "./edge.entity";
+import { NodeResult } from "./node-result.entity";
 
 @Entity('nodes')
 @Index(['workflowId'])
@@ -42,4 +43,7 @@ export class Node {
 
   @OneToMany(() => Edge, (edge) => edge.targetNode)
   incommingEdges!: Edge[];
+
+  @OneToMany(() => NodeResult, (nodeResult) => nodeResult.node)
+  results!: NodeResult[];
 }
