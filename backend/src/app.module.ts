@@ -1,7 +1,14 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-
+import { User } from './users/entities/user.entity';
+import { ExternalIdentity } from './users/entities/external-identity.entity';
+import { ServiceSubscription } from './connections/entities/service-subscription.entity';
+import { Workflow } from './workflows/entities/workflow.entity';
+import { Node } from './workflows/entities/node.entity';
+import { NodeResult } from './workflows/entities/node-result.entity';
+import { Edge } from './workflows/entities/edge.entity';
+import { Run } from './workflows/entities/run.entity';
 
 @Module({
   imports: [
@@ -23,6 +30,17 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         migrationsRun: false,
       }),
     }),
+
+    TypeOrmModule.forFeature([
+      User,
+      ExternalIdentity,
+      ServiceSubscription,
+      Workflow,
+      Node,
+      NodeResult,
+      Edge,
+      Run,
+    ]),
   ],
   controllers: [],
   providers: [],
