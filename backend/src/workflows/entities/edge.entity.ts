@@ -22,7 +22,7 @@ export class Edge {
     onDelete: 'CASCADE',
     nullable: false,
   })
-  @JoinColumn({name: 'source_node_id'})
+  @JoinColumn({name: 'workflow_id'})
   workflow!: Workflow;
   
   @ManyToOne(() => Node, (node) => node.outgoingEdges, {
