@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import * as nodemailer from 'nodemailer'
 import { Repository } from "typeorm";
 import { EmailVerificationToken } from "./entities/email-verification-token.entity";
-import { DataSource } from "typeorm/browser";
+import { DataSource } from "typeorm";
 import { ConfigService } from "@nestjs/config";
 import { createHash, randomBytes } from "crypto";
 import { User } from "../users/entities/user.entity";

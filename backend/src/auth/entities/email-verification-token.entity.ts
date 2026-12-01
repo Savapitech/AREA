@@ -25,5 +25,4 @@ export class EmailVerificationToken {
   })
   @JoinColumn({name: 'user_id'})
   user!: User;
-
 }

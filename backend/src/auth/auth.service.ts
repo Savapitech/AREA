@@ -17,6 +17,7 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();
     const passwordHash = await bcrypt.hash(dto.password, 12);
+    let savedUser: User;
 
     try {
       const user = this.usersRepository.create({
@@ -24,16 +25,7 @@ export class AuthService {
         passwordHash,
         emailVerifiedAt: null,
       });  
-      const savedUser = await this.usersRepository.save(user);
-      
-      await this.emailVerificationService.sendVerificationEmail(savedUser);
-      
-      return {
-        id: savedUser.id,
-        email: savedUser.email,
-        emailVerifiedAt: false,
-      };
-
+      savedUser = await this.usersRepository.save(user);
     } catch (error : unknown) {
       if (error !== null && typeof error === 'object' && 'driverError' in error &&
         error.driverError !== null && typeof error.driverError === 'object' &&
@@ -42,7 +34,13 @@ export class AuthService {
         throw new ConflictException("Email already Registered.");
       }
 
-      throw new Error;
+      throw error;
     }
+    await this.emailVerificationService.sendVerificationEmail(savedUser);
+    return {
+      id: savedUser.id,
+      email: savedUser.email,
+      emailVerifiedAt: false,
+    };
   }
 }
