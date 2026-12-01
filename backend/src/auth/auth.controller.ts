@@ -1,16 +1,27 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { RegisterDto } from "./dto/register.dto";
+import { EmailVerificationService } from "./email-verification.service";
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService : AuthService,
+    private readonly emailVerificationService : EmailVerificationService,
   ) {}
 
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
+  }
+
+  @Get('verify-email')
+  async verifyEmail(@Query('token') token: string) {
+    await this.emailVerificationService.verifyEmail(token);
+
+    return {
+      message: 'Email verified successfully.',
+    };
   }
 
 }
