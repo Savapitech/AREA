@@ -1,5 +1,6 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "../../users/entities/user.entity";
+import { Node } from "./node.entity";
 
 @Entity('workflows')
 export class Workflow {
@@ -27,4 +28,7 @@ export class Workflow {
   })
   @JoinColumn({name: 'user_id'})
   user!: User;
+
+  @OneToMany(() => Node, (node) => node.workflow)
+  nodes!: Node; 
 }
