@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, Pri
 import { User } from "../../users/entities/user.entity";
 import { Node } from "./node.entity";
 import { Edge } from "./edge.entity";
+import { Run } from "./run.entity";
 
 @Entity('workflows')
 export class Workflow {
@@ -35,4 +36,7 @@ export class Workflow {
 
   @OneToMany(() => Edge, (edge) => edge.workflow)
   edges!: Edge[];
+
+  @OneToMany(() => Run, (run) => run.workflow)
+  runs!: Run[];
 }
