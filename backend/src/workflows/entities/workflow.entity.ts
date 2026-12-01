@@ -1,0 +1,30 @@
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { User } from "../../users/entities/user.entity";
+
+@Entity('workflows')
+export class Workflow {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({name: 'user_id', type: 'uuid'})
+  userId!: string;
+
+  @Column({type: 'varchar', length: 255})
+  name!: string;
+  
+  @Column({type: 'boolean', default: false})
+  enabled!: string;
+
+  @CreateDateColumn({name: 'created_at', type: 'timestamptz'})
+  created_at!: Date;
+  
+  @CreateDateColumn({name: 'updated_at', type: 'timestamptz'})
+  updated_at!: Date;
+
+  @ManyToOne(() => User, {
+    onDelete: 'CASCADE',
+    nullable: false,
+  })
+  @JoinColumn({name: 'user_id'})
+  user!: User;
+}
