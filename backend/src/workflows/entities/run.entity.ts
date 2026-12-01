@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn, Index, } from 'typeorm';
 import { Workflow } from './workflow.entity';
-import { NodeResult, nodeResult } from './node-result.entity';
+import { NodeResult } from './node-result.entity';
 
 @Entity('runs')
 @Index(['workflowId'])
