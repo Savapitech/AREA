@@ -9,7 +9,6 @@ import { Node } from './workflows/entities/node.entity';
 import { NodeResult } from './workflows/entities/node-result.entity';
 import { Edge } from './workflows/entities/edge.entity';
 import { Run } from './workflows/entities/run.entity';
-import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -42,7 +41,6 @@ import { AuthModule } from './auth/auth.module';
       Edge,
       Run,
     ]),
-    AuthModule,
   ],
   controllers: [],
   providers: [],
