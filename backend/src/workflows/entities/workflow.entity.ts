@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { Node } from "./node.entity";
+import { Edge } from "./edge.entity";
 
 @Entity('workflows')
 export class Workflow {
@@ -30,5 +31,8 @@ export class Workflow {
   user!: User;
 
   @OneToMany(() => Node, (node) => node.workflow)
-  nodes!: Node; 
+  nodes!: Node[];
+
+  @OneToMany(() => Edge, (edge) => edge.workflow)
+  edges!: Edge[];
 }

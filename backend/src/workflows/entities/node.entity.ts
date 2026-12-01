@@ -1,5 +1,6 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { Workflow } from "./workflow.entity";
+import { Edge } from "./edge.entity";
 
 @Entity('nodes')
 @Index(['workflowId'])
@@ -29,11 +30,16 @@ export class Node {
   @CreateDateColumn({name: 'created_at', type: 'timestamptz',})
   createdAt!: Date;
 
-
   @ManyToOne(() => Workflow, (workflow) => workflow.nodes, {
     onDelete: 'CASCADE',
     nullable: false,
   })
   @JoinColumn({name: 'workflow_id'})
   workflow!: Workflow
+
+  @OneToMany(() => Edge, (edge) => edge.sourceNode)
+  outgoingEdges!: Edge[];
+
+  @OneToMany(() => Edge, (edge) => edge.targetNode)
+  incommingEdges!: Edge[];
 }
