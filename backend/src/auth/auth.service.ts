@@ -1,10 +1,12 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "../users/entities/user.entity";
 import { Repository } from "typeorm";
 import { RegisterDto } from "./dto/register.dto";
 import * as bcrypt from 'bcrypt';
 import { EmailVerificationService } from "./email-verification.service";
+import { LoginDto } from "./dto/login.dto";
+import { JwtService } from "@nestjs/jwt";
 
 @Injectable()
 export class AuthService {
@@ -12,6 +14,7 @@ export class AuthService {
     @InjectRepository(User)
     private readonly usersRepository : Repository<User>,
     private readonly emailVerificationService : EmailVerificationService,
+    private readonly jwtService : JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -41,6 +44,30 @@ export class AuthService {
       id: savedUser.id,
       email: savedUser.email,
       emailVerifiedAt: false,
+    };
+  }
+
+  async login(dto: LoginDto) {
+    const email = dto.email.trim().toLowerCase();
+
+    const user = await this.usersRepository.findOne({where: {email},});
+
+    if (!user || !user.passwordHash) {
+      throw new UnauthorizedException('Invalid Credentials');
+    }
+    
+    const validPassword = await bcrypt.compare(dto.password, user.passwordHash,);
+
+    if (!validPassword || !user.emailVerifiedAt) {
+      throw new UnauthorizedException('Invalid Credentials');
+    }
+
+    const accessToken = await this.jwtService.signAsync({sub: user.id});
+
+    return {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: 3600,
     };
   }
 }
