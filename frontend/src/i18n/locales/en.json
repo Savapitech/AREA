@@ -32,6 +32,29 @@
       "invalidData": "The information you entered is invalid.",
       "network": "Unable to reach the server. Please try again later.",
       "unknown": "Something went wrong. Please try again."
+    },
+    "confirm": {
+      "loading": { "title": "Confirming…", "message": "Checking your link." },
+      "success": {
+        "title": "Email confirmed",
+        "message": "Your account is active, you can now log in."
+      },
+      "invalid": {
+        "title": "Invalid link",
+        "message": "This link is invalid or has expired (it is valid for 30 minutes)."
+      },
+      "error": {
+        "title": "Error",
+        "message": "Unable to confirm your email. Please try again later."
+      },
+      "goToLogin": "Log in",
+      "backToRegister": "Back to registration"
     }
+  },
+  "common": { "loading": "Loading…" },
+  "nav": { "home": "Home" },
+  "home": {
+    "welcome": "Welcome {{email}}",
+    "logout": "Log out"
   }
 }
