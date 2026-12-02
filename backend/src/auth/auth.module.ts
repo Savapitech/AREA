@@ -5,11 +5,22 @@ import { AuthService } from "./auth.service";
 import { User } from "../users/entities/user.entity";
 import { EmailVerificationToken } from "./entities/email-verification-token.entity";
 import { EmailVerificationService } from "./email-verification.service";
+import { JwtModule } from "@nestjs/jwt";
+import { ConfigService } from "@nestjs/config";
 
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, EmailVerificationToken,]),
+    JwtModule.registerAsync({
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+        signOptions: {
+          expiresIn: '1h',
+          algorithm: 'HS256',
+        },
+      }),
+    }),
   ],
   controllers: [AuthController],
   providers: [AuthService, EmailVerificationService],
