@@ -1,25 +1,24 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
-import * as nodemailer from 'nodemailer'
-import { Repository } from "typeorm";
-import { EmailVerificationToken } from "./entities/email-verification-token.entity";
-import { DataSource } from "typeorm";
-import { ConfigService } from "@nestjs/config";
-import { createHash, randomBytes } from "crypto";
-import { User } from "../users/entities/user.entity";
-import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
+import { BadRequestException, Injectable } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
+import { Repository } from 'typeorm';
+import { EmailVerificationToken } from './entities/email-verification-token.entity';
+import { DataSource } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { createHash, randomBytes } from 'crypto';
+import { User } from '../users/entities/user.entity';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
 @Injectable()
 export class EmailVerificationService {
-  private readonly transporter : nodemailer.Transporter;
+  private readonly transporter: nodemailer.Transporter;
 
   constructor(
-    private readonly config : ConfigService,
+    private readonly config: ConfigService,
     @InjectRepository(EmailVerificationToken)
-    private readonly tokensRepository : Repository<EmailVerificationToken>,
+    private readonly tokensRepository: Repository<EmailVerificationToken>,
 
     @InjectDataSource()
-    private readonly dataSource : DataSource,
-
+    private readonly dataSource: DataSource,
   ) {
     this.transporter = nodemailer.createTransport({
       host: this.config.getOrThrow<string>('SMTP_HOST'),
@@ -28,7 +27,7 @@ export class EmailVerificationService {
     });
   }
 
-  async sendVerificationEmail(user: User) : Promise<void> {
+  async sendVerificationEmail(user: User): Promise<void> {
     const token = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const verificationToken = this.tokensRepository.create({
@@ -38,8 +37,10 @@ export class EmailVerificationService {
     });
 
     await this.tokensRepository.save(verificationToken);
-    const apiUrl = this.config.getOrThrow<string>('API_URL').replace(/\/$/, '');
-    const verificationUrl = `${apiUrl}/auth/verify-email?token=${token}`;
+    const frontendUrl = this.config
+      .getOrThrow<string>('FRONTEND_URL')
+      .replace(/\/$/, '');
+    const verificationUrl = `${frontendUrl}/confirm?token=${token}`;
     await this.transporter.sendMail({
       from: this.config.getOrThrow<string>('SMTP_FROM'),
       to: user.email,
@@ -53,7 +54,7 @@ This link expires in 30 minutes.`,
     });
   }
 
-  async verifyEmail(token: string) : Promise<void> {
+  async verifyEmail(token: string): Promise<void> {
     if (!/^[0-9a-f]{64}$/.test(token)) {
       throw new BadRequestException('Invalid or expired token');
     }
@@ -61,20 +62,26 @@ This link expires in 30 minutes.`,
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(EmailVerificationToken);
-      const verificationToken = await repository.createQueryBuilder('token')
-        .setLock('pessimistic_write').where('token.tokenHash = :tokenHash', {tokenHash}).getOne();
+      const verificationToken = await repository
+        .createQueryBuilder('token')
+        .setLock('pessimistic_write')
+        .where('token.tokenHash = :tokenHash', { tokenHash })
+        .getOne();
 
-      if (!verificationToken || verificationToken.expiresAt.getTime() <= Date.now()) {
-        throw new BadRequestException("Token invalide ou expiré");
+      if (
+        !verificationToken ||
+        verificationToken.expiresAt.getTime() <= Date.now()
+      ) {
+        throw new BadRequestException('Token invalide ou expiré');
       }
 
       await manager.update(
         User,
-        {id: verificationToken.userId},
-        {emailVerifiedAt: new Date()}
+        { id: verificationToken.userId },
+        { emailVerifiedAt: new Date() },
       );
 
-      await repository.delete({ userId: verificationToken.userId});
+      await repository.delete({ userId: verificationToken.userId });
     });
   }
 }
