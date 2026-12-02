@@ -32,6 +32,26 @@
       "invalidData": "Les informations saisies sont invalides.",
       "network": "Impossible de joindre le serveur. Réessayez plus tard.",
       "unknown": "Une erreur est survenue. Réessayez."
+    },
+    "confirm": {
+      "loading": {
+        "title": "Confirmation…",
+        "message": "Vérification de votre lien en cours."
+      },
+      "success": {
+        "title": "Email confirmé",
+        "message": "Votre compte est activé, vous pouvez vous connecter."
+      },
+      "invalid": {
+        "title": "Lien invalide",
+        "message": "Ce lien est invalide ou a expiré (il est valable 30 minutes)."
+      },
+      "error": {
+        "title": "Erreur",
+        "message": "Impossible de confirmer votre email. Réessayez plus tard."
+      },
+      "goToLogin": "Se connecter",
+      "backToRegister": "Retour à l'inscription"
     }
   },
   "common": { "loading": "Chargement…" },
