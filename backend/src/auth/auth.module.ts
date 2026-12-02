@@ -13,6 +13,7 @@ import { ConfigService } from "@nestjs/config";
   imports: [
     TypeOrmModule.forFeature([User, EmailVerificationToken,]),
     JwtModule.registerAsync({
+      inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
