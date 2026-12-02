@@ -33,5 +33,11 @@
       "network": "Impossible de joindre le serveur. Réessayez plus tard.",
       "unknown": "Une erreur est survenue. Réessayez."
     }
+  },
+  "common": { "loading": "Chargement…" },
+  "nav": { "home": "Accueil" },
+  "home": {
+    "welcome": "Bienvenue {{email}}",
+    "logout": "Se déconnecter"
   }
 }

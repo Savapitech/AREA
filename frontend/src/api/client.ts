@@ -14,4 +14,11 @@ api.use({
     }
     return request;
   },
+  onResponse({ request, response }) {
+    if (response.status === 401 && !request.url.endsWith("/auth/login")) {
+      localStorage.removeItem("access_token");
+      window.dispatchEvent(new Event("auth:expired"));
+    }
+    return response;
+  },
 });

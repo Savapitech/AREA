@@ -33,5 +33,11 @@
       "network": "Unable to reach the server. Please try again later.",
       "unknown": "Something went wrong. Please try again."
     }
+  },
+  "common": { "loading": "Loading…" },
+  "nav": { "home": "Home" },
+  "home": {
+    "welcome": "Welcome {{email}}",
+    "logout": "Log out"
   }
 }
