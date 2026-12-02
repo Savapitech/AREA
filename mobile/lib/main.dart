@@ -1,108 +1,112 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'l10n/app_localizations.dart';
+import 'pages/login_page.dart';
+import 'pages/register_page.dart';
+import 'storage/app_storage.dart';
+import 'widgets/top_bar_actions.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+enum _AuthScreen { login, register }
+
+class MyApp extends StatefulWidget {
+  const MyApp({
+    super.key,
+    this.storage = const SecureAppStorage(),
+    this.initialLocale,
+    this.useGoogleFonts = true,
+  });
+
+  final AppStorage storage;
+  final Locale? initialLocale;
+  final bool useGoogleFonts;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  Locale? _locale;
+  String _serverUrl = defaultServerUrl();
+  _AuthScreen _authScreen = _AuthScreen.login;
+
+  @override
+  void initState() {
+    super.initState();
+    _locale = widget.initialLocale;
+    _loadServerUrl();
+  }
+
+  Future<void> _loadServerUrl() async {
+    final savedUrl = await widget.storage.readServerUrl();
+    if (savedUrl != null && savedUrl.isNotEmpty && mounted) {
+      setState(() => _serverUrl = savedUrl);
+    }
+  }
+
+  Future<void> _updateServerUrl(String url) async {
+    await widget.storage.writeServerUrl(url);
+    if (!mounted) return;
+    setState(() => _serverUrl = url);
+  }
+
+  void _toggleLanguage(BuildContext innerContext) {
+    final current = AppLocalizations.of(innerContext).localeName;
+    setState(() {
+      _locale = Locale(current.startsWith('fr') ? 'en' : 'fr');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final baseTheme = ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
+    );
+    final theme = widget.useGoogleFonts
+        ? baseTheme.copyWith(
+            textTheme: GoogleFonts.montserratTextTheme(baseTheme.textTheme),
+          )
+        : baseTheme;
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        textTheme: GoogleFonts.montserratTextTheme(),
-      ),
-      home: const RegisterScreen(),
-    );
-  }
-}
-
-class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
-
-  @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
-}
-
-class _RegisterScreenState extends State<RegisterScreen> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  bool _isChecked = false;
-
-  void _register() {
-    if (!_isChecked) {
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tu dois accepter les conditions.')),
-      );
-      return;
-    }
-
-    print('Email: ${_emailController.text}');
-    print('Password: ${_passwordController.text}');
-  }
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Inscription')),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: _emailController,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                border: OutlineInputBorder(),
+      locale: _locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      theme: theme,
+      home: Builder(
+        builder: (innerContext) {
+          final t = AppLocalizations.of(innerContext);
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(t.appTitle),
+              actions: [
+                TopBarActions(
+                  serverUrl: _serverUrl,
+                  onServerUrlChanged: _updateServerUrl,
+                  onToggleLanguage: () => _toggleLanguage(innerContext),
+                ),
+              ],
+            ),
+            body: switch (_authScreen) {
+              _AuthScreen.login => LoginPage(
+                onGoToRegister: () =>
+                    setState(() => _authScreen = _AuthScreen.register),
               ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _passwordController,
-              decoration: const InputDecoration(
-                labelText: 'Mot de passe',
-                border: OutlineInputBorder(),
+              _AuthScreen.register => RegisterPage(
+                onGoToLogin: () =>
+                    setState(() => _authScreen = _AuthScreen.login),
               ),
-              obscureText: true,
-            ),
-            const SizedBox(height: 16),
-
-            CheckboxListTile(
-              title: const Text("J'accepte les conditions d'utilisation"),
-              value: _isChecked,
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: EdgeInsets.zero,
-              onChanged: (bool? value) {
-                setState(() {
-                  _isChecked = value ?? false;
-                });
-              },
-            ),
-            const SizedBox(height: 24),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _register,
-                child: const Text("S'inscrire"),
-              ),
-            ),
-          ],
-        ),
+            },
+          );
+        },
       ),
     );
   }
