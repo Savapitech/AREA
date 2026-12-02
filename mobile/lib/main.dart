@@ -3,8 +3,10 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'api/api_client.dart';
+import 'api/models.dart';
 import 'l10n/app_localizations.dart';
 import 'pages/check_email_page.dart';
+import 'pages/home_page.dart';
 import 'pages/login_page.dart';
 import 'pages/register_page.dart';
 import 'storage/app_storage.dart';
@@ -38,6 +40,8 @@ class _MyAppState extends State<MyApp> {
   late final ApiClient _api;
   Locale? _locale;
   String _serverUrl = defaultServerUrl();
+  User? _user;
+  bool _restoringSession = true;
   _AuthScreen _authScreen = _AuthScreen.login;
   String? _registeredEmail;
 
@@ -46,16 +50,36 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     _locale = widget.initialLocale;
     _api = ApiClient(baseUrl: _serverUrl, httpClient: widget.httpClient);
-    _loadServerUrl();
+    _restoreState();
   }
 
-  Future<void> _loadServerUrl() async {
+  Future<void> _restoreState() async {
     final savedUrl = await widget.storage.readServerUrl();
     if (savedUrl != null && savedUrl.isNotEmpty) {
+      _serverUrl = savedUrl;
       _api.baseUrl = savedUrl;
-      if (mounted) {
-        setState(() => _serverUrl = savedUrl);
+    }
+
+    final savedToken = await widget.storage.readToken();
+    if (savedToken != null && savedToken.isNotEmpty) {
+      _api.token = savedToken;
+      try {
+        final currentUser = await _api.getMe();
+        if (mounted) {
+          setState(() {
+            _user = currentUser;
+            _restoringSession = false;
+          });
+        }
+        return;
+      } catch (_) {
+        _api.token = null;
+        await widget.storage.deleteToken();
       }
+    }
+
+    if (mounted) {
+      setState(() => _restoringSession = false);
     }
   }
 
@@ -73,6 +97,62 @@ class _MyAppState extends State<MyApp> {
     setState(() {
       _locale = Locale(current.startsWith('fr') ? 'en' : 'fr');
     });
+  }
+
+  Future<void> _login(String email, String password) async {
+    final auth = await _api.login(LoginDto(email: email, password: password));
+    _api.token = auth.accessToken;
+    await widget.storage.writeToken(auth.accessToken);
+
+    try {
+      final currentUser = await _api.getMe();
+      if (!mounted) return;
+      setState(() => _user = currentUser);
+    } catch (_) {
+      _api.token = null;
+      await widget.storage.deleteToken();
+      rethrow;
+    }
+  }
+
+  Future<void> _logout() async {
+    _api.token = null;
+    await widget.storage.deleteToken();
+    if (!mounted) return;
+    setState(() {
+      _user = null;
+      _authScreen = _AuthScreen.login;
+    });
+  }
+
+  Widget _buildBody() {
+    if (_restoringSession) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_user != null) {
+      return HomePage(user: _user!, onLogout: _logout);
+    }
+
+    return switch (_authScreen) {
+      _AuthScreen.login => LoginPage(
+        onLogin: _login,
+        onGoToRegister: () =>
+            setState(() => _authScreen = _AuthScreen.register),
+      ),
+      _AuthScreen.register => RegisterPage(
+        api: _api,
+        onRegistered: (email) => setState(() {
+          _registeredEmail = email;
+          _authScreen = _AuthScreen.checkEmail;
+        }),
+        onGoToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+      ),
+      _AuthScreen.checkEmail => CheckEmailPage(
+        email: _registeredEmail,
+        onBackToLogin: () => setState(() => _authScreen = _AuthScreen.login),
+      ),
+    };
   }
 
   @override
@@ -109,26 +189,7 @@ class _MyAppState extends State<MyApp> {
                 ),
               ],
             ),
-            body: switch (_authScreen) {
-              _AuthScreen.login => LoginPage(
-                onGoToRegister: () =>
-                    setState(() => _authScreen = _AuthScreen.register),
-              ),
-              _AuthScreen.register => RegisterPage(
-                api: _api,
-                onRegistered: (email) => setState(() {
-                  _registeredEmail = email;
-                  _authScreen = _AuthScreen.checkEmail;
-                }),
-                onGoToLogin: () =>
-                    setState(() => _authScreen = _AuthScreen.login),
-              ),
-              _AuthScreen.checkEmail => CheckEmailPage(
-                email: _registeredEmail,
-                onBackToLogin: () =>
-                    setState(() => _authScreen = _AuthScreen.login),
-              ),
-            },
+            body: _buildBody(),
           );
         },
       ),
