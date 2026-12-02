@@ -8,6 +8,8 @@ import { EmailVerificationService } from "./email-verification.service";
 import { LoginDto } from "./dto/login.dto";
 import { JwtService } from "@nestjs/jwt";
 
+const DUMMY_HASH = "$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO"
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -52,13 +54,11 @@ export class AuthService {
 
     const user = await this.usersRepository.findOne({where: {email},});
 
-    if (!user || !user.passwordHash) {
-      throw new UnauthorizedException('Invalid Credentials');
-    }
+    const hash = user?.passwordHash ?? DUMMY_HASH;
     
-    const validPassword = await bcrypt.compare(dto.password, user.passwordHash,);
+    const validPassword = await bcrypt.compare(dto.password, hash,);
 
-    if (!validPassword || !user.emailVerifiedAt) {
+    if (!user || !validPassword || !user.emailVerifiedAt) {
       throw new UnauthorizedException('Invalid Credentials');
     }
 
