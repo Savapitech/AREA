@@ -10,7 +10,8 @@
     },
     "register": {
       "title": "Sign up",
-      "name": "Full name",
+      "passwordHint": "Between 12 and 72 characters.",
+      "submitting": "Signing up…",
       "email": "Email address",
       "password": "Password",
       "confirmPassword": "Confirm password",
@@ -18,8 +19,19 @@
       "hasAccount": "Already have an account?",
       "loginLink": "Sign in"
     },
+    "checkEmail": {
+      "title": "Check your email",
+      "message": "A confirmation link has been sent to you.",
+      "messageWithEmail": "A confirmation link has been sent to {{email}}.",
+      "backToLogin": "Back to login"
+    },
     "errors": {
-      "passwordMismatch": "Passwords do not match."
+      "passwordMismatch": "Passwords do not match.",
+      "passwordTooShort": "The password must be at least 12 characters long.",
+      "emailTaken": "This email address is already in use.",
+      "invalidData": "The information you entered is invalid.",
+      "network": "Unable to reach the server. Please try again later.",
+      "unknown": "Something went wrong. Please try again."
     }
   }
 }
