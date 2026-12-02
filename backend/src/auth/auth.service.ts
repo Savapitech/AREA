@@ -1,33 +1,36 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "../users/entities/user.entity";
 import { Repository } from "typeorm";
 import { RegisterDto } from "./dto/register.dto";
-import * as bcrypt from 'bcrypt'
+import * as bcrypt from 'bcrypt';
+import { EmailVerificationService } from "./email-verification.service";
+import { LoginDto } from "./dto/login.dto";
+import { JwtService } from "@nestjs/jwt";
+
+const DUMMY_HASH = "$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO"
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository : Repository<User>,
+    private readonly emailVerificationService : EmailVerificationService,
+    private readonly jwtService : JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();
     const passwordHash = await bcrypt.hash(dto.password, 12);
+    let savedUser: User;
 
     try {
       const user = this.usersRepository.create({
         email,
         passwordHash,
         emailVerifiedAt: null,
-      });
-      const savedUser = await this.usersRepository.save(user);
-      return {
-        id: savedUser.id,
-        email: savedUser.email,
-        emailVerifiedAt: false,
-      };
+      });  
+      savedUser = await this.usersRepository.save(user);
     } catch (error : unknown) {
       if (error !== null && typeof error === 'object' && 'driverError' in error &&
         error.driverError !== null && typeof error.driverError === 'object' &&
@@ -36,7 +39,35 @@ export class AuthService {
         throw new ConflictException("Email already Registered.");
       }
 
-      throw new Error;
+      throw error;
     }
+    await this.emailVerificationService.sendVerificationEmail(savedUser);
+    return {
+      id: savedUser.id,
+      email: savedUser.email,
+      emailVerifiedAt: false,
+    };
+  }
+
+  async login(dto: LoginDto) {
+    const email = dto.email.trim().toLowerCase();
+
+    const user = await this.usersRepository.findOne({where: {email},});
+
+    const hash = user?.passwordHash ?? DUMMY_HASH;
+    
+    const validPassword = await bcrypt.compare(dto.password, hash,);
+
+    if (!user || !validPassword || !user.emailVerifiedAt) {
+      throw new UnauthorizedException('Invalid Credentials');
+    }
+
+    const accessToken = await this.jwtService.signAsync({sub: user.id});
+
+    return {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: 3600,
+    };
   }
 }
