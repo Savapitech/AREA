@@ -10,16 +10,28 @@
     },
     "register": {
       "title": "Inscription",
-      "name": "Nom complet",
       "email": "Adresse email",
+      "passwordHint": "Entre 12 et 72 caractères.",
       "password": "Mot de passe",
       "confirmPassword": "Confirmer le mot de passe",
       "submit": "S'inscrire",
+      "submitting": "Inscription…",
       "hasAccount": "Déjà un compte ?",
       "loginLink": "Se connecter"
     },
+    "checkEmail": {
+      "title": "Vérifiez vos emails",
+      "message": "Un lien de confirmation vous a été envoyé.",
+      "messageWithEmail": "Un lien de confirmation a été envoyé à {{email}}.",
+      "backToLogin": "Retour à la connexion"
+    },
     "errors": {
-      "passwordMismatch": "Les mots de passe ne correspondent pas."
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins 12 caractères.",
+      "emailTaken": "Cette adresse email est déjà utilisée.",
+      "invalidData": "Les informations saisies sont invalides.",
+      "network": "Impossible de joindre le serveur. Réessayez plus tard.",
+      "unknown": "Une erreur est survenue. Réessayez."
     }
   }
 }
