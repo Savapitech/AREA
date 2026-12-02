@@ -7,6 +7,7 @@ import { EmailVerificationToken } from "./entities/email-verification-token.enti
 import { EmailVerificationService } from "./email-verification.service";
 import { JwtModule } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
+import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 
 
 @Module({
@@ -24,6 +25,6 @@ import { ConfigService } from "@nestjs/config";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, EmailVerificationService],
+  providers: [AuthService, EmailVerificationService, JwtAuthGuard,],
 })
 export class AuthModule {}
