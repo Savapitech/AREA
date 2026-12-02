@@ -1,7 +1,10 @@
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'api/api_client.dart';
 import 'l10n/app_localizations.dart';
+import 'pages/check_email_page.dart';
 import 'pages/login_page.dart';
 import 'pages/register_page.dart';
 import 'storage/app_storage.dart';
@@ -11,17 +14,19 @@ void main() {
   runApp(const MyApp());
 }
 
-enum _AuthScreen { login, register }
+enum _AuthScreen { login, register, checkEmail }
 
 class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
     this.storage = const SecureAppStorage(),
+    this.httpClient,
     this.initialLocale,
     this.useGoogleFonts = true,
   });
 
   final AppStorage storage;
+  final http.Client? httpClient;
   final Locale? initialLocale;
   final bool useGoogleFonts;
 
@@ -30,28 +35,37 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  late final ApiClient _api;
   Locale? _locale;
   String _serverUrl = defaultServerUrl();
   _AuthScreen _authScreen = _AuthScreen.login;
+  String? _registeredEmail;
 
   @override
   void initState() {
     super.initState();
     _locale = widget.initialLocale;
+    _api = ApiClient(baseUrl: _serverUrl, httpClient: widget.httpClient);
     _loadServerUrl();
   }
 
   Future<void> _loadServerUrl() async {
     final savedUrl = await widget.storage.readServerUrl();
-    if (savedUrl != null && savedUrl.isNotEmpty && mounted) {
-      setState(() => _serverUrl = savedUrl);
+    if (savedUrl != null && savedUrl.isNotEmpty) {
+      _api.baseUrl = savedUrl;
+      if (mounted) {
+        setState(() => _serverUrl = savedUrl);
+      }
     }
   }
 
   Future<void> _updateServerUrl(String url) async {
     await widget.storage.writeServerUrl(url);
     if (!mounted) return;
-    setState(() => _serverUrl = url);
+    setState(() {
+      _serverUrl = url;
+      _api.baseUrl = url;
+    });
   }
 
   void _toggleLanguage(BuildContext innerContext) {
@@ -101,7 +115,17 @@ class _MyAppState extends State<MyApp> {
                     setState(() => _authScreen = _AuthScreen.register),
               ),
               _AuthScreen.register => RegisterPage(
+                api: _api,
+                onRegistered: (email) => setState(() {
+                  _registeredEmail = email;
+                  _authScreen = _AuthScreen.checkEmail;
+                }),
                 onGoToLogin: () =>
+                    setState(() => _authScreen = _AuthScreen.login),
+              ),
+              _AuthScreen.checkEmail => CheckEmailPage(
+                email: _registeredEmail,
+                onBackToLogin: () =>
                     setState(() => _authScreen = _AuthScreen.login),
               ),
             },
