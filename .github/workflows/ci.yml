@@ -52,8 +52,27 @@ jobs:
 
           exit $status
 
+  docker_build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Prepare environment configuration
+        run: |
+          cp backend/.env.example backend/.env
+          cp frontend/.env.example frontend/.env
+
+      - name: Start services with Docker Compose
+        run: docker compose up --build -d
+
+      - name: Verify health endpoint
+        run: |
+          echo "Waiting for the backend to be healthy"
+          timeout 60 bash -c 'while [[ "$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health)" != "200" ]]; do sleep 5; done' || (echo "Healthcheck failed or timed out" && docker compose logs && exit 1)
+
   sync_repository:
-    needs: [ check_the_repository_state, commit_lint ]
+    needs: [ check_the_repository_state, commit_lint, docker_build ]
     if: ${{ (!github.event.pull_request) && (github.ref_name == 'main') && (vars.GH_TARGET_REPO) }}
     runs-on: ubuntu-latest
     steps:
