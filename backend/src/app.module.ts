@@ -11,6 +11,8 @@ import { Edge } from './workflows/entities/edge.entity';
 import { Run } from './workflows/entities/run.entity';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
+import { NodesModule } from './nodes/nodes.module';
+import { DebugModule } from './services/debug/debug.module';
 
 @Module({
   imports: [
@@ -45,6 +47,8 @@ import { HealthModule } from './health/health.module';
     ]),
     AuthModule,
     HealthModule,
+    NodesModule,
+    DebugModule,
   ],
   controllers: [],
   providers: [],
