@@ -52,7 +52,7 @@ jobs:
 
           exit $status
 
-  docker_build:
+  docker_compose_test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
