@@ -1,4 +1,4 @@
-name: EpitechCI
+name: Check repository and build/test the project
 
 on:
   push:
