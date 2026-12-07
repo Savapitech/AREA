@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { OAuthState } from './entities/oauth-state.entity';
 import { generateState, hashState } from './utils/oauth-crypto';
+import { DataSource, MoreThan, Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
 const STATE_LIFETIME_MS = 10 * 60 * 1000;
 
@@ -24,6 +24,8 @@ export class OauthStateService {
   constructor(
     @InjectRepository(OAuthState)
     private readonly statesRepository: Repository<OAuthState>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   /**
@@ -50,40 +52,46 @@ export class OauthStateService {
     return state;
   }
 
-    /**
-   * Validates and atomically consumes a pending authorization state.
-   * Expired, unknown and previously consumed states are rejected.
+  /**
+   * Validates and atomically consumes a pending OAuth authorization state.
+   *
+   * Uses a PostgreSQL transaction and a pessimistic lock to prevent
+   * concurrent requests from consuming the same state.
    *
    * @param state - Raw state returned by the OAuth provider.
    * @param serviceName - Expected OAuth provider.
    * @returns The authorization request associated with the state.
    */
-
-  async consume(state: string, serviceName: string,) : Promise<ConsumedOAuthState> {
+  async consume(
+    state: string,
+    serviceName: string,
+  ): Promise<ConsumedOAuthState> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(state)) {
       throw new BadRequestException('Invalid or expired OAuth state');
     }
 
-    const result = await this.statesRepository.createQueryBuilder()
-      .delete().from(OAuthState).where('state_hash = :stateHash', {stateHash: hashState(state),})
-      .andWhere('service_name = :serviceName', { serviceName }).andWhere('expires_at > NOW()')
-      .returning(['user_id', 'service_name', 'code_verifier']).execute();
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(OAuthState);
 
-    if (result.affected !== 1) {
-      throw new BadRequestException("Invalid or expired Oauth state");
-    }
+      const pending = await repository.findOne({where: {
+          stateHash: hashState(state),
+          serviceName,
+          expiresAt: MoreThan(new Date()),
+        },
+        lock: {mode: 'pessimistic_write',},
+      });
 
-    const row = result.raw[0] as {
-      user_id: string,
-      service_name: string,
-      code_verifier: string | null,
-    };
+      if (!pending) {
+        throw new BadRequestException('Invalid or expired OAuth state');
+      }
 
-    return {
-      userId: row.user_id,
-      serviceName: row.service_name,
-      encryptedCodeVerifier: row.code_verifier,
-    };
+      await repository.remove(pending);
+      return {
+        userId: pending.userId,
+        serviceName: pending.serviceName,
+        encryptedCodeVerifier: pending.codeVerifier,
+      };
+    });
   }
 
   /**

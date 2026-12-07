@@ -1,5 +1,6 @@
-import { Controller, Get, Param, Req, Res, UnauthorizedException, UseGuards, } from '@nestjs/common';
-
+import { Controller, Get, Param, Req, Res, UnauthorizedException,
+  UseGuards, BadRequestException, Query, } from '@nestjs/common';
+import { isValidOAuthState } from './utils/oauth-state-validation';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
@@ -70,4 +71,69 @@ export class OauthController {
       authorizationUrl: result.authorizationUrl,
     };
   }
+
+  /**
+   * Compares two OAuth states without using a regular string comparison.
+   * Both values must have the expected base64url format and length.
+   *
+   * @param receivedState - State returned by the OAuth provider.
+   * @param cookieState - State stored in the initiating browser.
+   * @returns Whether both states are identical.
+   */
+
+  @Get(':service/callback')
+  async callback(
+    @Param('service') serviceName: string,
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') providerError: string | undefined,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const cookiePath = `/oauth/${serviceName}/callback`;
+
+    const clearCookies = () => {
+      response.clearCookie('area_oauth_state', {
+        path: cookiePath,
+      });
+
+      response.clearCookie('area_oauth_pkce', {
+        path: cookiePath,
+      });
+    };
+
+    try {
+      if (providerError) {
+        throw new BadRequestException('OAuth authorization was rejected',);
+      }
+
+      if (typeof code !== 'string' || !code || typeof state !== 'string') {
+        throw new BadRequestException('Missing OAuth authorization parameters',);
+      }
+
+      const cookieState = request.cookies?.['area_oauth_state'] as unknown;
+      if (!isValidOAuthState(state, cookieState)) {
+        throw new BadRequestException('Invalid OAuth browser state',);
+      }
+
+      const provider = this.oauthService.getProvider(serviceName);
+      const codeVerifier = request.cookies?.['area_oauth_pkce'] as unknown;
+      if (provider.supportsPkce && (typeof codeVerifier !== 'string' ||
+          !/^[A-Za-z0-9_-]{43,128}$/.test(codeVerifier))) {
+        throw new BadRequestException('Missing or Invalid PKCE verifier',);
+      }
+
+      const pending = await this.oauthService.consumeState(state, serviceName);
+      return {
+        message: 'OAuth callback validated',
+        service: pending.serviceName,
+        status: 'pending_token_exchange',
+      };
+    } finally {
+      clearCookies();
+    }
+  }
+
+  
+
 }

@@ -1,12 +1,9 @@
 import { Injectable } from '@nestjs/common';
-
 import { OauthStateService } from './oauth-state.service';
 import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
-
-import {
-  generateCodeChallenge,
-  generateCodeVerifier,
-} from './utils/oauth-crypto';
+import type { OAuthProvider } from './interfaces/oauth-provider.inteface';
+import type { ConsumedOAuthState, } from './oauth-state.service';
+import { generateCodeChallenge, generateCodeVerifier,} from './utils/oauth-crypto';
 
 /**
  * Data required to complete an OAuth authorization request.
@@ -73,5 +70,28 @@ export class OauthService {
     };
   }
 
+  /**
+   * Returns the OAuth configuration of a registered service.
+   *
+   * @param serviceName - OAuth provider identifier.
+   */
+  getProvider(serviceName: string): OAuthProvider {
+    return this.providerRegistry.get(serviceName);
+  }
 
+  /**
+   * Validates and consumes a pending OAuth authorization state.
+   *
+   * A consumed state cannot be reused, even if the provider
+   * sends the same authorization callback multiple times.
+   *
+   * @param state - State returned by the OAuth provider.
+   * @param serviceName - Expected provider identifier.
+   */
+  async consumeState(
+    state: string,
+    serviceName: string,
+  ): Promise<ConsumedOAuthState> {
+    return this.stateService.consume(state, serviceName);
+  }
 }
