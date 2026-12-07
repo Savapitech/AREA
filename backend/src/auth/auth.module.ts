@@ -26,6 +26,6 @@ import { JwtAuthGuard } from "./guards/jwt-auth.guard";
   ],
   controllers: [AuthController],
   providers: [AuthService, EmailVerificationService, JwtAuthGuard,],
-  exports: [JwtAuthGuard],
+  exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

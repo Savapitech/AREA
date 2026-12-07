@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-
+import { OnModuleInit } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import type { OAuthProvider } from "../interfaces/oauth-provider.inteface";
 
 const SERVICE_NAME = /^[a-z][a-z0-9_]*$/;
@@ -10,7 +11,36 @@ const SERVICE_NAME = /^[a-z][a-z0-9_]*$/;
  */
 
 @Injectable()
-export class OAuthProviderRegistry {
+export class OAuthProviderRegistry implements OnModuleInit {
+  constructor(
+    private readonly config: ConfigService,
+  ) {}
+  
+  /**
+   * Registers development-only OAuth providers when the module starts.
+   * Mock providers must never be enabled in production.
+   */
+  onModuleInit(): void {
+    if (this.config.get<string>('NODE_ENV') === 'production' ||
+        this.config.get<string>('ENABLE_MOCK_OAUTH') !== 'true') {
+      return;
+    }
+
+    const port = this.config.get<string>('PORT') ?? '4242';
+    const baseUrl = `http://localhost:${port}`;
+    this.register({
+      name: 'mock',
+      authorizationUrl: `${baseUrl}/oauth/mock-provider/authorize`,
+      tokenUrl: `${baseUrl}/oauth/mock-provider/token`,
+      clientId: 'area-mock-client',
+      redirectUri: `${baseUrl}/oauth/mock/callback`,
+      scopes: ['profile', 'email'],
+      supportsPkce: true,
+    });
+  }
+
+
+
   private readonly providers = new Map<string, OAuthProvider>();
 
   /**

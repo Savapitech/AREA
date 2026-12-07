@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { OauthStateService, OAuthStateService } from './oauth-state.service';
-import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
+import { OauthStateService } from './oauth-state.service';
+import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
 
 import {
   generateCodeChallenge,
