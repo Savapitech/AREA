@@ -24,4 +24,6 @@ export interface OAuthProvider {
   scopes: string[];
 
   supportsPkce: boolean;
+
+  revocationUrl?: string;
 }
