@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { ModulesContainer } from '@nestjs/core';
@@ -20,6 +23,20 @@ import { getDataSourceToken, getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import supertest from 'supertest';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envExamplePath = path.resolve(__dirname, '../.env.example');
+if (fs.existsSync(envExamplePath)) {
+  for (const line of fs.readFileSync(envExamplePath, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    const val = trimmed.slice(eqIndex + 1).trim();
+    process.env[key] ??= val;
+  }
+}
+
 process.env.PORT ??= '3000';
 process.env.DB_HOST ??= 'localhost';
 process.env.DB_PORT ??= '5432';
@@ -31,7 +48,8 @@ process.env.SMTP_PORT ??= '1025';
 process.env.SMTP_FROM ??= 'noreply@area.local';
 process.env.API_URL ??= 'http://localhost:3000';
 process.env.FRONTEND_URL ??= 'http://localhost:5173';
-process.env.JWT_SECRET ??= 'contract_test_jwt_secret';
+process.env.JWT_SECRET ??= 'a'.repeat(64);
+process.env.OAUTH_TOKEN_ENCRYPTION_KEY ??= 'a'.repeat(64);
 
 const { ConfigModule } = await import('@nestjs/config');
 const { User } = await import('../dist/users/entities/user.entity.js');
@@ -226,6 +244,10 @@ async function createTestApp(extraControllers = []) {
   };
 
   const fakeDataSource = {
+    options: { type: 'postgres' },
+    entityMetadatas: [],
+    getRepository: () => fakeRepository,
+    getTreeRepository: () => fakeRepository,
     transaction: async (cb) =>
       cb({
         getRepository: () => fakeRepository,
