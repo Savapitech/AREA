@@ -56,7 +56,7 @@ jobs:
     runs-on: macos-26
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v6
 
       - uses: maxim-lobanov/setup-xcode@v1
 
@@ -68,12 +68,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v6
 
       - uses: cedvdb/action-flutter-build-android@v1
         with:
-          build-cmd: flutter build apk --release --flavor dev
-          working-directory: ./
+          keystore-base64: ${{ secrets.ANDROID_RELEASE_KEY }}
+          keystore-password: "${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}"
 
       - name: Archive APK
         uses: actions/upload-artifact@v4
