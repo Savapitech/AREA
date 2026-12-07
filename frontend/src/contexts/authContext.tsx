@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import type { User } from "./constants";
-import { AuthContext } from "./constants";
+import { useEffect, useState, type ReactNode } from 'react';
+import type { User } from './constants';
+import { AuthContext } from './constants';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -10,9 +10,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await fetch(
       `${import.meta.env.VITE_API_URL}/auth/register`,
       {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({ email, password }),
       },
@@ -23,20 +23,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(email: string, password: string) {
     const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({ email, password }),
     });
 
     if (!response.ok) {
-      throw new Error("Identifiants incorrects ou email non vérifié");
+      throw new Error('Identifiants incorrects ou email non vérifié');
     }
 
     const data = await response.json();
 
-    localStorage.setItem("access_token", data.access_token);
+    localStorage.setItem('access_token', data.access_token);
 
     const meResponse = await fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
       headers: {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!meResponse.ok) {
-      localStorage.removeItem("access_token");
+      localStorage.removeItem('access_token');
       throw new Error("Impossible de récupérer l'utilisateur");
     }
 
@@ -55,13 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout() {
-    localStorage.removeItem("access_token");
+    localStorage.removeItem('access_token');
     setUser(null);
   }
 
   useEffect(() => {
     async function restoreSession() {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem('access_token');
 
       if (!token) {
         setLoading(false);
@@ -79,13 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
 
         if (!response.ok) {
-          throw new Error("Session invalide");
+          throw new Error('Session invalide');
         }
 
         const currentUser = await response.json();
         setUser(currentUser);
       } catch {
-        localStorage.removeItem("access_token");
+        localStorage.removeItem('access_token');
         setUser(null);
       } finally {
         setLoading(false);

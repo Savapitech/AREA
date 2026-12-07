@@ -6,7 +6,8 @@
       "password": "Mot de passe",
       "submit": "Se connecter",
       "noAccount": "Pas encore de compte ?",
-      "registerLink": "Créer un compte"
+      "registerLink": "Créer un compte",
+      "submitting": "Connexion..."
     },
     "register": {
       "title": "Inscription",
@@ -15,7 +16,7 @@
       "password": "Mot de passe",
       "confirmPassword": "Confirmer le mot de passe",
       "submit": "S'inscrire",
-      "submitting": "Inscription…",
+      "submitting": "Inscription...",
       "hasAccount": "Déjà un compte ?",
       "loginLink": "Se connecter"
     },
@@ -26,16 +27,19 @@
       "backToLogin": "Retour à la connexion"
     },
     "errors": {
+      "emailRequired": "Saisissez votre adresse email.",
+      "emailInvalid": "Saisissez une adresse email valide, par exemple nom@exemple.fr.",
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "passwordTooShort": "Le mot de passe doit contenir au moins 12 caractères.",
       "emailTaken": "Cette adresse email est déjà utilisée.",
+      "invalidCredentials": "Identifiants incorrects ou email non vérifié.",
       "invalidData": "Les informations saisies sont invalides.",
       "network": "Impossible de joindre le serveur. Réessayez plus tard.",
       "unknown": "Une erreur est survenue. Réessayez."
     },
     "confirm": {
       "loading": {
-        "title": "Confirmation…",
+        "title": "Confirmation...",
         "message": "Vérification de votre lien en cours."
       },
       "success": {
@@ -54,7 +58,10 @@
       "backToRegister": "Retour à l'inscription"
     }
   },
-  "common": { "loading": "Chargement…" },
+  "common": {
+    "loading": "Chargement...",
+    "requiredFields": "Tous les champs sont obligatoires."
+  },
   "nav": { "home": "Accueil" },
   "home": {
     "welcome": "Bienvenue {{email}}",

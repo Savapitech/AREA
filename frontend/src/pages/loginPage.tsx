@@ -1,15 +1,17 @@
-import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { useAuth } from "../contexts/useAuth";
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  useDocumentTitle(t('auth.login.title'));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const { login, isAuthenticated } = useAuth();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const from = (location.state as { from?: string } | null)?.from ?? '/';
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,7 +25,7 @@ export function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch {
-      setError("Identifiants incorrects ou email non vérifié.");
+      setError(t('auth.errors.invalidCredentials'));
     } finally {
       setLoading(false);
     }
@@ -34,34 +36,52 @@ export function LoginPage() {
 
   return (
     <div>
-      <h1>{t("auth.login.title")}</h1>
-      <form
-        onSubmit={handleSubmit}
-        style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
-      >
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          required
-        />
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          required
-        />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={loading}>
-          {loading ? "Connexion..." : "Se connecter"}
+      <h1>{t('auth.login.title')}</h1>
+      <p className='text-muted form_required'>{t('common.requiredFields')}</p>
+      <form className='form' onSubmit={handleSubmit}>
+        <div className='field'>
+          <label htmlFor='login-email' className='field_label'>
+            {t('auth.login.email')}
+          </label>
+          <input
+            id='login-email'
+            className='input'
+            type='email'
+            autoComplete='email'
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder='Email'
+            required
+          />
+        </div>
+        <div className='field'>
+          <label htmlFor='login-password' className='field_label'>
+            {t('auth.login.password')}
+          </label>
+          <input
+            id='login-password'
+            className='input'
+            autoComplete='current-password'
+            type='password'
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder='Password'
+            required
+          />
+        </div>
+        {error && (
+          <p className='alert' role='alert'>
+            {error}
+          </p>
+        )}
+        <button type='submit' className='btn btn-primary' disabled={loading}>
+          {loading ? t('auth.login.submitting') : t('auth.login.submit')}
         </button>
       </form>
 
-      <p style={{ marginTop: "1rem" }}>
-        {t("auth.login.noAccount")}{" "}
-        <Link to="/register">{t("auth.login.registerLink")}</Link>
+      <p className='card_footer'>
+        {t('auth.login.noAccount')}{' '}
+        <Link to='/register'>{t('auth.login.registerLink')}</Link>
       </p>
     </div>
   );

@@ -11,7 +11,7 @@
     "register": {
       "title": "Sign up",
       "passwordHint": "Between 12 and 72 characters.",
-      "submitting": "Signing up…",
+      "submitting": "Signing up...",
       "email": "Email address",
       "password": "Password",
       "confirmPassword": "Confirm password",
@@ -26,15 +26,18 @@
       "backToLogin": "Back to login"
     },
     "errors": {
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address, for example name@example.com.",
       "passwordMismatch": "Passwords do not match.",
       "passwordTooShort": "The password must be at least 12 characters long.",
       "emailTaken": "This email address is already in use.",
+      "invalidCredentials": "Invalid credentials or email not verified.",
       "invalidData": "The information you entered is invalid.",
       "network": "Unable to reach the server. Please try again later.",
       "unknown": "Something went wrong. Please try again."
     },
     "confirm": {
-      "loading": { "title": "Confirming…", "message": "Checking your link." },
+      "loading": { "title": "Confirming...", "message": "Checking your link." },
       "success": {
         "title": "Email confirmed",
         "message": "Your account is active, you can now log in."
@@ -51,7 +54,10 @@
       "backToRegister": "Back to registration"
     }
   },
-  "common": { "loading": "Loading…" },
+  "common": {
+    "loading": "Loading...",
+    "requiredFields": "All fields are required."
+  },
   "nav": { "home": "Home" },
   "home": {
     "welcome": "Welcome {{email}}",
