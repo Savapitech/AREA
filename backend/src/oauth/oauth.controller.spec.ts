@@ -1,0 +1,252 @@
+import { BadRequestException } from '@nestjs/common';
+
+import { OauthController } from './oauth.controller';
+import { OauthService } from './oauth.service';
+
+import type { Request, Response } from 'express';
+
+const USER_ID = 'user-123';
+const STATE = 'a'.repeat(43);
+const CODE = 'authorization-code';
+const VERIFIER = 'b'.repeat(43);
+
+/**
+ * Tests OAuth controller behavior without starting an HTTP server.
+ */
+describe('OAuthController', () => {
+  let controller: OauthController;
+
+  const oauthService = {
+    connect: jest.fn(),
+    getProvider: jest.fn(),
+    consumeState: jest.fn(),
+    completeConnection: jest.fn(),
+  };
+
+  const response = {
+    cookie: jest.fn(),
+    clearCookie: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    oauthService.connect.mockResolvedValue({
+      authorizationUrl: 'https://mock.example/authorize',
+      state: STATE,
+      codeVerifier: VERIFIER,
+    });
+
+    oauthService.getProvider.mockReturnValue({
+      name: 'mock',
+      supportsPkce: true,
+    });
+
+    oauthService.consumeState.mockResolvedValue({
+      userId: USER_ID,
+      serviceName: 'mock',
+      encryptedCodeVerifier: null,
+    });
+
+    oauthService.completeConnection.mockResolvedValue(undefined);
+
+    controller = new OauthController(
+      oauthService as unknown as OauthService,
+    );
+  });
+
+  /**
+   * Builds a request containing an authenticated AREA user.
+   */
+  function authenticatedRequest(): Request {
+    return {
+      user: {
+        id: USER_ID,
+        email: 'user@area.dev',
+      },
+    } as unknown as Request;
+  }
+
+  /**
+   * Builds a callback request containing OAuth security cookies.
+   */
+  function callbackRequest(
+    state: string = STATE,
+    verifier: string = VERIFIER,
+  ): Request {
+    return {
+      cookies: {
+        area_oauth_state: state,
+        area_oauth_pkce: verifier,
+      },
+    } as unknown as Request;
+  }
+
+  it('starts an OAuth connection for the authenticated user', async () => {
+    const result = await controller.connect(
+      'mock',
+      authenticatedRequest() as never,
+      response as unknown as Response,
+    );
+
+    expect(oauthService.connect).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
+    );
+
+    expect(result).toEqual({
+      authorizationUrl: 'https://mock.example/authorize',
+    });
+  });
+
+  it('sets HttpOnly cookies for the authorization flow', async () => {
+    await controller.connect(
+      'mock',
+      authenticatedRequest() as never,
+      response as unknown as Response,
+    );
+
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_state',
+      STATE,
+      expect.objectContaining({
+        HttpOnly: true,
+        sameSite: 'lax',
+        path: '/oauth/mock/callback',
+      }),
+    );
+
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_pkce',
+      VERIFIER,
+      expect.objectContaining({
+        HttpOnly: true,
+      }),
+    );
+  });
+
+  it('validates a callback and completes the connection', async () => {
+    const result = await controller.callback(
+      'mock',
+      CODE,
+      STATE,
+      undefined,
+      callbackRequest(),
+      response as unknown as Response,
+    );
+
+    expect(oauthService.consumeState).toHaveBeenCalledWith(
+      STATE,
+      'mock',
+    );
+
+    expect(oauthService.completeConnection).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
+      CODE,
+      VERIFIER,
+    );
+
+    expect(result).toMatchObject({
+      service: 'mock',
+      status: 'connected',
+    });
+  });
+
+  it('rejects a callback with an invalid browser state', async () => {
+    await expect(
+      controller.callback(
+        'mock',
+        CODE,
+        STATE,
+        undefined,
+        callbackRequest('c'.repeat(43)),
+        response as unknown as Response,
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(oauthService.consumeState).not.toHaveBeenCalled();
+    expect(oauthService.completeConnection).not.toHaveBeenCalled();
+  });
+
+  it('rejects a callback without an authorization code', async () => {
+    await expect(
+      controller.callback(
+        'mock',
+        undefined,
+        STATE,
+        undefined,
+        callbackRequest(),
+        response as unknown as Response,
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects a callback with a missing PKCE verifier', async () => {
+    const request = {
+      cookies: {
+        area_oauth_state: STATE,
+      },
+    } as unknown as Request;
+
+    await expect(
+      controller.callback(
+        'mock',
+        CODE,
+        STATE,
+        undefined,
+        request,
+        response as unknown as Response,
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects an authorization error returned by the provider', async () => {
+    await expect(
+      controller.callback(
+        'mock',
+        undefined,
+        STATE,
+        'access_denied',
+        callbackRequest(),
+        response as unknown as Response,
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('clears temporary cookies after a successful callback', async () => {
+    await controller.callback(
+      'mock',
+      CODE,
+      STATE,
+      undefined,
+      callbackRequest(),
+      response as unknown as Response,
+    );
+
+    expect(response.clearCookie).toHaveBeenCalledWith(
+      'area_oauth_state',
+      { path: '/oauth/mock/callback' },
+    );
+
+    expect(response.clearCookie).toHaveBeenCalledWith(
+      'area_oauth_pkce',
+      { path: '/oauth/mock/callback' },
+    );
+  });
+
+  it('clears temporary cookies after a rejected callback', async () => {
+    await expect(
+      controller.callback(
+        'mock',
+        CODE,
+        STATE,
+        undefined,
+        callbackRequest('c'.repeat(43)),
+        response as unknown as Response,
+      ),
+    ).rejects.toThrow();
+
+    expect(response.clearCookie).toHaveBeenCalledTimes(2);
+  });
+});

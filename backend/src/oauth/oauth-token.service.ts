@@ -1,0 +1,82 @@
+import { BadGatewayException, Injectable } from "@nestjs/common";
+import { OAuthProvider, OAuthTokens } from "./interfaces/oauth-provider.inteface";
+
+/**
+ * Exchanges OAuth authorization codes for delegated access tokens.
+ * Provider-specific endpoints are supplied by the OAuth registry.
+ */
+@Injectable()
+export class OAuthTokenService {
+  /**
+   * Exchanges an authorization code using the OAuth 2.0 token endpoint.
+   *
+   * Sends the original PKCE verifier when supported by the provider.
+   * Authorization codes and tokens must never be logged.
+   */
+  async exchangeCode(provider: OAuthProvider, code: string, 
+                     codeVerifier: string | null,): Promise<OAuthTokens> {
+    if (provider.supportsPkce && !codeVerifier) {
+      throw new BadGatewayException('Missing PKCE verifier');
+    }
+
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: provider.redirectUri,
+      client_id: provider.clientId,
+    });
+
+    if (provider.clientSecret) {
+      body.set('client_secret', provider.clientSecret);
+    }
+
+    if (provider.supportsPkce && codeVerifier) {
+      body.set('code_verifier', codeVerifier);
+    }
+
+    let response: Response;
+
+    try {
+      response =  await fetch(provider.tokenUrl, {
+        method: 'POST',
+        headers: {
+          'Content-type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new BadGatewayException('OAuth token endpoint unavailable');
+    }
+
+    if (!response.ok) {
+      throw new BadGatewayException('OAuth token exchange failed');
+    }
+
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch { 
+      throw new BadGatewayException('Invalid OAuth token response');
+    }
+
+    if (!data || typeof data !== 'object' || !('access_token' in data) ||
+       typeof data.access_token !== 'string' || !data.access_token) {
+      throw new BadGatewayException('Missing OAuth access token');
+    }
+
+    const tokenData = data as Record<string, unknown>;
+    const expiresIn = tokenData.expires_in;
+    const expiresAt = typeof expiresIn === 'number' && Number.isFinite(expiresIn) &&
+      expiresIn > 0 ? new Date(Date.now() + expiresIn * 1000) : null;
+
+    return {
+      accessToken: data.access_token,
+      refreshToken: typeof tokenData.refresh_token === 'string' ?
+        tokenData.refresh_token : null,
+      expiresAt,
+    };
+  }
+}

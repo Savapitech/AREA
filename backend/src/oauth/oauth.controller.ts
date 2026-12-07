@@ -1,0 +1,145 @@
+import { Controller, Get, Param, Req, Res, UnauthorizedException,
+  UseGuards, BadRequestException, Query, } from '@nestjs/common';
+import { isValidOAuthState } from './utils/oauth-state-validation';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OauthService } from './oauth.service';
+
+type AuthenticatedRequest = Request & {
+  user?: {
+    id: string;
+    email: string;
+  };
+};
+
+const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
+
+/**
+ * Exposes generic OAuth 2.0 authorization endpoints.
+ */
+@Controller('oauth')
+export class OauthController {
+  constructor(
+    private readonly oauthService: OauthService,
+  ) {}
+
+  /**
+   * Starts an OAuth authorization request for a registered service.
+   * The AREA JWT identifies the user starting the connection.
+   *
+   * Temporary HttpOnly cookies bind the authorization callback
+   * to the browser that initiated the request.
+   */
+  @Get(':service/connect')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  async connect(
+    @Param('service') serviceName: string,
+    @Req() request: AuthenticatedRequest,
+    @Res({passthrough: true}) response: Response,
+  ) : Promise<{ authorizationUrl: string}> {
+    if (!request.user) {
+      throw new UnauthorizedException();
+    }
+
+    const result = await this.oauthService.connect(
+      request.user.id,
+      serviceName,
+    );
+
+    const cookieOptions = {
+      HttpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+      path: `/oauth/${serviceName}/callback`,
+      maxAge: OAUTH_COOKIE_LIFETIME,
+    };
+
+    response.cookie('area_oauth_state', result.state, cookieOptions,);
+
+    if (result.codeVerifier) {
+      response.cookie('area_oauth_pkce', result.codeVerifier, cookieOptions);
+    } else {
+      response.clearCookie('area_oauth_pkce', {
+        path: cookieOptions.path,
+      });
+    }
+
+    return {
+      authorizationUrl: result.authorizationUrl,
+    };
+  }
+
+  /**
+   * Compares two OAuth states without using a regular string comparison.
+   * Both values must have the expected base64url format and length.
+   *
+   * @param receivedState - State returned by the OAuth provider.
+   * @param cookieState - State stored in the initiating browser.
+   * @returns Whether both states are identical.
+   */
+
+  @Get(':service/callback')
+  async callback(
+    @Param('service') serviceName: string,
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') providerError: string | undefined,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const cookiePath = `/oauth/${serviceName}/callback`;
+
+    const clearCookies = () => {
+      response.clearCookie('area_oauth_state', {
+        path: cookiePath,
+      });
+
+      response.clearCookie('area_oauth_pkce', {
+        path: cookiePath,
+      });
+    };
+
+    try {
+      if (providerError) {
+        throw new BadRequestException('OAuth authorization was rejected',);
+      }
+
+      if (typeof code !== 'string' || !code || typeof state !== 'string') {
+        throw new BadRequestException('Missing OAuth authorization parameters',);
+      }
+
+      const cookieState = request.cookies?.['area_oauth_state'] as unknown;
+      if (!isValidOAuthState(state, cookieState)) {
+        throw new BadRequestException('Invalid OAuth browser state',);
+      }
+
+      const provider = this.oauthService.getProvider(serviceName);
+      const codeVerifier = request.cookies?.['area_oauth_pkce'] as unknown;
+      if (provider.supportsPkce && (typeof codeVerifier !== 'string' ||
+          !/^[A-Za-z0-9_-]{43,128}$/.test(codeVerifier))) {
+        throw new BadRequestException('Missing or Invalid PKCE verifier',);
+      }
+
+      const pending = await this.oauthService.consumeState(state, serviceName);
+
+      await this.oauthService.completeConnection(
+        pending.userId, pending.serviceName, code, 
+        provider.supportsPkce ? codeVerifier as string : null,);
+      
+      return {
+        message: 'OAuth service connected succesfully',
+        service: pending.serviceName,
+        status: 'connected',
+      };
+      
+    } finally {
+      clearCookies();
+    }
+  }
+
+  
+
+}
