@@ -1,21 +1,21 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
-import { AuthLayout } from "../layouts/authLayout";
-import { MainLayout } from "../layouts/mainLayout";
-import { LoginPage } from "../pages/loginPage";
-import { RegisterPage } from "../pages/registerPage";
-import { CheckEmailPage } from "../pages/checkEmailPage";
-import { HomePage } from "../pages/homePage";
-import { ProtectedRoute } from "./protectedRoutes";
-import { ConfirmPage } from "../pages/confirmPage";
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { AuthLayout } from '../layouts/authLayout';
+import { MainLayout } from '../layouts/mainLayout';
+import { LoginPage } from '../pages/loginPage';
+import { RegisterPage } from '../pages/registerPage';
+import { CheckEmailPage } from '../pages/checkEmailPage';
+import { HomePage } from '../pages/homePage';
+import { ProtectedRoute } from './protectedRoutes';
+import { ConfirmPage } from '../pages/confirmPage';
 
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
     children: [
-      { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
-      { path: "/register/check-email", element: <CheckEmailPage /> },
-      { path: "/confirm", element: <ConfirmPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+      { path: '/register/check-email', element: <CheckEmailPage /> },
+      { path: '/confirm', element: <ConfirmPage /> },
     ],
   },
   {
@@ -23,12 +23,12 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <MainLayout />,
-        children: [{ path: "/", element: <HomePage /> }],
+        children: [{ path: '/', element: <HomePage /> }],
       },
     ],
   },
   {
-    path: "*",
-    element: <Navigate to="/login" replace />,
+    path: '*',
+    element: <Navigate to='/login' replace />,
   },
 ]);

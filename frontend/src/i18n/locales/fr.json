@@ -15,7 +15,7 @@
       "password": "Mot de passe",
       "confirmPassword": "Confirmer le mot de passe",
       "submit": "S'inscrire",
-      "submitting": "Inscription…",
+      "submitting": "Inscription...",
       "hasAccount": "Déjà un compte ?",
       "loginLink": "Se connecter"
     },
@@ -54,7 +54,7 @@
       "backToRegister": "Retour à l'inscription"
     }
   },
-  "common": { "loading": "Chargement…" },
+  "common": { "loading": "Chargement..." },
   "nav": { "home": "Accueil" },
   "home": {
     "welcome": "Bienvenue {{email}}",

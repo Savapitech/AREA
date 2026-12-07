@@ -11,7 +11,7 @@
     "register": {
       "title": "Sign up",
       "passwordHint": "Between 12 and 72 characters.",
-      "submitting": "Signing up…",
+      "submitting": "Signing up...",
       "email": "Email address",
       "password": "Password",
       "confirmPassword": "Confirm password",
@@ -34,7 +34,7 @@
       "unknown": "Something went wrong. Please try again."
     },
     "confirm": {
-      "loading": { "title": "Confirming…", "message": "Checking your link." },
+      "loading": { "title": "Confirming...", "message": "Checking your link." },
       "success": {
         "title": "Email confirmed",
         "message": "Your account is active, you can now log in."
@@ -51,7 +51,7 @@
       "backToRegister": "Back to registration"
     }
   },
-  "common": { "loading": "Loading…" },
+  "common": { "loading": "Loading..." },
   "nav": { "home": "Home" },
   "home": {
     "welcome": "Welcome {{email}}",

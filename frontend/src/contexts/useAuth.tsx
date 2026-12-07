@@ -1,11 +1,11 @@
-import { useContext } from "react";
-import { AuthContext } from "./constants";
+import { useContext } from 'react';
+import { AuthContext } from './constants';
 
 export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error('useAuth must be used inside AuthProvider');
   }
 
   return context;

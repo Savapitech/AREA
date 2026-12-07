@@ -1,15 +1,15 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { useAuth } from "../contexts/useAuth";
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/useAuth';
 
 export function RegisterPage() {
   const { t } = useTranslation();
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -18,11 +18,11 @@ export function RegisterPage() {
     setError(null);
 
     if (password.length < 12) {
-      setError(t("auth.errors.passwordTooShort"));
+      setError(t('auth.errors.passwordTooShort'));
       return;
     }
     if (password !== confirmPassword) {
-      setError(t("auth.errors.passwordMismatch"));
+      setError(t('auth.errors.passwordMismatch'));
       return;
     }
 
@@ -31,16 +31,16 @@ export function RegisterPage() {
       const response = await register(email, password);
 
       if (response.ok) {
-        navigate("/register/check-email", { state: { email } });
+        navigate('/register/check-email', { state: { email } });
       } else if (response.status === 409) {
-        setError(t("auth.errors.emailTaken"));
+        setError(t('auth.errors.emailTaken'));
       } else if (response.status === 400) {
-        setError(t("auth.errors.invalidData"));
+        setError(t('auth.errors.invalidData'));
       } else {
-        setError(t("auth.errors.unknown"));
+        setError(t('auth.errors.unknown'));
       }
     } catch {
-      setError(t("auth.errors.network"));
+      setError(t('auth.errors.network'));
     } finally {
       setLoading(false);
     }
@@ -48,19 +48,19 @@ export function RegisterPage() {
 
   return (
     <div>
-      <h1>{t("auth.register.title")}</h1>
+      <h1>{t('auth.register.title')}</h1>
       <form
         onSubmit={handleSubmit}
         noValidate
-        style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+        style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
       >
         <label
-          style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
         >
-          <span>{t("auth.register.email")}</span>
+          <span>{t('auth.register.email')}</span>
           <input
-            type="email"
-            autoComplete="email"
+            type='email'
+            autoComplete='email'
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -68,27 +68,27 @@ export function RegisterPage() {
         </label>
 
         <label
-          style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
         >
-          <span>{t("auth.register.password")}</span>
+          <span>{t('auth.register.password')}</span>
           <input
-            type="password"
-            autoComplete="new-password"
+            type='password'
+            autoComplete='new-password'
             maxLength={72}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <small>{t("auth.register.passwordHint")}</small>
+          <small>{t('auth.register.passwordHint')}</small>
         </label>
 
         <label
-          style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
         >
-          <span>{t("auth.register.confirmPassword")}</span>
+          <span>{t('auth.register.confirmPassword')}</span>
           <input
-            type="password"
-            autoComplete="new-password"
+            type='password'
+            autoComplete='new-password'
             maxLength={72}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -97,19 +97,19 @@ export function RegisterPage() {
         </label>
 
         {error && (
-          <p role="alert" style={{ color: "red", margin: 0 }}>
+          <p role='alert' style={{ color: 'red', margin: 0 }}>
             {error}
           </p>
         )}
 
-        <button type="submit" disabled={loading}>
-          {loading ? t("auth.register.submitting") : t("auth.register.submit")}
+        <button type='submit' disabled={loading}>
+          {loading ? t('auth.register.submitting') : t('auth.register.submit')}
         </button>
       </form>
 
-      <p style={{ marginTop: "1rem" }}>
-        {t("auth.register.hasAccount")}{" "}
-        <Link to="/login">{t("auth.register.loginLink")}</Link>
+      <p style={{ marginTop: '1rem' }}>
+        {t('auth.register.hasAccount')}{' '}
+        <Link to='/login'>{t('auth.register.loginLink')}</Link>
       </p>
     </div>
   );
