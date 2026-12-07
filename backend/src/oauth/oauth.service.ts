@@ -1,4 +1,77 @@
 import { Injectable } from '@nestjs/common';
 
+import { OauthStateService, OAuthStateService } from './oauth-state.service';
+import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
+
+import {
+  generateCodeChallenge,
+  generateCodeVerifier,
+} from './utils/oauth-crypto';
+
+/**
+ * Data required to complete an OAuth authorization request.
+ */
+export interface OAuthAuthorizationResult {
+  authorizationUrl: string;
+  state: string;
+  codeVerifier: string | null;
+}
+
+/**
+ * Coordinates OAuth 2.0 authorization flows for external services.
+ * Provider-specific settings are resolved through the registry.
+ */
 @Injectable()
-export class OauthService {}
+export class OauthService {
+  constructor(
+    private readonly stateService: OauthStateService,
+    private readonly providerRegistry: OAuthProviderRegistry,
+  ) {}
+
+  /**
+   * Starts an OAuth authorization flow for an authenticated AREA user.
+   *
+   * Generates an authorization state and PKCE parameters when supported.
+   * The raw state and verifier must be kept in the user's browser until
+   * the provider redirects back to AREA.
+   *
+   * @param userId - Authenticated AREA user ID.
+   * @param serviceName - Registered OAuth provider name.
+   * @returns Provider authorization URL and temporary security values.
+   */
+  async connect(userId: string, serviceName: string,): Promise<OAuthAuthorizationResult> {
+    const provider = this.providerRegistry.get(serviceName);
+
+    let codeVerifier: string | null = null;
+    let codeChallenge: string | null = null;
+
+    if (provider.supportsPkce) {
+      codeVerifier = generateCodeVerifier();
+      codeChallenge = generateCodeChallenge(codeVerifier);
+    }
+
+    const state = await this.stateService.create(userId, serviceName, null,);
+    const url = new URL(provider.authorizationUrl);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('client_id', provider.clientId);
+    url.searchParams.set('redirect_uri', provider.redirectUri);
+    url.searchParams.set('state', state);
+
+    if (provider.scopes.length > 0) {
+      url.searchParams.set('scope', provider.scopes.join(' '),);
+    }
+
+    if (codeChallenge) {
+      url.searchParams.set('code_challenge', codeChallenge);
+      url.searchParams.set('code_challenge_method', 'S256',);
+    }
+
+    return {
+      authorizationUrl: url.toString(),
+      state,
+      codeVerifier,
+    };
+  }
+
+
+}
