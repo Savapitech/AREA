@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 type Status = "loading" | "success" | "invalid" | "error";
 
@@ -10,6 +11,7 @@ export function ConfirmPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const [status, setStatus] = useState<Status>(token ? "loading" : "invalid");
+  useDocumentTitle(t(`auth.confirm.${status}.title`));
   const alreadySent = useRef(false);
 
   useEffect(() => {

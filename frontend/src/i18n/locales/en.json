@@ -33,7 +33,9 @@
       "invalidData": "The information you entered is invalid.",
       "network": "Unable to reach the server. Please try again later.",
       "unknown": "Something went wrong. Please try again.",
-      "invalidCredentials": "Invalid credentials or email not verified."
+      "invalidCredentials": "Invalid credentials or email not verified.",
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address, for example name@example.com."
     },
     "confirm": {
       "loading": { "title": "Confirming…", "message": "Checking your link." },
@@ -53,7 +55,10 @@
       "backToRegister": "Back to registration"
     }
   },
-  "common": { "loading": "Loading…" },
+  "common": {
+    "loading": "Loading…",
+    "requiredFields": "All fields are required."
+  },
   "nav": { "home": "Home" },
   "home": {
     "welcome": "Welcome {{email}}",

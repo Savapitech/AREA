@@ -272,3 +272,15 @@ a:hover {
     transition: none !important;
   }
 }
+
+.field__error {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.form__required {
+  margin: -0.75rem 0 1.5rem;
+  font-size: 0.875rem;
+}

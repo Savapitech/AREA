@@ -33,7 +33,9 @@
       "invalidData": "Les informations saisies sont invalides.",
       "network": "Impossible de joindre le serveur. Réessayez plus tard.",
       "unknown": "Une erreur est survenue. Réessayez.",
-      "invalidCredentials": "Identifiants incorrects ou email non vérifié."
+      "invalidCredentials": "Identifiants incorrects ou email non vérifié.",
+      "emailRequired": "Saisissez votre adresse email.",
+      "emailInvalid": "Saisissez une adresse email valide, par exemple nom@exemple.fr."
     },
     "confirm": {
       "loading": {
@@ -56,7 +58,10 @@
       "backToRegister": "Retour à l'inscription"
     }
   },
-  "common": { "loading": "Chargement…" },
+  "common": {
+    "loading": "Chargement…",
+    "requiredFields": "Tous les champs sont obligatoires."
+  },
   "nav": { "home": "Accueil" },
   "home": {
     "welcome": "Bienvenue {{email}}",

@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/useAuth";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export function LoginPage() {
   const { t } = useTranslation();
+  useDocumentTitle(t("auth.login.title"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { login, isAuthenticated } = useAuth();
@@ -35,6 +37,7 @@ export function LoginPage() {
   return (
     <div>
       <h1>{t("auth.login.title")}</h1>
+      <p className="text-muted form__required">{t("common.requiredFields")}</p>
       <form className="form" onSubmit={handleSubmit}>
         <label className="field">
           <span className="field__label">{t("auth.login.email")}</span>

@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/useAuth";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export function HomePage() {
   const { t } = useTranslation();
+  useDocumentTitle(t("nav.home"));
   const { user, logout } = useAuth();
 
   return (
