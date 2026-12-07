@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
+  const isFrench = i18n.resolvedLanguage === 'fr';
 
   const toggleLanguage = () => {
     const nextLang = i18n.resolvedLanguage === 'fr' ? 'en' : 'fr';
@@ -9,7 +10,12 @@ export function LanguageSwitcher() {
   };
 
   return (
-    <button onClick={toggleLanguage}>
+    <button
+      type='button'
+      className='btn btn-ghost'
+      onClick={toggleLanguage}
+      aria-label={isFrench ? 'Switch to English' : 'Passer en français'}
+    >
       {i18n.resolvedLanguage === 'fr' ? 'EN' : 'FR'}
     </button>
   );

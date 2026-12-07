@@ -18,5 +18,8 @@ i18n
       escapeValue: false,
     },
   });
-
+document.documentElement.lang = i18n.resolvedLanguage ?? 'fr';
+i18n.on('languageChanged', (lng) => {
+  document.documentElement.lang = lng;
+});
 export default i18n;
