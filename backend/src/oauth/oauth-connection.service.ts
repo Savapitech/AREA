@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable , BadGatewayException, ConflictException, NotFoundException,} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ServiceSubscription } from '../connections/entities/service-subscription.entity';
 import type { OAuthTokens } from './interfaces/oauth-provider.inteface';
 import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
+import { OAuthTokenService } from './oauth-token.service';
+import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
 
 /**
  * Persists delegated OAuth credentials for AREA users.
@@ -17,6 +19,8 @@ export class OAuthConnectionService {
     @InjectRepository(ServiceSubscription)
     private readonly subscriptionsRepository: Repository<ServiceSubscription>,
     private readonly tokenCipher: OAuthTokenCipherService,
+    private readonly tokenService: OAuthTokenService,
+    private readonly providerRegistry: OAuthProviderRegistry,
   ) {}
 
   /**
@@ -56,5 +60,45 @@ export class OAuthConnectionService {
     });
 
     await this.subscriptionsRepository.save(subscription);
+  }
+
+  /**
+   * Returns a valid access token for a user's connected service.
+   *
+   * Automatically refreshes tokens expiring within 60 seconds.
+   * Expiration and refresh operations remain internal to the backend.
+   *
+   * @param userId - Authenticated AREA user identifier.
+   * @param serviceName - Registered OAuth provider name.
+   * @returns A decrypted access token for internal service requests.
+   */
+  async getValidAccessToken(userId: string, serviceName: string,): Promise<string> {
+    const subscription = await this.subscriptionsRepository.findOne({
+      where: {userId, serviceName,},
+    });
+
+    if (!subscription?.accessToken) {
+      throw new NotFoundException('OAuth service not connected');
+    }
+
+    const expirationMarginMs = 60_000;
+    const shouldRefresh = subscription.expiresAt !== null &&
+      subscription.expiresAt.getTime() <= Date.now() + expirationMarginMs;
+
+    if (!shouldRefresh) {
+      return this.tokenCipher.decrypt(subscription.accessToken);
+    }
+
+    if (!subscription.refreshToken) {
+      throw new ConflictException('OAuth connection expired and cannot be refreshed',);
+    }
+
+    const provider = this.providerRegistry.get(serviceName);
+    const refreshToken = this.tokenCipher.decrypt(subscription.refreshToken,);
+    const refreshedTokens = await this.tokenService.refreshAccessToken(provider, refreshToken);
+
+    await this.saveTokens(userId, serviceName, refreshedTokens,);
+
+    return refreshedTokens.accessToken;
   }
 }
