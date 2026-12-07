@@ -47,6 +47,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
+android/.kotlin
 # Generated localizations
 lib/l10n/app_localizations*.dart
 
