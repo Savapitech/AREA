@@ -1,0 +1,27 @@
+/**
+ * OAuth tokens returned by an external service.
+ */
+export interface OAuthTokens {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresAt: Date | null;
+}
+
+/**
+ * Describes an external OAuth 2.0 provider.
+ * Each service declares its endpoints, permissions and PKCE support.
+ */
+export interface OAuthProvider {
+  name: string;
+
+  authorizationUrl: string;
+  tokenUrl: string;
+
+  clientId: string;
+  clientSecret?: string;
+
+  redirectUri: string;
+  scopes: string[];
+
+  supportsPkce: boolean;
+}
