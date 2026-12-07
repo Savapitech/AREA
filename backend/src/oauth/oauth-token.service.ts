@@ -79,4 +79,72 @@ export class OAuthTokenService {
       expiresAt,
     };
   }
+
+  /**
+   * Refreshes an OAuth access token using a delegated refresh token.
+   *
+   * The provider may optionally return a replacement refresh token.
+   * Tokens must never be logged.
+   *
+   * @param provider - OAuth provider configuration.
+   * @param refreshToken - Current refresh token.
+   * @returns Refreshed OAuth credentials.
+   */
+  async refreshAccessToken(provider: OAuthProvider, refreshToken: string,): Promise<OAuthTokens> {
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: provider.clientId,
+    });
+
+    if (provider.clientSecret) {
+      body.set('client_secret', provider.clientSecret);
+    }
+
+    let response: Response;
+
+    try {
+      response = await fetch(provider.tokenUrl, {
+        method: 'POST',
+        headers: {
+          'Content-type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new BadGatewayException('OAuth token refresh endpoint unavailable',);
+    }
+
+    if (!response.ok) {
+      throw new BadGatewayException('OAuth token refresh failed');
+    }
+
+    let data: unknown;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new BadGatewayException('Invalid OAuth refresh response');
+    }
+
+    if (!data || typeof data !== 'object' || !('access_token' in data) ||
+        typeof data.access_token !== 'string' || !data.access_token) {
+      throw new BadGatewayException('Missing refreshed access token');
+    }
+
+    const tokenData = data as Record<string, unknown>;
+    const expiresIn = tokenData.expires_in;
+
+    const expiresAt = typeof expiresIn === 'number' && Number.isFinite(expiresIn) &&
+      expiresIn > 0 ? new Date(Date.now() + expiresIn * 1000) : null;
+
+    return {
+      accessToken: data.access_token,
+      refreshToken: typeof tokenData.refresh_token === 'string'
+        ? tokenData.refresh_token : null, expiresAt,
+    };
+  }
 }
