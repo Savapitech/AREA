@@ -9,7 +9,16 @@ export function LanguageSwitcher() {
   };
 
   return (
-    <button onClick={toggleLanguage}>
+    <button
+      type="button"
+      className="btn btn--ghost"
+      onClick={toggleLanguage}
+      aria-label={
+        i18n.resolvedLanguage === "fr"
+          ? "Switch to English"
+          : "Passer en français"
+      }
+    >
       {i18n.resolvedLanguage === "fr" ? "EN" : "FR"}
     </button>
   );

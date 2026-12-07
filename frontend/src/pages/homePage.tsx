@@ -8,7 +8,9 @@ export function HomePage() {
   return (
     <div>
       <h1>{t("home.welcome", { email: user?.email })}</h1>
-      <button onClick={logout}>{t("home.logout")}</button>
+      <button type="button" className="btn btn--primary" onClick={logout}>
+        {t("home.logout")}
+      </button>
     </div>
   );
 }

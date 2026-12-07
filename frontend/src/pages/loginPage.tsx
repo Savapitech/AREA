@@ -23,7 +23,7 @@ export function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch {
-      setError("Identifiants incorrects ou email non vérifié.");
+      setError(t("auth.errors.invalidCredentials"));
     } finally {
       setLoading(false);
     }
@@ -35,31 +35,40 @@ export function LoginPage() {
   return (
     <div>
       <h1>{t("auth.login.title")}</h1>
-      <form
-        onSubmit={handleSubmit}
-        style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
-      >
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          required
-        />
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          required
-        />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={loading}>
-          {loading ? "Connexion..." : "Se connecter"}
+      <form className="form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field__label">{t("auth.login.email")}</span>
+          <input
+            className="input"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{t("auth.login.password")}</span>
+          <input
+            className="input"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="btn btn--primary" disabled={loading}>
+          {loading ? t("auth.login.submitting") : t("auth.login.submit")}
         </button>
       </form>
 
-      <p style={{ marginTop: "1rem" }}>
+      <p className="card__footer">
         {t("auth.login.noAccount")}{" "}
         <Link to="/register">{t("auth.login.registerLink")}</Link>
       </p>

@@ -3,24 +3,13 @@ import { LanguageSwitcher } from "../components/languageSwitcher";
 
 export function AuthLayout() {
   return (
-    <div
-      style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}
-    >
-      <header
-        style={{ display: "flex", justifyContent: "flex-end", padding: "1rem" }}
-      >
+    <div className="auth-layout">
+      <header className="auth-layout__header">
+        <span className="brand">AREA</span>
         <LanguageSwitcher />
       </header>
-      <main
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "1rem",
-        }}
-      >
-        <div style={{ width: "100%", maxWidth: "400px" }}>
+      <main className="auth-layout__main">
+        <div className="card">
           <Outlet />
         </div>
       </main>

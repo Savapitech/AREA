@@ -6,7 +6,8 @@
       "password": "Password",
       "submit": "Sign in",
       "noAccount": "Don't have an account?",
-      "registerLink": "Create an account"
+      "registerLink": "Create an account",
+      "submitting": "Logging in…"
     },
     "register": {
       "title": "Sign up",
@@ -31,7 +32,8 @@
       "emailTaken": "This email address is already in use.",
       "invalidData": "The information you entered is invalid.",
       "network": "Unable to reach the server. Please try again later.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "invalidCredentials": "Invalid credentials or email not verified."
     },
     "confirm": {
       "loading": { "title": "Confirming…", "message": "Checking your link." },

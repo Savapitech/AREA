@@ -8,7 +8,7 @@ export function CheckEmailPage() {
   return (
     <div>
       <h1>{t("auth.checkEmail.title")}</h1>
-      <p>
+      <p className="text-muted">
         {email
           ? t("auth.checkEmail.messageWithEmail", { email })
           : t("auth.checkEmail.message")}

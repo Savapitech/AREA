@@ -29,7 +29,10 @@ export function ConfirmPage() {
   return (
     <div>
       <h1>{t(`auth.confirm.${status}.title`)}</h1>
-      <p role={status === "loading" ? "status" : "alert"}>
+      <p
+        className="text-muted"
+        role={status === "loading" ? "status" : "alert"}
+      >
         {t(`auth.confirm.${status}.message`)}
       </p>
       {status === "success" && (

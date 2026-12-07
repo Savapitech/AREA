@@ -6,21 +6,14 @@ export function MainLayout() {
   const { t } = useTranslation();
 
   return (
-    <div>
-      <header
-        style={{
-          display: "flex",
-          gap: "1rem",
-          padding: "1rem",
-          borderBottom: "1px solid #ccc",
-        }}
-      >
-        <nav style={{ flex: 1 }}>
+    <div className="main-layout">
+      <header className="main-layout__header">
+        <nav className="main-layout__nav">
           <Link to="/">{t("nav.home")}</Link>
         </nav>
         <LanguageSwitcher />
       </header>
-      <main style={{ padding: "1rem" }}>
+      <main className="main-layout__content">
         <Outlet />
       </main>
     </div>

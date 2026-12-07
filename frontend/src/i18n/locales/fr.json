@@ -6,7 +6,8 @@
       "password": "Mot de passe",
       "submit": "Se connecter",
       "noAccount": "Pas encore de compte ?",
-      "registerLink": "Créer un compte"
+      "registerLink": "Créer un compte",
+      "submitting": "Connexion…"
     },
     "register": {
       "title": "Inscription",
@@ -31,7 +32,8 @@
       "emailTaken": "Cette adresse email est déjà utilisée.",
       "invalidData": "Les informations saisies sont invalides.",
       "network": "Impossible de joindre le serveur. Réessayez plus tard.",
-      "unknown": "Une erreur est survenue. Réessayez."
+      "unknown": "Une erreur est survenue. Réessayez.",
+      "invalidCredentials": "Identifiants incorrects ou email non vérifié."
     },
     "confirm": {
       "loading": {
