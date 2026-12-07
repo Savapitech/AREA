@@ -13,6 +13,7 @@ import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
 import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
+import { OauthModule } from './oauth/oauth.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { DebugModule } from './services/debug/debug.module';
     HealthModule,
     NodesModule,
     DebugModule,
+    OauthModule,
   ],
   controllers: [],
   providers: [],
