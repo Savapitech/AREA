@@ -53,8 +53,8 @@ jobs:
           exit $status
 
   build_mobile_ios:
-    name: build
     runs-on: macos-26
+
     steps:
       - uses: actions/checkout@v2
 
@@ -65,8 +65,8 @@ jobs:
           build-cmd: flutter build ipa --release --build-number=${{ github.run_number }} --export-options-plist=ios/GithubActionsExportOptions.plist
 
   build_mobile_android:
-    name: build
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v2
 
@@ -83,6 +83,7 @@ jobs:
 
   docker_compose_test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
