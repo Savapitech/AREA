@@ -11,7 +11,7 @@ type Errors = {
   form?: string;
 };
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+const EMAIL_PATTERN = /^((?!\.)[\w\-_.]*[^.])(@\w+)(\.\w+(\.\w+)?[^.\W])$/gm;
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -33,7 +33,7 @@ export function RegisterPage() {
 
     if (!email.trim()) {
       next.email = t('auth.errors.emailRequired');
-    } else if (!EMAIL_PATTERN.test(email)) {
+    } else if (!EMAIL_PATTERN.test(email) || email.length > 250) {
       next.email = t('auth.errors.emailInvalid');
     }
     if (password.length < 12) {
