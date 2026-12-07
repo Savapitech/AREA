@@ -9,6 +9,7 @@ import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/entities/user.entity';
 import { MockOAuthController } from './mock/mock-oauth.controller';
+import { MockOAuthService } from './mock/mock-oauth.service';
 
 /**
  * Provides OAuth 2.0 authorization and connection management.
@@ -20,6 +21,7 @@ import { MockOAuthController } from './mock/mock-oauth.controller';
     TypeOrmModule.forFeature([OAuthState, User]),
   ],
   controllers: [OauthController, MockOAuthController],
-  providers: [OauthService, OauthStateService, OAuthProviderRegistry,]
+  providers: [OauthService, OauthStateService,
+    OAuthProviderRegistry, MockOAuthService]
 })
 export class OauthModule {}
