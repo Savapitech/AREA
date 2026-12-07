@@ -16,7 +16,7 @@ export class Workflow {
   name!: string;
   
   @Column({type: 'boolean', default: false})
-  enabled!: string;
+  enabled!: boolean;
 
   @CreateDateColumn({name: 'created_at', type: 'timestamptz'})
   created_at!: Date;
