@@ -1,8 +1,12 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AuthLayout } from "../layouts/authLayout";
+import { MainLayout } from "../layouts/mainLayout";
 import { LoginPage } from "../pages/loginPage";
 import { RegisterPage } from "../pages/registerPage";
 import { CheckEmailPage } from "../pages/checkEmailPage";
+import { HomePage } from "../pages/homePage";
+import { ProtectedRoute } from "./protectedRoutes";
+import { ConfirmPage } from "../pages/confirmPage";
 
 export const router = createBrowserRouter([
   {
@@ -11,6 +15,16 @@ export const router = createBrowserRouter([
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       { path: "/register/check-email", element: <CheckEmailPage /> },
+      { path: "/confirm", element: <ConfirmPage /> },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <MainLayout />,
+        children: [{ path: "/", element: <HomePage /> }],
+      },
     ],
   },
   {

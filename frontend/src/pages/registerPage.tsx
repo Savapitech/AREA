@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { api } from "../api/client";
+import { useAuth } from "../contexts/useAuth";
 
 export function RegisterPage() {
   const { t } = useTranslation();
+  const { register } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,9 +28,7 @@ export function RegisterPage() {
 
     setLoading(true);
     try {
-      const { response } = await api.POST("/auth/register", {
-        body: { email, password },
-      });
+      const response = await register(email, password);
 
       if (response.ok) {
         navigate("/register/check-email", { state: { email } });

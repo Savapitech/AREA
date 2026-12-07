@@ -1,17 +1,36 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../contexts/useAuth";
 
 export function LoginPage() {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { login, isAuthenticated } = useAuth();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    // Connecter le client OpenAPI pour le login
-    console.log("Login payload:", { email, password });
+    setError(null);
+    setLoading(true);
+
+    try {
+      await login(email, password);
+      navigate(from, { replace: true });
+    } catch {
+      setError("Identifiants incorrects ou email non vérifié.");
+    } finally {
+      setLoading(false);
+    }
   };
+  if (isAuthenticated) {
+    return <Navigate to={from} replace />;
+  }
 
   return (
     <div>
@@ -20,31 +39,24 @@ export function LoginPage() {
         onSubmit={handleSubmit}
         style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
       >
-        <label
-          style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
-        >
-          <span>{t("auth.login.email")}</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-
-        <label
-          style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
-        >
-          <span>{t("auth.login.password")}</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-
-        <button type="submit">{t("auth.login.submit")}</button>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email"
+          required
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          required
+        />
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" disabled={loading}>
+          {loading ? "Connexion..." : "Se connecter"}
+        </button>
       </form>
 
       <p style={{ marginTop: "1rem" }}>
