@@ -29,7 +29,7 @@ export class OAuthState {
   @Column({name: 'expires_at', type: 'timestamptz'})
   expiresAt!: Date;
 
-  @Column({name: 'created_at', type: 'timestamptz'})
+  @Column({name: 'created_at', type: 'timestamptz', default: () => 'NOW()'})
   createdAt!: Date;
 
   @ManyToOne(() => User, {
