@@ -8,8 +8,6 @@ import { OauthStateService } from './oauth-state.service';
 import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/entities/user.entity';
-import { MockOAuthController } from './mock/mock-oauth.controller';
-import { MockOAuthService } from './mock/mock-oauth.service';
 import { ServiceSubscription } from '../connections/entities/service-subscription.entity';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthConnectionService } from './oauth-connection.service';
@@ -26,13 +24,11 @@ import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
   ],
   controllers: [
     OauthController,
-    MockOAuthController
   ],
   providers: [
     OauthService,
     OauthStateService,
     OAuthProviderRegistry,
-    MockOAuthService,
     OAuthTokenService,
     OAuthConnectionService,
     OAuthTokenCipherService,
