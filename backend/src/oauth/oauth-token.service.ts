@@ -147,4 +147,48 @@ export class OAuthTokenService {
         ? tokenData.refresh_token : null, expiresAt,
     };
   }
+
+  /**
+   * Revokes a delegated OAuth token at the provider's revocation endpoint.
+   *
+   * OAuth revocation support is optional. When unsupported, the caller
+   * can still remove the local connection.
+   *
+   * @param provider - OAuth provider configuration.
+   * @param token - Token to revoke.
+   * @param tokenType - Whether the token is an access or refresh token.
+   */
+  async revokeToken(provider: OAuthProvider, token: string,
+      tokenType: 'access_token' | 'refresh_token',): Promise<void> {
+    if (!provider.revocationUrl) {
+      return;
+    }
+
+    const body = new URLSearchParams({ token, token_type_hint: tokenType,
+                                      client_id: provider.clientId});
+
+    if (provider.clientSecret) {
+      body.set('client_secret', provider.clientSecret);
+    }
+
+    let response: Response;
+
+    try {
+      response = await fetch(provider.revocationUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new BadGatewayException('OAuth token revocation endpoint unavailable',);
+    }
+    if (!response.ok) {
+      throw new BadGatewayException('OAuth token revocation failed');
+    }
+  }
 }
