@@ -95,9 +95,9 @@ revision, and the selection keeps at least 17 points.
 | SYS-K8S | SYS-SECRETS, SYS-RELEASE | The cluster takes its secrets from cluster objects and runs the published images. |
 | SYS-RELEASE | SEC-DEPS | The release pipeline runs on the same continuous integration as the scan. |
 
-The queue planned for ENG-ASYNC is BullMQ with Redis. The catalogue asks for
-the choice of the broker to be justified: it will be measured against pg-boss,
-which keeps the queue in PostgreSQL, before the MVP.
+The queue of ENG-ASYNC is BullMQ with Redis. The catalogue asks for the choice
+of the broker to be justified: it was measured against pg-boss, which keeps the
+queue in PostgreSQL, in @ref queue_selection.
 
 ## 5. Plan by milestone
 
