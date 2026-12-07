@@ -53,10 +53,7 @@ automations are busy, which is when they look at it.
 - The number of runners and the number of runs each one executes at once are
   configuration, not code.
 
-The queue technology is not chosen by this page. The candidates are pg-boss,
-which keeps the queue in the PostgreSQL we already run, and BullMQ, which has a
-NestJS module but adds a Redis server. The choice will be measured like the
-other technologies of the project.
+The queue is BullMQ on Redis, measured against pg-boss in @ref queue_selection.
 
 ## 3. Scaling
 
