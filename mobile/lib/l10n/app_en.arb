@@ -1,0 +1,53 @@
+{
+  "@@locale": "en",
+  "appTitle": "AREA",
+  "switchLanguageLabel": "FR",
+  "loginTitle": "Sign in",
+  "loginEmail": "Email address",
+  "loginPassword": "Password",
+  "loginSubmit": "Sign in",
+  "loginSubmitting": "Signing in…",
+  "loginNoAccount": "Don't have an account?",
+  "loginRegisterLink": "Create an account",
+  "registerTitle": "Sign up",
+  "registerEmail": "Email address",
+  "registerPassword": "Password",
+  "registerPasswordHint": "Between 12 and 72 characters.",
+  "registerConfirmPassword": "Confirm password",
+  "registerSubmit": "Sign up",
+  "registerSubmitting": "Signing up…",
+  "registerHasAccount": "Already have an account?",
+  "registerLoginLink": "Sign in",
+  "checkEmailTitle": "Check your email",
+  "checkEmailMessage": "A confirmation link has been sent to you.",
+  "checkEmailMessageWithEmail": "A confirmation link has been sent to {email}.",
+  "@checkEmailMessageWithEmail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "checkEmailBackToLogin": "Back to login",
+  "errorPasswordMismatch": "Passwords do not match.",
+  "errorPasswordTooShort": "The password must be at least 12 characters long.",
+  "errorEmailTaken": "This email address is already in use.",
+  "errorInvalidData": "The information you entered is invalid.",
+  "errorInvalidCredentials": "Invalid credentials or unverified email.",
+  "errorNetwork": "Unable to reach the server. Please try again later.",
+  "errorUnknown": "Something went wrong. Please try again.",
+  "serverSettingsTitle": "Server address",
+  "serverUrlLabel": "API URL",
+  "save": "Save",
+  "cancel": "Cancel",
+  "homeTitle": "Home",
+  "loggedInAs": "Signed in as {email}",
+  "@loggedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "logout": "Sign out"
+}
