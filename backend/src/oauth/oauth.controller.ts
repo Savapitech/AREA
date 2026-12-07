@@ -124,11 +124,17 @@ export class OauthController {
       }
 
       const pending = await this.oauthService.consumeState(state, serviceName);
+
+      await this.oauthService.completeConnection(
+        pending.userId, pending.serviceName, code, 
+        provider.supportsPkce ? codeVerifier as string : null,);
+      
       return {
-        message: 'OAuth callback validated',
+        message: 'OAuth service connected succesfully',
         service: pending.serviceName,
-        status: 'pending_token_exchange',
+        status: 'connected',
       };
+      
     } finally {
       clearCookies();
     }

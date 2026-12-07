@@ -4,6 +4,9 @@ import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
 import type { OAuthProvider } from './interfaces/oauth-provider.inteface';
 import type { ConsumedOAuthState, } from './oauth-state.service';
 import { generateCodeChallenge, generateCodeVerifier,} from './utils/oauth-crypto';
+import { OAuthTokenService } from './oauth-token.service';
+import type { OAuthTokens } from './interfaces/oauth-provider.inteface';
+import { OAuthConnectionService } from './oauth-connection.service';
 
 /**
  * Data required to complete an OAuth authorization request.
@@ -23,6 +26,8 @@ export class OauthService {
   constructor(
     private readonly stateService: OauthStateService,
     private readonly providerRegistry: OAuthProviderRegistry,
+    private readonly tokenService: OAuthTokenService,
+    private readonly connectionService: OAuthConnectionService,
   ) {}
 
   /**
@@ -93,5 +98,20 @@ export class OauthService {
     serviceName: string,
   ): Promise<ConsumedOAuthState> {
     return this.stateService.consume(state, serviceName);
+  }
+
+  /**
+   * Exchanges an authorization code and stores the delegated tokens.
+   *
+   * The provider is resolved through the registry, allowing
+   * the same flow to be reused across multiple services.
+   */
+  async completeConnection(userId: string, serviceName: string,
+          code: string, codeVerifier: string | null) : Promise<void> {
+    const provider = this.providerRegistry.get(serviceName);
+    const tokens: OAuthTokens = await this.tokenService.exchangeCode(
+      provider, code, codeVerifier);
+
+    this.connectionService.saveTokens(userId, serviceName, tokens);
   }
 }

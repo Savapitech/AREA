@@ -62,8 +62,8 @@ export class OAuthTokenService {
       throw new BadGatewayException('Invalid OAuth token response');
     }
 
-    if (!data || typeof data !== 'object' || !('acces_token' in data) ||
-       typeof data.acces_token !== 'string' || !data.acces_token) {
+    if (!data || typeof data !== 'object' || !('access_token' in data) ||
+       typeof data.access_token !== 'string' || !data.access_token) {
       throw new BadGatewayException('Missing OAuth access token');
     }
 
@@ -73,7 +73,7 @@ export class OAuthTokenService {
       expiresIn > 0 ? new Date(Date.now() + expiresIn * 1000) : null;
 
     return {
-      accessToken: data.acces_token,
+      accessToken: data.access_token,
       refreshToken: typeof tokenData.refresh_token === 'string' ?
         tokenData.refresh_token : null,
       expiresAt,
