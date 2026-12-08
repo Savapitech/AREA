@@ -18,6 +18,9 @@ export class Edge {
   @Column({name: 'target_node_id', type: 'uuid'})
   targetNodeId!: string;
 
+  @Column({name: 'branch', type: 'varchar', length: 5, nullable: true,})
+  branch!: 'true' | 'false' | null;
+
   @ManyToOne(() => Workflow, (workflow) => workflow.edges, {
     onDelete: 'CASCADE',
     nullable: false,
