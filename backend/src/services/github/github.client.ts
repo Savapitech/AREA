@@ -33,7 +33,7 @@ export class GithubClient {
     const items = await this.request<any[]>
     (
         token,
-        `/repos/${owner}/${repo}/issues?state=open&sort=created&direction=desc`,
+        `/repos/${owner}/${repo}/issues?state=all&sort=created&direction=desc`,
     );
 
     const issues = items.filter((item) => !item.pull_request);
@@ -51,7 +51,7 @@ export class GithubClient {
   async getOpenPullRequests(token: string, owner: string, repo: string) {
     const pulls = await this.request<any[]>(
       token,
-      `/repos/${owner}/${repo}/pulls?state=open&sort=created&direction=desc`,
+      `/repos/${owner}/${repo}/pulls?state=all&sort=created&direction=desc`,
     );
 
     return pulls.map((pr) => ({
