@@ -1,9 +1,14 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
-import { InjectRepository } from "@nestjs/typeorm";
-import { User } from "../../users/entities/user.entity";
-import { Repository } from "typeorm";
-import type { Request } from "express";
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { InjectRepository } from '@nestjs/typeorm';
+import { User } from '../../users/entities/user.entity';
+import { Repository } from 'typeorm';
+import type { Request } from 'express';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -29,14 +34,18 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync<{sub: string;}>
-        (token, {algorithms: ['HS256'],});
+      const payload = await this.jwtService.verifyAsync<{ sub: string }>(
+        token,
+        { algorithms: ['HS256'] },
+      );
 
       if (!payload.sub || typeof payload.sub !== 'string') {
         throw new UnauthorizedException();
       }
 
-      const user = await this.usersRepository.findOne({where: {id: payload.sub},});
+      const user = await this.usersRepository.findOne({
+        where: { id: payload.sub },
+      });
 
       if (!user || !user.emailVerifiedAt) {
         throw new UnauthorizedException();
@@ -50,6 +59,5 @@ export class JwtAuthGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException();
     }
-      
   }
 }

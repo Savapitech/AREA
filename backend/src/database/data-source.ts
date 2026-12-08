@@ -1,5 +1,5 @@
-import 'dotenv/config'
-import { DataSource } from 'typeorm'
+import 'dotenv/config';
+import { DataSource } from 'typeorm';
 
 export default new DataSource({
   type: 'postgres',

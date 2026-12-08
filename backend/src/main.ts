@@ -16,6 +16,9 @@ async function bootstrap() {
     }),
   );
   const config = app.get(ConfigService);
+  app.enableCors({
+    origin: new URL(config.getOrThrow<string>('FRONTEND_URL')).origin,
+  });
   const swaggerConfig = new DocumentBuilder()
     .setTitle('AREA API')
     .setDescription('AREA Backend API documentation')
