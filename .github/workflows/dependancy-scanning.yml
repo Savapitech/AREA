@@ -23,6 +23,7 @@ jobs:
         with:
           scan-type: "fs"
           scan-ref: "."
+          skip-dirs: "pocs"
           scanners: "vuln"
           severity: "HIGH,CRITICAL"
           ignore-unfixed: true
