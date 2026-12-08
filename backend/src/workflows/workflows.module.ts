@@ -14,23 +14,9 @@ import { WorkflowStructureValidator } from './validators/workflow-structure.vali
  * Provides authenticated workflow management operations.
  */
 @Module({
-  imports: [
-    AuthModule,
-    TypeOrmModule.forFeature([
-      Workflow,
-      User,
-      Node,
-      Edge,
-    ]),
-  ],
-  controllers: [WorkflowsController,],
-  providers: [
-    WorkflowsService,
-    JwtAuthGuard,
-    WorkflowStructureValidator,
-  ],
-  exports: [
-    WorkflowsService,
-  ],
+  imports: [AuthModule, TypeOrmModule.forFeature([Workflow, User, Node, Edge])],
+  controllers: [WorkflowsController],
+  providers: [WorkflowsService, JwtAuthGuard, WorkflowStructureValidator],
+  exports: [WorkflowsService],
 })
 export class WorkflowsModule {}

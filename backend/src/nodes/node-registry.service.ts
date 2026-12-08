@@ -23,8 +23,7 @@ export class NodeRegistry {
     if (!KINDS.includes(type.kind))
       throw new Error(`${id}: unknown kind ${type.kind}`);
 
-    if (this.types.has(id))
-      throw new Error(`${id}: registered twice`);
+    if (this.types.has(id)) throw new Error(`${id}: registered twice`);
 
     for (const key of type.outputKeys)
       if (!KEY.test(key)) throw new Error(`${id}: invalid output key ${key}`);

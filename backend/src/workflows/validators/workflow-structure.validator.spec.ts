@@ -127,9 +127,7 @@ describe('WorkflowStructureValidator', () => {
       ],
     };
 
-    expect(() => validator.validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects cycles', () => {
@@ -146,9 +144,7 @@ describe('WorkflowStructureValidator', () => {
       ],
     };
 
-    expect(() => validator.validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects disconnected nodes', () => {
@@ -160,9 +156,7 @@ describe('WorkflowStructureValidator', () => {
       edges: [],
     };
 
-    expect(() => validator.validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects edges referencing unknown nodes', () => {
@@ -208,14 +202,11 @@ describe('WorkflowStructureValidator - additional cases', () => {
     ];
 
     const edges = Array.from({ length: 5 }, (_, i) => ({
-      sourceNodeId:
-        i === 0 ? 'action' : `reaction-${i}`,
+      sourceNodeId: i === 0 ? 'action' : `reaction-${i}`,
       targetNodeId: `reaction-${i + 1}`,
     }));
 
-    expect(() =>
-      validator.validate({ nodes, edges }),
-    ).not.toThrow();
+    expect(() => validator.validate({ nodes, edges })).not.toThrow();
   });
 
   it('rejects duplicate node IDs', () => {
@@ -226,9 +217,7 @@ describe('WorkflowStructureValidator - additional cases', () => {
       type: 'reaction',
     });
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow(BadRequestException);
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects a second starting action', () => {
@@ -239,9 +228,9 @@ describe('WorkflowStructureValidator - additional cases', () => {
       type: 'action',
     });
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow('Workflow must have only one action');
+    expect(() => validator.validate(graph)).toThrow(
+      'Workflow must have only one action',
+    );
   });
 
   it('rejects a branch label on a reaction edge', () => {
@@ -249,9 +238,7 @@ describe('WorkflowStructureValidator - additional cases', () => {
 
     graph.edges[0].branch = 'true';
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow(BadRequestException);
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects duplicate edges', () => {
@@ -259,9 +246,7 @@ describe('WorkflowStructureValidator - additional cases', () => {
 
     graph.edges.push({ ...graph.edges[0] });
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow(BadRequestException);
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects a self-loop', () => {
@@ -272,9 +257,7 @@ describe('WorkflowStructureValidator - additional cases', () => {
       targetNodeId: 'reaction-1',
     });
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow(BadRequestException);
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects two true branches', () => {
@@ -303,9 +286,7 @@ describe('WorkflowStructureValidator - additional cases', () => {
       ],
     };
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow(BadRequestException);
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects two branches connecting to the same reaction', () => {
@@ -333,8 +314,6 @@ describe('WorkflowStructureValidator - additional cases', () => {
       ],
     };
 
-    expect(() =>
-      validator.validate(graph),
-    ).toThrow(BadRequestException);
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 });

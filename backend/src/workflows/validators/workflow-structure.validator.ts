@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 /**
  * Represents a node submitted as part of a workflow graph.
@@ -49,7 +49,7 @@ export class WorkflowStructureValidator {
       throw new BadRequestException('Invalid workflow graph');
     }
 
-    const {nodes, edges} = graph;
+    const { nodes, edges } = graph;
     if (nodes.length == 0) {
       throw new BadRequestException('Workflow must contain at least one node.');
     }
@@ -59,7 +59,7 @@ export class WorkflowStructureValidator {
       throw new BadRequestException('Dupplicate nodes ids');
     }
 
-    const allowedTypes = new Set(['action', 'condition', 'reaction',]);
+    const allowedTypes = new Set(['action', 'condition', 'reaction']);
     for (const node of nodes) {
       if (!allowedTypes.has(node.type)) {
         throw new BadRequestException('Unknow node type');
@@ -68,12 +68,14 @@ export class WorkflowStructureValidator {
 
     const actions = nodes.filter((node) => node.type === 'action');
     if (actions.length !== 1) {
-      throw new BadRequestException('Workflow must have only one action')
+      throw new BadRequestException('Workflow must have only one action');
     }
 
     const conditions = nodes.filter((node) => node.type === 'condition');
     if (conditions.length > 1) {
-      throw new BadRequestException('Workflow cannot have more than one condition')
+      throw new BadRequestException(
+        'Workflow cannot have more than one condition',
+      );
     }
 
     const outgoing = new Map<string, WorkflowGraphEdge[]>();
@@ -89,11 +91,11 @@ export class WorkflowStructureValidator {
       const target = nodeMap.get(edge.targetNodeId);
 
       if (!source || !target) {
-        throw new BadRequestException('Edge references an unknown node',);
+        throw new BadRequestException('Edge references an unknown node');
       }
 
       if (edge.sourceNodeId === edge.targetNodeId) {
-        throw new BadRequestException('Self referencing is forbidden.',);
+        throw new BadRequestException('Self referencing is forbidden.');
       }
 
       const edgeKey = `${edge.sourceNodeId}:${edge.targetNodeId}`;
@@ -103,7 +105,7 @@ export class WorkflowStructureValidator {
       edgeKeys.add(edgeKey);
 
       if (source.type !== 'condition' && edge.branch != null) {
-        throw new BadRequestException('Only condition edge may habe a branch',);
+        throw new BadRequestException('Only condition edge may habe a branch');
       }
       outgoing.get(edge.sourceNodeId)!.push(edge);
       incoming.get(edge.targetNodeId)!.push(edge);
@@ -112,7 +114,7 @@ export class WorkflowStructureValidator {
     const action = actions[0];
 
     if (incoming.get(action.id)!.length !== 0) {
-        throw new BadRequestException('First Action cannot have incoming edge',);
+      throw new BadRequestException('First Action cannot have incoming edge');
     }
 
     for (const node of nodes) {
@@ -120,13 +122,17 @@ export class WorkflowStructureValidator {
       const nodeIncomming = incoming.get(node.id)!;
 
       if (node.type !== 'action' && nodeIncomming.length !== 1) {
-        throw new BadRequestException(`Node ${node.id} must have 1 incoming edges`,);
+        throw new BadRequestException(
+          `Node ${node.id} must have 1 incoming edges`,
+        );
       }
 
       if (node.type === 'condition') {
         this.validateConditionEdges(nodeOutgoing);
       } else if (nodeOutgoing.length > 1) {
-        throw new BadRequestException(`Node ${node.id} cannot have multiple outgoing edges`,);
+        throw new BadRequestException(
+          `Node ${node.id} cannot have multiple outgoing edges`,
+        );
       }
     }
 
@@ -138,15 +144,21 @@ export class WorkflowStructureValidator {
    *
    * @param edges - Condition's outgoing edges.
    */
-  private validateConditionEdges(edges: WorkflowGraphEdge[],): void {
+  private validateConditionEdges(edges: WorkflowGraphEdge[]): void {
     if (edges.length !== 2) {
-      throw new BadRequestException('Condition must have exactly two branches',);
+      throw new BadRequestException('Condition must have exactly two branches');
     }
 
-    const branches = new Set(edges.map((edge) => edge.branch),);
+    const branches = new Set(edges.map((edge) => edge.branch));
 
-    if (branches.size !== 2 || !branches.has('true') || !branches.has('false')) {
-      throw new BadRequestException('Condition must have on true and one false branch',);
+    if (
+      branches.size !== 2 ||
+      !branches.has('true') ||
+      !branches.has('false')
+    ) {
+      throw new BadRequestException(
+        'Condition must have on true and one false branch',
+      );
     }
   }
 
@@ -157,17 +169,20 @@ export class WorkflowStructureValidator {
    * @param outgoing - Adjacency list.
    * @param expectedCount - Total node count.
    */
-  private validateReachability(actionId: string, 
-      outgoing: Map<string, WorkflowGraphEdge[]>, expectedCount: number,): void {
+  private validateReachability(
+    actionId: string,
+    outgoing: Map<string, WorkflowGraphEdge[]>,
+    expectedCount: number,
+  ): void {
     const visited = new Set<string>();
     const visiting = new Set<string>();
 
     const visit = (nodeId: string): void => {
       if (visiting.has(nodeId)) {
-      throw new BadRequestException('Workflow contains a cycle',);
+        throw new BadRequestException('Workflow contains a cycle');
       }
 
-      if (visited.has(nodeId)){
+      if (visited.has(nodeId)) {
         return;
       }
 
@@ -184,8 +199,7 @@ export class WorkflowStructureValidator {
     visit(actionId);
 
     if (visited.size !== expectedCount) {
-      throw new BadRequestException('Workflow contains unreachable nodes',);
+      throw new BadRequestException('Workflow contains unreachable nodes');
     }
   }
-
 }

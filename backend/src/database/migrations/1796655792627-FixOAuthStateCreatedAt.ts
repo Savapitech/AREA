@@ -3,9 +3,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 /**
  * Adds a default creation timestamp to pending OAuth states.
  */
-export class FixOAuthStateCreatedAt1796646000000
-  implements MigrationInterface
-{
+export class FixOAuthStateCreatedAt1796646000000 implements MigrationInterface {
   name = 'FixOAuthStateCreatedAt1796646000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

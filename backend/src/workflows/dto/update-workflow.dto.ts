@@ -6,7 +6,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { WorkflowGraphDto } from "./workflow-graph.dto";
+import { WorkflowGraphDto } from './workflow-graph.dto';
 
 /**
  * Validates editable workflow metadata.
@@ -21,5 +21,5 @@ export class UpdateWorkflowDto {
   @IsOptional()
   @ValidateNested()
   @Type(() => WorkflowGraphDto)
-  graph?: WorkflowGraphDto
+  graph?: WorkflowGraphDto;
 }

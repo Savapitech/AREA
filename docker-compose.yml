@@ -5,13 +5,6 @@ services:
     image: area-backend:latest
     env_file: "backend/.env"
     environment:
-      PORT: 3000
-      DB_HOST: postgres
-      DB_PORT: 5432
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3001}}
     ports:
       - "${BACKEND_PORT:-3000}:3000"

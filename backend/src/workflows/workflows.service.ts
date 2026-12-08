@@ -6,12 +6,7 @@ import {
 
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
-import {
-  DataSource,
-  EntityManager,
-  In,
-  Repository,
-} from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
 import { Workflow } from './entities/workflow.entity';
 import { Node } from './entities/node.entity';
@@ -30,11 +25,12 @@ import { WorkflowStructureValidator } from './validators/workflow-structure.vali
  */
 @Injectable()
 export class WorkflowsService {
-  constructor(@InjectRepository(Workflow)
-              private readonly workflowRepository: Repository<Workflow>,
-              private readonly structureValidator: WorkflowStructureValidator,
-              @InjectDataSource()
-              private readonly dataSource: DataSource,
+  constructor(
+    @InjectRepository(Workflow)
+    private readonly workflowRepository: Repository<Workflow>,
+    private readonly structureValidator: WorkflowStructureValidator,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
   /**
    * Creates a workflow after validating its graph structure.
@@ -45,7 +41,7 @@ export class WorkflowsService {
    * @param dto - Workflow creation payload.
    * @returns Created workflow.
    */
-  async create(userId: string, dto: CreateWorkflowDto,): Promise<Workflow> {
+  async create(userId: string, dto: CreateWorkflowDto): Promise<Workflow> {
     this.structureValidator.validate(dto.graph);
 
     return this.dataSource.transaction(async (manager) => {
@@ -55,8 +51,8 @@ export class WorkflowsService {
         enabled: false,
       });
 
-      const savedWorkflow = await manager.save(Workflow, workflow,);
-      await this.saveGraph(manager, savedWorkflow.id, dto.graph,);
+      const savedWorkflow = await manager.save(Workflow, workflow);
+      await this.saveGraph(manager, savedWorkflow.id, dto.graph);
       return savedWorkflow;
     });
   }
@@ -66,7 +62,8 @@ export class WorkflowsService {
    */
   async findAll(userId: string): Promise<Workflow[]> {
     return this.workflowRepository.find({
-      where: { userId}, order: {created_at: 'DESC'},
+      where: { userId },
+      order: { created_at: 'DESC' },
     });
   }
 
@@ -78,7 +75,7 @@ export class WorkflowsService {
    */
   async findOne(userId: string, workflowId: string): Promise<Workflow> {
     const workflow = await this.workflowRepository.findOne({
-      where: {userId, id: workflowId,},
+      where: { userId, id: workflowId },
     });
 
     if (!workflow) {
@@ -99,16 +96,19 @@ export class WorkflowsService {
    * @param dto - Requested modifications.
    * @returns Updated workflow.
    */
-  async update(userId: string, workflowId: string, dto: UpdateWorkflowDto,
-              ): Promise<Workflow> {
+  async update(
+    userId: string,
+    workflowId: string,
+    dto: UpdateWorkflowDto,
+  ): Promise<Workflow> {
     if (dto.graph !== undefined) {
       this.structureValidator.validate(dto.graph);
     }
 
     return this.dataSource.transaction(async (manager) => {
       const workflow = await manager.findOne(Workflow, {
-        where: {id: workflowId, userId,},
-        lock: {mode: 'pessimistic_write',},
+        where: { id: workflowId, userId },
+        lock: { mode: 'pessimistic_write' },
       });
 
       if (!workflow) {
@@ -117,18 +117,22 @@ export class WorkflowsService {
 
       if (dto.graph !== undefined) {
         if (workflow.enabled) {
-          throw new BadRequestException('Disable the workflow before modifying its graph',);
+          throw new BadRequestException(
+            'Disable the workflow before modifying its graph',
+          );
         }
 
         const runCount = await manager.count(Run, {
-          where: {workflowId,},
+          where: { workflowId },
         });
 
         if (runCount > 0) {
-          throw new BadRequestException('Cannot replace the graph of a workflow with execution history',);
+          throw new BadRequestException(
+            'Cannot replace the graph of a workflow with execution history',
+          );
         }
 
-        await this.saveGraph(manager, workflow.id, dto.graph,);
+        await this.saveGraph(manager, workflow.id, dto.graph);
       }
 
       if (dto.name !== undefined) {
@@ -148,18 +152,18 @@ export class WorkflowsService {
    * @param workflowId - Workflow identifier.
    * @returns Enabled workflow.
    */
-  async enable(userId: string, workflowId: string,): Promise<Workflow> {
+  async enable(userId: string, workflowId: string): Promise<Workflow> {
     return this.dataSource.transaction(async (manager) => {
       const workflow = await manager.findOne(Workflow, {
-        where: {id: workflowId, userId,},
-        lock: {mode: 'pessimistic_write',},
+        where: { id: workflowId, userId },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!workflow) {
         throw new NotFoundException('Workflow not found');
       }
-      const nodes = await manager.find(Node, { where: {workflowId,},});
-      const edges = await manager.find(Edge, { where: {workflowId,},});
-      this.structureValidator.validate({nodes, edges,});
+      const nodes = await manager.find(Node, { where: { workflowId } });
+      const edges = await manager.find(Edge, { where: { workflowId } });
+      this.structureValidator.validate({ nodes, edges });
       workflow.enabled = true;
       return manager.save(Workflow, workflow);
     });
@@ -172,7 +176,7 @@ export class WorkflowsService {
     const workflow = await this.findOne(userId, workflowId);
 
     workflow.enabled = false;
-    
+
     return this.workflowRepository.save(workflow);
   }
 
@@ -198,43 +202,50 @@ export class WorkflowsService {
    * @param workflowId - Workflow receiving the graph.
    * @param graph - Validated graph.
    */
-  private async saveGraph(manager: EntityManager, 
-        workflowId: string, graph: WorkflowGraphDto): Promise<void> {
+  private async saveGraph(
+    manager: EntityManager,
+    workflowId: string,
+    graph: WorkflowGraphDto,
+  ): Promise<void> {
     const nodeIds = graph.nodes.map((node) => node.id);
     if (nodeIds.length > 0) {
       const existingNodes = await manager.find(Node, {
-        where: {id: In(nodeIds),},
+        where: { id: In(nodeIds) },
       });
 
-      if (existingNodes.some((node) => node.workflowId !== workflowId,)) {
-        throw new BadRequestException('Node ID already belongs to another workflow',);
+      if (existingNodes.some((node) => node.workflowId !== workflowId)) {
+        throw new BadRequestException(
+          'Node ID already belongs to another workflow',
+        );
       }
 
-      await manager.delete(Edge, {workflowId});
-      await manager.delete(Node, {workflowId});
+      await manager.delete(Edge, { workflowId });
+      await manager.delete(Node, { workflowId });
 
-      const nodes = graph.nodes.map((node) => manager.create(Node, {
-        id: node.id,
-        workflowId,
-        type: node.type,
-        service: node.service,
-        operation: node.operation,
-        config: node.config ?? {},
-        position: node.position ?? 0,
-      }),);
+      const nodes = graph.nodes.map((node) =>
+        manager.create(Node, {
+          id: node.id,
+          workflowId,
+          type: node.type,
+          service: node.service,
+          operation: node.operation,
+          config: node.config ?? {},
+          position: node.position ?? 0,
+        }),
+      );
 
       await manager.save(Node, nodes);
 
-      const edges = graph.edges.map((edge) => manager.create(Edge, {
-        workflowId,
-        sourceNodeId: edge.sourceNodeId,
-        targetNodeId: edge.targetNodeId,
-        branch: edge.branch ?? null,
-      }),);
+      const edges = graph.edges.map((edge) =>
+        manager.create(Edge, {
+          workflowId,
+          sourceNodeId: edge.sourceNodeId,
+          targetNodeId: edge.targetNodeId,
+          branch: edge.branch ?? null,
+        }),
+      );
 
       await manager.save(Edge, edges);
     }
   }
-
-
 }

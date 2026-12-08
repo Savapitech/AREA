@@ -1,6 +1,11 @@
-import { Type } from "class-transformer";
-import { IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
-import { WorkflowGraphDto } from "./workflow-graph.dto";
+import { Type } from 'class-transformer';
+import {
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { WorkflowGraphDto } from './workflow-graph.dto';
 
 /**
  * Validates the date required to create a worflow.
@@ -13,5 +18,5 @@ export class CreateWorkflowDto {
 
   @ValidateNested()
   @Type(() => WorkflowGraphDto)
-  graph!: WorkflowGraphDto
+  graph!: WorkflowGraphDto;
 }

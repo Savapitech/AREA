@@ -130,17 +130,14 @@ describe('WorkflowsService - issue #57', () => {
       ]),
     );
 
-    expect(manager.save).toHaveBeenCalledWith(
-      Edge,
-      [
-        expect.objectContaining({
-          sourceNodeId: ACTION_ID,
-          targetNodeId: REACTION_ID,
-          workflowId: WORKFLOW_ID,
-          branch: null,
-        }),
-      ],
-    );
+    expect(manager.save).toHaveBeenCalledWith(Edge, [
+      expect.objectContaining({
+        sourceNodeId: ACTION_ID,
+        targetNodeId: REACTION_ID,
+        workflowId: WORKFLOW_ID,
+        branch: null,
+      }),
+    ]);
 
     expect(manager.save.mock.invocationCallOrder[0]).toBeLessThan(
       manager.save.mock.invocationCallOrder[1],
@@ -178,9 +175,7 @@ describe('WorkflowsService - issue #57', () => {
         name: 'Collision',
         graph: validGraph(),
       }),
-    ).rejects.toThrow(
-      'Node ID already belongs to another workflow',
-    );
+    ).rejects.toThrow('Node ID already belongs to another workflow');
 
     expect(manager.delete).not.toHaveBeenCalled();
   });
@@ -196,9 +191,7 @@ describe('WorkflowsService - issue #57', () => {
       service.update(USER_ID, WORKFLOW_ID, {
         graph: validGraph(),
       }),
-    ).rejects.toThrow(
-      'Disable the workflow before modifying its graph',
-    );
+    ).rejects.toThrow('Disable the workflow before modifying its graph');
 
     expect(manager.delete).not.toHaveBeenCalled();
   });
@@ -237,11 +230,7 @@ describe('WorkflowsService - issue #57', () => {
       name: 'Old',
     });
 
-    const result = await service.update(
-      USER_ID,
-      WORKFLOW_ID,
-      { name: 'New' },
-    );
+    const result = await service.update(USER_ID, WORKFLOW_ID, { name: 'New' });
 
     expect(result.name).toBe('New');
     expect(manager.count).not.toHaveBeenCalled();
@@ -286,16 +275,16 @@ describe('WorkflowsService - issue #57', () => {
       entity === Node ? validGraph().nodes : [],
     );
 
-    await expect(
-      service.enable(USER_ID, WORKFLOW_ID),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toThrow(
+      BadRequestException,
+    );
 
     expect(manager.save).not.toHaveBeenCalled();
   });
 
   it('returns 404 for a workflow not owned by the user', async () => {
-    await expect(
-      service.enable(USER_ID, WORKFLOW_ID),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });
