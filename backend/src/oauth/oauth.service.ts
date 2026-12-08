@@ -112,7 +112,7 @@ export class OauthService {
     const tokens: OAuthTokens = await this.tokenService.exchangeCode(
       provider, code, codeVerifier);
 
-    this.connectionService.saveTokens(userId, serviceName, tokens);
+    await this.connectionService.saveTokens(userId, serviceName, tokens);
   }
 
   /**

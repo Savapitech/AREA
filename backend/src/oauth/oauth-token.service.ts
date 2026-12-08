@@ -1,5 +1,6 @@
 import { BadGatewayException, Injectable } from "@nestjs/common";
 import { OAuthProvider, OAuthTokens } from "./interfaces/oauth-provider.inteface";
+import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
 
 /**
  * Exchanges OAuth authorization codes for delegated access tokens.
@@ -119,6 +120,27 @@ export class OAuthTokenService {
     }
 
     if (!response.ok) {
+      if (response.status === 400) {
+        let errorCode: unknown;
+
+        try {
+          const errorResponse: unknown = await response.json();
+
+          if (
+            errorResponse !== null &&
+            typeof errorResponse === 'object' &&
+            'error' in errorResponse
+          ) {
+            errorCode = errorResponse.error;
+          }
+        } catch {
+        }
+
+        if (errorCode === 'invalid_grant') {
+          throw new OAuthReconnectRequiredException();
+        }
+      }
+
       throw new BadGatewayException('OAuth token refresh failed');
     }
 

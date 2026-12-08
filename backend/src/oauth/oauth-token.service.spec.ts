@@ -1,6 +1,6 @@
 import { BadGatewayException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-
+import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
 import { OAuthTokenService } from './oauth-token.service';
 import type { OAuthProvider } from './interfaces/oauth-provider.inteface';
 import { generateCodeChallenge } from './utils/oauth-crypto';
@@ -42,10 +42,10 @@ describe('OAuthTokenService', () => {
      */
     fetchMock = jest.spyOn(globalThis, 'fetch')
       .mockImplementation(async (input, init) => {
-        expect(String(input)).toBe(provider.tokenUrl);
+        expect(input).toBe(provider.tokenUrl);
         expect(init?.method).toBe('POST');
 
-        const body = new URLSearchParams(String(init?.body));
+        const body = new URLSearchParams(init?.body as string);
 
         const code = body.get('code');
         const verifier = body.get('code_verifier');
@@ -196,7 +196,7 @@ describe('OAuthTokenService', () => {
     expect(tokens.expiresAt).toBeInstanceOf(Date);
 
     const [, options] = fetchMock.mock.calls[0];
-    const body = new URLSearchParams(String(options?.body));
+    const body = new URLSearchParams(options?.body as string);
 
     expect(body.get('grant_type')).toBe('refresh_token');
     expect(body.get('refresh_token')).toBe('old-refresh-token');
@@ -239,7 +239,7 @@ describe('OAuthTokenService', () => {
 
     await expect(
       service.refreshAccessToken(provider, 'invalid-refresh-token'),
-    ).rejects.toThrow('OAuth token refresh failed');
+    ).rejects.toThrow(OAuthReconnectRequiredException);
   });
 
   /**
@@ -269,7 +269,7 @@ describe('OAuthTokenService', () => {
     );
 
     const [, options] = fetchMock.mock.calls[0];
-    const body = new URLSearchParams(String(options?.body));
+    const body = new URLSearchParams(options?.body as string);
 
     expect(body.get('token')).toBe('refresh-token');
     expect(body.get('token_type_hint')).toBe('refresh_token');
@@ -288,5 +288,71 @@ describe('OAuthTokenService', () => {
     );
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Rejects an invalid refresh grant with a reconnection error.
+   */
+  it('requires reconnection when the refresh grant is invalid', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          error: 'invalid_grant',
+          error_description: 'Refresh token revoked',
+        },
+        { status: 400 },
+      ),
+    );
+
+    await expect(
+      service.refreshAccessToken(
+        provider,
+        'revoked-refresh-token',
+      ),
+    ).rejects.toThrow(OAuthReconnectRequiredException);
+  });
+
+  /**
+   * Keeps provider outages separate from invalid authorization grants.
+   */
+  it('returns a gateway error when the provider is unavailable', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: 'server_error' },
+        { status: 503 },
+      ),
+    );
+
+    await expect(
+      service.refreshAccessToken(
+        provider,
+        'valid-refresh-token',
+      ),
+    ).rejects.toThrow(BadGatewayException);
+  });
+
+  /**
+   * Does not classify every HTTP 400 response as an invalid grant.
+   */
+  it('does not require reconnection for an unrelated OAuth error', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: 'invalid_request' },
+        { status: 400 },
+      ),
+    );
+
+    await expect(
+      service.refreshAccessToken(
+        provider,
+        'refresh-token',
+      ),
+    ).rejects.toThrow(BadGatewayException);
   });
 });

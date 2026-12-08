@@ -1,4 +1,4 @@
-import { Injectable , BadGatewayException, ConflictException, NotFoundException,} from '@nestjs/common';
+import { Injectable , ConflictException, NotFoundException,} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ServiceSubscription } from '../connections/entities/service-subscription.entity';
@@ -6,6 +6,8 @@ import type { OAuthTokens } from './interfaces/oauth-provider.inteface';
 import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
+import { Logger } from '@nestjs/common';
+import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
 
 /**
  * Persists delegated OAuth credentials for AREA users.
@@ -41,12 +43,11 @@ export class OAuthConnectionService {
 
     if (existing) {
       existing.accessToken = encryptedAccessToken;
-      
       if (encryptedRefreshToken) {
         existing.refreshToken = encryptedRefreshToken;
       }
-
       existing.expiresAt = tokens.expiresAt;
+      existing.reconnectRequired = false;
       await this.subscriptionsRepository.save(existing);
       return;
     }
@@ -57,7 +58,10 @@ export class OAuthConnectionService {
       accessToken: encryptedAccessToken,
       refreshToken: encryptedRefreshToken ?? null,
       expiresAt: tokens.expiresAt,
+      reconnectRequired: false,
     });
+
+await this.subscriptionsRepository.save(subscription);
 
     await this.subscriptionsRepository.save(subscription);
   }
@@ -81,6 +85,10 @@ export class OAuthConnectionService {
       throw new NotFoundException('OAuth service not connected');
     }
 
+    if (subscription.reconnectRequired) {
+      throw new OAuthReconnectRequiredException();
+    }
+
     const expirationMarginMs = 60_000;
     const shouldRefresh = subscription.expiresAt !== null &&
       subscription.expiresAt.getTime() <= Date.now() + expirationMarginMs;
@@ -95,19 +103,31 @@ export class OAuthConnectionService {
 
     const provider = this.providerRegistry.get(serviceName);
     const refreshToken = this.tokenCipher.decrypt(subscription.refreshToken,);
-    const refreshedTokens = await this.tokenService.refreshAccessToken(provider, refreshToken);
+    let refreshedTokens: OAuthTokens;
+
+    try {
+      refreshedTokens = await this.tokenService.refreshAccessToken(provider,
+        refreshToken,);
+    } catch (error: unknown) {
+      if (error instanceof OAuthReconnectRequiredException) {
+        await this.subscriptionsRepository.update({id: subscription.id,},
+          {reconnectRequired: true,},);
+      }
+      throw error;
+    }
 
     await this.saveTokens(userId, serviceName, refreshedTokens,);
 
     return refreshedTokens.accessToken;
   }
 
+  private readonly logger = new Logger(OAuthConnectionService.name);
+
   /**
    * Disconnects a user's OAuth service.
    *
-   * Attempts provider-side revocation before removing local credentials.
-   * If revocation fails, the local connection is preserved so that
-   * the operation can be retried.
+   * Attempts remote token revocation when supported.
+   * Local credentials are deleted even if remote revocation fails.
    *
    * @param userId - Authenticated AREA user identifier.
    * @param serviceName - Connected OAuth provider name.
@@ -124,19 +144,28 @@ export class OAuthConnectionService {
     const provider = this.providerRegistry.get(serviceName);
 
     if (provider.revocationUrl) {
-      if (subscription.refreshToken) {
-        const refreshToken = this.tokenCipher.decrypt(subscription.refreshToken,);
+      const tokens: Array<{value: string; type: 'access_token' | 'refresh_token';}> = [];
 
-        await this.tokenService.revokeToken(provider, refreshToken,'refresh_token',);
+      if (subscription.refreshToken) {
+        tokens.push({value: subscription.refreshToken,
+          type: 'refresh_token',});
       }
 
       if (subscription.accessToken) {
-        const accessToken = this.tokenCipher.decrypt(subscription.accessToken,);
+        tokens.push({value: subscription.accessToken,
+          type: 'access_token',});
+      }
 
-        await this.tokenService.revokeToken(provider, accessToken, 'access_token',);
+      for (const token of tokens) {
+        try {
+          await this.tokenService.revokeToken(provider,
+            this.tokenCipher.decrypt(token.value), token.type,);
+        } catch {
+          this.logger.warn(`Remote OAuth revocation failed for service "${serviceName}"`,);
+        }
       }
     }
 
-    await this.subscriptionsRepository.remove(subscription);
+    await this.subscriptionsRepository.delete({userId, serviceName,});
   }
 }
