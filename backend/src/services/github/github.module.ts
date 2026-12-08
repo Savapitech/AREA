@@ -1,12 +1,22 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { NodeRegistry } from '../../nodes/node-registry.service';
-import { GithubIssueOpenedAction, GithubPullRequestOpenedAction, GithubReleasePublishedAction} from './github.nodes';
+import { GithubClient } from './github.client';
+import {
+  GithubIssueOpenedAction,
+  GithubPullRequestOpenedAction,
+  GithubReleasePublishedAction,
+} from './github.nodes';
 
-/** Node types without a third party, for tests and demonstrations. */
+/** Registers the GitHub node types and exposes the GitHub API client. */
 @Module({
-  providers: [GithubIssueOpenedAction, GithubPullRequestOpenedAction, GithubReleasePublishedAction],
+  providers: [
+    GithubClient,
+    GithubIssueOpenedAction,
+    GithubPullRequestOpenedAction,
+    GithubReleasePublishedAction,
+  ],
+  exports: [GithubClient],
 })
-
 export class GithubModule implements OnModuleInit {
   constructor(
     private readonly registry: NodeRegistry,
