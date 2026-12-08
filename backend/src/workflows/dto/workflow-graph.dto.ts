@@ -10,6 +10,7 @@ import {
   Min,
   IsArray,
   ValidateNested,
+  Matches,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -19,6 +20,12 @@ import { Type } from 'class-transformer';
 export class WorkflowNodeDto {
   @IsUUID()
   id!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  @Matches(/^[a-z][a-z0-9_]*$/)
+  name!: string;
 
   @IsIn(['action', 'condition', 'reaction'])
   type!: 'action' | 'condition' | 'reaction';
