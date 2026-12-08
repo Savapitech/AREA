@@ -114,4 +114,14 @@ export class OauthService {
 
     this.connectionService.saveTokens(userId, serviceName, tokens);
   }
+
+  /**
+   * Disconnects an OAuth service owned by an AREA user.
+   *
+   * Delegates token revocation and local deletion to the
+   * OAuth connection service.
+   */
+  async disconnectService(userId: string, serviceName: string): Promise<void> {
+    await this.connectionService.disconnect(userId, serviceName);
+  }
 }

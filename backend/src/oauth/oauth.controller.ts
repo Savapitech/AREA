@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Req, Res, UnauthorizedException,
-  UseGuards, BadRequestException, Query, } from '@nestjs/common';
+  UseGuards, BadRequestException, Query, Delete, HttpCode, HttpStatus } from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -140,6 +140,29 @@ export class OauthController {
     }
   }
 
-  
+  /**
+   * Disconnects a delegated OAuth service for the authenticated user.
+   *
+   * Provider-side revocation is attempted before local token deletion.
+   */
+  @Delete(':service')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  async disconnect(@Param('service') serviceName: string,
+      @Req() request: Request,): Promise<{message: string; service: string}> {
+
+    const user = (request as Request & {
+      user: {id: string};
+    }).user;
+
+    await this.oauthService.disconnectService(user.id, serviceName);
+
+    return {
+      message: 'OAuth service disconnected',
+      service: serviceName,
+    };
+  }
+    
 
 }
