@@ -170,4 +170,123 @@ describe('OAuthTokenService', () => {
       ),
     ).rejects.toThrow('Missing OAuth access token');
   });
+
+  /**
+   * Verifies that an expired token can be refreshed.
+   */
+  it('refreshes an access token', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      Response.json({
+        access_token: 'new-access-token',
+        refresh_token: 'new-refresh-token',
+        token_type: 'Bearer',
+        expires_in: 3600,
+      }),
+    );
+
+    const tokens = await service.refreshAccessToken(
+      provider,
+      'old-refresh-token',
+    );
+
+    expect(tokens.accessToken).toBe('new-access-token');
+    expect(tokens.refreshToken).toBe('new-refresh-token');
+    expect(tokens.expiresAt).toBeInstanceOf(Date);
+
+    const [, options] = fetchMock.mock.calls[0];
+    const body = new URLSearchParams(String(options?.body));
+
+    expect(body.get('grant_type')).toBe('refresh_token');
+    expect(body.get('refresh_token')).toBe('old-refresh-token');
+  });
+
+  /**
+   * Verifies that a provider may omit the replacement refresh token.
+   */
+  it('accepts a refresh response without a new refresh token', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      Response.json({
+        access_token: 'new-access-token',
+        expires_in: 3600,
+      }),
+    );
+
+    const tokens = await service.refreshAccessToken(
+      provider,
+      'old-refresh-token',
+    );
+
+    expect(tokens.accessToken).toBe('new-access-token');
+    expect(tokens.refreshToken).toBeNull();
+  });
+
+  /**
+   * Verifies that the provider can reject an invalid refresh token.
+   */
+  it('rejects an invalid refresh token', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: 'invalid_grant' },
+        { status: 400 },
+      ),
+    );
+
+    await expect(
+      service.refreshAccessToken(provider, 'invalid-refresh-token'),
+    ).rejects.toThrow('OAuth token refresh failed');
+  });
+
+  /**
+   * Verifies that tokens can be revoked remotely.
+   */
+  it('revokes an OAuth refresh token', async () => {
+    fetchMock.mockReset();
+
+    fetchMock.mockResolvedValue(
+      new Response(null, { status: 200 }),
+    );
+
+    await service.revokeToken(
+      {
+        ...provider,
+        revocationUrl: 'https://mock.example/revoke',
+      },
+      'refresh-token',
+      'refresh_token',
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://mock.example/revoke',
+      expect.objectContaining({
+        method: 'POST',
+      }),
+    );
+
+    const [, options] = fetchMock.mock.calls[0];
+    const body = new URLSearchParams(String(options?.body));
+
+    expect(body.get('token')).toBe('refresh-token');
+    expect(body.get('token_type_hint')).toBe('refresh_token');
+  });
+
+  /**
+   * Verifies that providers without revocation support are handled.
+   */
+  it('skips remote revocation when unsupported', async () => {
+    fetchMock.mockReset();
+
+    await service.revokeToken(
+      provider,
+      'access-token',
+      'access_token',
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

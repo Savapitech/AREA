@@ -21,6 +21,7 @@ describe('OAuthController', () => {
     getProvider: jest.fn(),
     consumeState: jest.fn(),
     completeConnection: jest.fn(),
+    disconnectService: jest.fn(),
   };
 
   const response = {
@@ -248,5 +249,27 @@ describe('OAuthController', () => {
     ).rejects.toThrow();
 
     expect(response.clearCookie).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * Disconnects a service for the authenticated AREA user.
+   */
+  it('disconnects a service for the current user', async () => {
+    oauthService.disconnectService.mockResolvedValue(undefined);
+
+    const result = await controller.disconnect(
+      'mock',
+      authenticatedRequest(),
+    );
+
+    expect(oauthService.disconnectService).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
+    );
+
+    expect(result).toEqual({
+      message: 'OAuth service disconnected',
+      service: 'mock',
+    });
   });
 });

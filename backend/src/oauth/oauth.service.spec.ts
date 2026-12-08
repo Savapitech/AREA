@@ -41,6 +41,7 @@ describe('OAuthService', () => {
 
   const connectionService = {
     saveTokens: jest.fn(),
+    disconnect: jest.fn(),
   };
 
   beforeEach(() => {
@@ -165,6 +166,20 @@ describe('OAuthService', () => {
       USER_ID,
       'mock',
       tokens,
+    );
+  });
+
+  /**
+   * Delegates service disconnection to the connection manager.
+   */
+  it('disconnects an OAuth service', async () => {
+    connectionService.disconnect.mockResolvedValue(undefined);
+
+    await service.disconnectService(USER_ID, 'mock');
+
+    expect(connectionService.disconnect).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
     );
   });
 });
