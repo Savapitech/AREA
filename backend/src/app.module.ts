@@ -15,6 +15,8 @@ import { HealthModule } from './health/health.module';
 import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
+import { OpenApiModule } from './openapi/openapi.module';
+
 import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
@@ -52,6 +54,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
       Edge,
       Run,
     ]),
+    OpenApiModule,
     AuthModule,
     HealthModule,
     NodesModule,
