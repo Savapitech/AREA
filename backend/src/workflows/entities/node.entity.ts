@@ -14,12 +14,16 @@ import { NodeResult } from './node-result.entity';
 
 @Entity('nodes')
 @Index(['workflowId'])
+@Index('UQ_nodes_workflow_name', ['workflowId', 'name'], {unique: true})
 export class Node {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column({ name: 'workflow_id', type: 'uuid' })
   workflowId!: string;
+
+  @Column({type: 'varchar', length: 100})
+  name!: string;
 
   @Column({ type: 'varchar', length: 50 })
   type!: string;

@@ -16,6 +16,7 @@ import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { WorkflowGraphDto } from './dto/workflow-graph.dto';
 import { WorkflowStructureValidator } from './validators/workflow-structure.validator';
+import { WorkflowKeyPathValidator } from './validators/workflow-key-path.validator';
 
 /**
  * Manages workflows owned by AREA users.
@@ -31,6 +32,7 @@ export class WorkflowsService {
     private readonly structureValidator: WorkflowStructureValidator,
     @InjectDataSource()
     private readonly dataSource: DataSource,
+    private readonly keyPathValidator: WorkflowKeyPathValidator,
   ) {}
   /**
    * Creates a workflow after validating its graph structure.
@@ -43,6 +45,7 @@ export class WorkflowsService {
    */
   async create(userId: string, dto: CreateWorkflowDto): Promise<Workflow> {
     this.structureValidator.validate(dto.graph);
+    this.keyPathValidator.validate(dto.graph);
 
     return this.dataSource.transaction(async (manager) => {
       const workflow = manager.create(Workflow, {
@@ -103,6 +106,7 @@ export class WorkflowsService {
   ): Promise<Workflow> {
     if (dto.graph !== undefined) {
       this.structureValidator.validate(dto.graph);
+      this.keyPathValidator.validate(dto.graph);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -164,6 +168,7 @@ export class WorkflowsService {
       const nodes = await manager.find(Node, { where: { workflowId } });
       const edges = await manager.find(Edge, { where: { workflowId } });
       this.structureValidator.validate({ nodes, edges });
+      this.keyPathValidator.validate({ nodes, edges });
       workflow.enabled = true;
       return manager.save(Workflow, workflow);
     });
@@ -226,6 +231,7 @@ export class WorkflowsService {
         manager.create(Node, {
           id: node.id,
           workflowId,
+          name: node.name,
           type: node.type,
           service: node.service,
           operation: node.operation,

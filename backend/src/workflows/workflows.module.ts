@@ -9,6 +9,7 @@ import { WorkflowsService } from './workflows.service';
 import { Node } from './entities/node.entity';
 import { Edge } from './entities/edge.entity';
 import { WorkflowStructureValidator } from './validators/workflow-structure.validator';
+import { WorkflowKeyPathValidator } from './validators/workflow-key-path.validator';
 
 /**
  * Provides authenticated workflow management operations.
@@ -16,7 +17,7 @@ import { WorkflowStructureValidator } from './validators/workflow-structure.vali
 @Module({
   imports: [AuthModule, TypeOrmModule.forFeature([Workflow, User, Node, Edge])],
   controllers: [WorkflowsController],
-  providers: [WorkflowsService, JwtAuthGuard, WorkflowStructureValidator],
+  providers: [WorkflowsService, JwtAuthGuard, WorkflowStructureValidator, WorkflowKeyPathValidator],
   exports: [WorkflowsService],
 })
 export class WorkflowsModule {}
