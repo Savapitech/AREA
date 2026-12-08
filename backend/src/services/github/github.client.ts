@@ -47,5 +47,37 @@ export class GithubClient {
         author: issue.user?.login ?? '',
     }));
   }
+
+  async getOpenPullRequests(token: string, owner: string, repo: string) {
+    const pulls = await this.request<any[]>(
+      token,
+      `/repos/${owner}/${repo}/pulls?state=open&sort=created&direction=desc`,
+    );
+
+    return pulls.map((pr) => ({
+      id: String(pr.id),
+      number: pr.number,
+      title: pr.title,
+      body: pr.body ?? '',
+      url: pr.html_url,
+      author: pr.user?.login ?? '',
+    }));
+  }
+
+  async getReleases(token: string, owner: string, repo: string) {
+    const releases = await this.request<any[]>(
+      token,
+      `/repos/${owner}/${repo}/releases`,
+    );
+
+    return releases.map((release) => ({
+      id: String(release.id),
+      tagName: release.tag_name,
+      name: release.name ?? '',
+      body: release.body ?? '',
+      url: release.html_url,
+      author: release.author?.login ?? '',
+    }));
+  }
 }
 
