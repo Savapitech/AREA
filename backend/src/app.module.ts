@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -33,7 +34,10 @@ import { RunsModule } from './runs/runs.module';
         database: config.getOrThrow<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: false,
-        migrationsRun: false,
+        // Pending migrations run when the server starts, so a fresh database
+        // (Docker Compose, CI) gets its tables without a manual step.
+        migrations: [join(__dirname, 'database/migrations/*.js')],
+        migrationsRun: true,
       }),
     }),
 
