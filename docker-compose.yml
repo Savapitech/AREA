@@ -23,6 +23,19 @@ services:
       timeout: 3s
       retries: 3
 
+  runner:
+    build:
+      context: backend/.
+    image: area-backend:latest
+    command: ["node", "dist/runner.js"]
+    env_file: "backend/.env"
+    networks:
+      - db
+      - queue
+    depends_on:
+      backend:
+        condition: service_healthy
+
   frontend:
     build:
       context: frontend/.
