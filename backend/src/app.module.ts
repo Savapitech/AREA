@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -14,6 +15,7 @@ import { HealthModule } from './health/health.module';
 import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
+import { RunsModule } from './runs/runs.module';
 
 @Module({
   imports: [
@@ -32,7 +34,10 @@ import { OauthModule } from './oauth/oauth.module';
         database: config.getOrThrow<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: false,
-        migrationsRun: false,
+        // Pending migrations run when the server starts, so a fresh database
+        // (Docker Compose, CI) gets its tables without a manual step.
+        migrations: [join(__dirname, 'database/migrations/*.js')],
+        migrationsRun: true,
       }),
     }),
 
@@ -51,6 +56,7 @@ import { OauthModule } from './oauth/oauth.module';
     NodesModule,
     DebugModule,
     OauthModule,
+    RunsModule,
   ],
   controllers: [],
   providers: [],
