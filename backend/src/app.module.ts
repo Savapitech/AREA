@@ -16,10 +16,10 @@ import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
 import { GithubModule } from './services/github/github.module';
 import { OpenApiModule } from './openapi/openapi.module';
-
 import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 import { typeOrmOptions } from './database/typeorm-options';
+import { GithubModule } from './services/github/github.module';
 
 @Module({
   imports: [
@@ -53,6 +53,7 @@ import { typeOrmOptions } from './database/typeorm-options';
     GithubModule,
     RunsModule,
     WorkflowsModule,
+    GithubModule,
   ],
   controllers: [],
   providers: [],
