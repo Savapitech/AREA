@@ -101,4 +101,42 @@ export class OAuthConnectionService {
 
     return refreshedTokens.accessToken;
   }
+
+  /**
+   * Disconnects a user's OAuth service.
+   *
+   * Attempts provider-side revocation before removing local credentials.
+   * If revocation fails, the local connection is preserved so that
+   * the operation can be retried.
+   *
+   * @param userId - Authenticated AREA user identifier.
+   * @param serviceName - Connected OAuth provider name.
+   */
+  async disconnect(userId: string, serviceName: string,): Promise<void> {
+    const subscription = await this.subscriptionsRepository.findOne({
+      where: {userId, serviceName,},
+    });
+
+    if (!subscription) {
+      throw new NotFoundException('OAuth service not connected');
+    }
+
+    const provider = this.providerRegistry.get(serviceName);
+
+    if (provider.revocationUrl) {
+      if (subscription.refreshToken) {
+        const refreshToken = this.tokenCipher.decrypt(subscription.refreshToken,);
+
+        await this.tokenService.revokeToken(provider, refreshToken,'refresh_token',);
+      }
+
+      if (subscription.accessToken) {
+        const accessToken = this.tokenCipher.decrypt(subscription.accessToken,);
+
+        await this.tokenService.revokeToken(provider, accessToken, 'access_token',);
+      }
+    }
+
+    await this.subscriptionsRepository.remove(subscription);
+  }
 }
