@@ -25,6 +25,8 @@ they rely on.
 | Know which services, Actions and REActions the product offers | @ref services |
 | Know why workflows run in separate runners | @ref workflow_runners |
 | Know why the runners take their runs from BullMQ | @ref queue_selection |
+| Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
+| Know why dependencies are scanned with Trivy | @ref dependency_scanning_selection |
 | Know which additional features we selected and who owns them | @ref additional_features |
 | Know the architecture question of each member | @ref architecture_questions |
 | Know how the project is organized | @ref project_organization |
@@ -60,6 +62,8 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage services
 - @subpage workflow_runners
 - @subpage queue_selection
+- @subpage oauth_lifecycle
+- @subpage dependency_scanning_selection
 - @subpage additional_features
 - @subpage architecture_questions
 - @subpage project_organization
