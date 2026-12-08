@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddOAuthReconnectRequired1796745600000
-  implements MigrationInterface
-{
+export class AddOAuthReconnectRequired1796745600000 implements MigrationInterface {
   name = 'AddOAuthReconnectRequired1796745600000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

@@ -1,4 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn, Index, } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  CreateDateColumn,
+  Index,
+} from 'typeorm';
 import { Workflow } from './workflow.entity';
 import { NodeResult } from './node-result.entity';
 
@@ -15,22 +24,22 @@ export class Run {
   @Column({ name: 'workflow_id', type: 'uuid' })
   workflowId!: string;
 
-  @Column({type: 'varchar', length: 50, default: 'queued',})
+  @Column({ type: 'varchar', length: 50, default: 'queued' })
   status!: RunStatus;
 
   /** What the Action detected, turned by the trigger node into its declared keys. */
-  @Column({type: 'jsonb', default: () => "'{}'::jsonb"})
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
   event!: Record<string, unknown>;
 
   /** When the API recorded the run and put it in the queue. */
-  @CreateDateColumn({name: 'created_at', type: 'timestamptz',})
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
   /** When a runner took it, null while it waits in the queue. */
-  @Column({name: 'started_at', type: 'timestamptz', nullable: true,})
+  @Column({ name: 'started_at', type: 'timestamptz', nullable: true })
   startedAt!: Date | null;
 
-  @Column({name: 'finished_at', type: 'timestamptz', nullable: true,})
+  @Column({ name: 'finished_at', type: 'timestamptz', nullable: true })
   finishedAt!: Date | null;
 
   @ManyToOne(() => Workflow, (workflow) => workflow.runs, {
@@ -42,5 +51,4 @@ export class Run {
 
   @OneToMany(() => NodeResult, (nodeResult) => nodeResult.run)
   nodeResults!: NodeResult[];
-
 }

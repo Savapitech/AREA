@@ -4,8 +4,10 @@ services:
       context: backend/.
     image: area-backend:latest
     env_file: "backend/.env"
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3001}}
     ports:
-      - "${PORT:-3000}:3000"
+      - "${BACKEND_PORT:-3000}:3000"
     networks:
       - db
       - mailpit
@@ -25,11 +27,10 @@ services:
     build:
       context: frontend/.
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:${BACKEND_PORT:-3000}}
     image: area-frontend:latest
-    env_file: "frontend/.env"
     ports:
-      - "${PORT:-3001}:4173"
+      - "${FRONTEND_PORT:-3001}:4173"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://0.0.0.0:4173/"]
       interval: 5s
@@ -73,6 +74,8 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     networks:
       - mailpit
 

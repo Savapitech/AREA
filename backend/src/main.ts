@@ -8,11 +8,15 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser());
 
+  const config = app.get(ConfigService);
+  app.enableCors({
+    origin: new URL(config.getOrThrow<string>('FRONTEND_URL')).origin,
+  });
+
   const openApiService = app.get(OpenApiService);
   openApiService.configureGlobalValidation(app);
   openApiService.setup(app, 'api/docs');
 
-  const config = app.get(ConfigService);
   await app.listen(Number(config.getOrThrow<string>('PORT')));
 }
 

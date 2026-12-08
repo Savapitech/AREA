@@ -18,13 +18,14 @@ import { OauthModule } from './oauth/oauth.module';
 import { OpenApiModule } from './openapi/openapi.module';
 
 import { RunsModule } from './runs/runs.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    
+
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -60,6 +61,7 @@ import { RunsModule } from './runs/runs.module';
     DebugModule,
     OauthModule,
     RunsModule,
+    WorkflowsModule,
   ],
   controllers: [],
   providers: [],

@@ -26,8 +26,6 @@ export class SchemaUpdate1796131966469 implements MigrationInterface {
       `DROP INDEX "public"."IDX_fdcb77f72f529bf65c95d72a14"`,
     );
 
-    await queryRunner.query(
-      `DROP TABLE "email_verification_tokens"`,
-    );
+    await queryRunner.query(`DROP TABLE "email_verification_tokens"`);
   }
 }

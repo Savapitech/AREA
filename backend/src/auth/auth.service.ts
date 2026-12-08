@@ -1,22 +1,27 @@
-import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { User } from "../users/entities/user.entity";
-import { Repository } from "typeorm";
-import { RegisterDto } from "./dto/register.dto";
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { User } from '../users/entities/user.entity';
+import { Repository } from 'typeorm';
+import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
-import { EmailVerificationService } from "./email-verification.service";
-import { LoginDto } from "./dto/login.dto";
-import { JwtService } from "@nestjs/jwt";
+import { EmailVerificationService } from './email-verification.service';
+import { LoginDto } from './dto/login.dto';
+import { JwtService } from '@nestjs/jwt';
 
-const DUMMY_HASH = "$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO"
+const DUMMY_HASH =
+  '$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO';
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectRepository(User)
-    private readonly usersRepository : Repository<User>,
-    private readonly emailVerificationService : EmailVerificationService,
-    private readonly jwtService : JwtService,
+    private readonly usersRepository: Repository<User>,
+    private readonly emailVerificationService: EmailVerificationService,
+    private readonly jwtService: JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -29,14 +34,19 @@ export class AuthService {
         email,
         passwordHash,
         emailVerifiedAt: null,
-      });  
+      });
       savedUser = await this.usersRepository.save(user);
-    } catch (error : unknown) {
-      if (error !== null && typeof error === 'object' && 'driverError' in error &&
-        error.driverError !== null && typeof error.driverError === 'object' &&
-        'code' in error.driverError && error.driverError.code === '23505'
+    } catch (error: unknown) {
+      if (
+        error !== null &&
+        typeof error === 'object' &&
+        'driverError' in error &&
+        error.driverError !== null &&
+        typeof error.driverError === 'object' &&
+        'code' in error.driverError &&
+        error.driverError.code === '23505'
       ) {
-        throw new ConflictException("Email already Registered.");
+        throw new ConflictException('Email already Registered.');
       }
 
       throw error;
@@ -52,17 +62,17 @@ export class AuthService {
   async login(dto: LoginDto) {
     const email = dto.email.trim().toLowerCase();
 
-    const user = await this.usersRepository.findOne({where: {email},});
+    const user = await this.usersRepository.findOne({ where: { email } });
 
     const hash = user?.passwordHash ?? DUMMY_HASH;
-    
-    const validPassword = await bcrypt.compare(dto.password, hash,);
+
+    const validPassword = await bcrypt.compare(dto.password, hash);
 
     if (!user || !validPassword || !user.emailVerifiedAt) {
       throw new UnauthorizedException('Invalid Credentials');
     }
 
-    const accessToken = await this.jwtService.signAsync({sub: user.id});
+    const accessToken = await this.jwtService.signAsync({ sub: user.id });
 
     return {
       access_token: accessToken,
