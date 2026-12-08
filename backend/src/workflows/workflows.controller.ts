@@ -83,4 +83,13 @@ export class WorkflowsController {
     @Param('id', ParseUUIDPipe) workflowId: string,): Promise<void> {
     await this.workflowsService.remove(request.user.id, workflowId,);
   }
+
+  /**
+   * Retrieves a workflow owned by the authenticated user.
+   */
+  @Get(':id')
+    findOne(@Req() request: AuthenticatedRequest,
+      @Param('id', ParseUUIDPipe) workflowId: string,) {
+      return this.workflowsService.findOne(request.user.id, workflowId,);
+    }
 }
