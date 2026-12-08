@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -17,6 +16,7 @@ import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
 import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
+import { typeOrmOptions } from './database/typeorm-options';
 
 @Module({
   imports: [
@@ -26,20 +26,9 @@ import { WorkflowsModule } from './workflows/workflows.module';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.getOrThrow<string>('DB_HOST'),
-        port: Number(config.getOrThrow<string>('DB_PORT')),
-        username: config.getOrThrow<string>('DB_USER'),
-        password: config.getOrThrow<string>('DB_PASSWORD'),
-        database: config.getOrThrow<string>('DB_NAME'),
-        autoLoadEntities: true,
-        synchronize: false,
-        // Pending migrations run when the server starts, so a fresh database
-        // (Docker Compose, CI) gets its tables without a manual step.
-        migrations: [join(__dirname, 'database/migrations/*.js')],
-        migrationsRun: true,
-      }),
+      // Pending migrations run when the server starts, so a fresh database
+      // (Docker Compose, CI) gets its tables without a manual step.
+      useFactory: (config: ConfigService) => typeOrmOptions(config, true),
     }),
 
     TypeOrmModule.forFeature([
