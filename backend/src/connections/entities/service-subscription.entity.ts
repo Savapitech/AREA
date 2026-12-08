@@ -19,6 +19,9 @@ export class ServiceSubscription {
   @Column({name: 'refresh_token', type: 'text', nullable: true, })
   refreshToken!: string | null;
 
+  @Column({name: 'reconnect_required', type: 'boolean', default: false, })
+  reconnectRequired!: boolean;
+
   @Column({name: 'expires_at', type: 'timestamptz', nullable: true, })
   expiresAt!: Date | null;
 

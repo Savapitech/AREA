@@ -1,0 +1,541 @@
+# OAuth 2.0 — Token Lifecycle {#oauth_lifecycle}
+
+## Overview
+
+AREA implements a generic OAuth 2.0 system allowing users to connect external services without sharing their credentials with the application.
+
+The implementation supports:
+
+- OAuth 2.0 Authorization Code Flow.
+- PKCE (Proof Key for Code Exchange).
+- State validation and replay protection.
+- Encrypted token storage.
+- Automatic access token refresh.
+- Detection of invalid or revoked authorizations.
+- Concurrent refresh protection.
+- Provider-side token revocation when supported.
+- Local service disconnection.
+
+OAuth connections are independent of AREA's JWT authentication system. The JWT identifies the AREA user, while OAuth tokens authorize requests to external services.
+
+Provider configurations are managed through `OAuthProviderRegistry`, allowing services to be integrated without duplicating the authorization logic.
+
+---
+
+## Architecture
+
+The OAuth implementation is divided into independent components.
+
+| Component | Responsibility |
+|---|---|
+| `OAuthController` | Exposes connection, callback and disconnection endpoints. |
+| `OAuthService` | Orchestrates the OAuth authorization flow. |
+| `OAuthProviderRegistry` | Registers and retrieves provider configurations. |
+| `OAuthStateService` | Creates, validates and consumes temporary authorization states. |
+| `OAuthTokenService` | Exchanges authorization codes, refreshes tokens and handles revocation. |
+| `OAuthConnectionService` | Manages persistent connections, token expiration and disconnection. |
+| `OAuthTokenCipherService` | Encrypts and decrypts OAuth credentials. |
+| `OAuthState` | Stores temporary authorization attempts. |
+| `ServiceSubscription` | Stores persistent OAuth connections. |
+
+The separation between these components keeps OAuth protocol operations, database persistence and security mechanisms independent.
+
+---
+
+## 1. Authorization Flow — Issue #48
+
+### Starting a connection
+
+**Endpoint:**
+
+```http
+GET /oauth/:service/connect
+Authorization: Bearer <AREA_JWT>
+```
+
+When a user requests a service connection, AREA:
+
+1. Authenticates the user using the AREA JWT.
+2. Retrieves the OAuth provider configuration.
+3. Generates a cryptographically random `state`.
+4. Generates a PKCE verifier and challenge when supported.
+5. Stores the SHA-256 hash of the state in PostgreSQL.
+6. Sets temporary HttpOnly cookies.
+7. Returns the provider's authorization URL.
+
+The frontend redirects the user to the external provider.
+
+### State validation
+
+The OAuth `state` protects against unauthorized callback association and request forgery.
+
+Each state is associated with:
+
+- An AREA user.
+- An OAuth service.
+- An expiration timestamp.
+
+States expire after 10 minutes.
+
+Only their SHA-256 hashes are persisted in the `oauth_states` table.
+
+During the callback, the stored state is consumed inside a PostgreSQL transaction using a pessimistic write lock.
+
+A state can only be consumed once.
+
+### PKCE protection
+
+PKCE protects the authorization code exchange.
+
+AREA generates:
+
+- **Code verifier:** A random secret stored temporarily in an HttpOnly cookie.
+- **Code challenge:** A SHA-256-based transformation of the verifier sent to the provider.
+
+The implementation uses the `S256` method.
+
+When exchanging the authorization code, AREA sends the original verifier.
+
+The provider verifies that it matches the previously received challenge.
+
+This prevents an intercepted authorization code from being exchanged without its associated verifier, provided the external service enforces PKCE correctly.
+
+### Authorization callback
+
+**Endpoint:**
+
+```http
+GET /oauth/:service/callback?code=<CODE>&state=<STATE>
+```
+
+The callback performs the following operations:
+
+1. Checks for OAuth authorization errors.
+2. Validates the returned state against the browser cookie.
+3. Validates the PKCE verifier when required.
+4. Consumes the temporary state.
+5. Exchanges the authorization code for OAuth tokens.
+6. Encrypts the received credentials.
+7. Saves the service subscription in PostgreSQL.
+8. Clears the temporary OAuth cookies.
+
+The token exchange uses:
+
+```text
+grant_type=authorization_code
+```
+
+The callback only confirms a successful connection after the token storage operation has completed.
+
+Authorization codes, PKCE verifiers and tokens must never be logged.
+
+---
+
+## 2. Token Storage
+
+OAuth credentials are stored in the `service_subscriptions` PostgreSQL table.
+
+| Field | Description |
+|---|---|
+| `id` | Unique subscription identifier. |
+| `user_id` | AREA user owning the connection. |
+| `service_name` | Connected OAuth provider. |
+| `access_token` | Encrypted access token. |
+| `refresh_token` | Encrypted refresh token, when available. |
+| `expires_at` | Access token expiration timestamp. |
+| `reconnect_required` | Indicates whether the user must authorize the service again. |
+| `created_at` | Subscription creation timestamp. |
+| `updated_at` | Last modification timestamp. |
+
+The combination `(user_id, service_name)` is unique.
+
+### Encryption
+
+OAuth credentials are encrypted before being persisted.
+
+`OAuthTokenCipherService` uses AES-256-GCM with:
+
+- A 256-bit encryption key.
+- A randomly generated 96-bit initialization vector.
+- An authentication tag.
+- A versioned ciphertext format.
+
+Stored values follow this structure:
+
+```text
+v1.<iv>.<authentication_tag>.<ciphertext>
+```
+
+The encryption key is configured through:
+
+```dotenv
+OAUTH_TOKEN_ENCRYPTION_KEY=<64_HEXADECIMAL_CHARACTERS>
+```
+
+The key must never be committed to the repository.
+
+Losing the encryption key makes previously stored credentials undecryptable.
+
+Centralized secret management and encryption key rotation belong to the shared SEC-CRYPTO work.
+
+### Updating connections
+
+When a user connects an external service:
+
+- A new subscription is created if none exists.
+- An existing subscription is updated when reconnecting.
+- Tokens are encrypted before storage.
+- `reconnectRequired` is reset to `false`.
+
+Creating a subscription requires a single database save operation.
+
+When a provider returns a replacement refresh token, AREA stores the new value.
+
+When no replacement is returned, the existing refresh token is preserved.
+
+---
+
+## 3. Automatic Token Refresh — Issue #49
+
+Access tokens generally have a limited lifetime.
+
+Internal backend components retrieve credentials through:
+
+```typescript
+const accessToken =
+  await oauthConnectionService.getValidAccessToken(
+    userId,
+    serviceName,
+  );
+```
+
+This method ensures that workflows receive a usable access token without managing OAuth refresh logic themselves.
+
+### Expiration handling
+
+AREA checks the subscription's `expiresAt` field.
+
+A token is considered close to expiration when its expiration timestamp is within the next 60 seconds.
+
+This safety margin reduces the risk of a token expiring between retrieval and the external API request.
+
+When a token is still valid, AREA decrypts and returns it directly.
+
+When refresh is required, AREA sends:
+
+```text
+grant_type=refresh_token
+refresh_token=<CURRENT_REFRESH_TOKEN>
+```
+
+The provider may return:
+
+```json
+{
+  "access_token": "NEW_ACCESS_TOKEN",
+  "refresh_token": "NEW_REFRESH_TOKEN",
+  "expires_in": 3600,
+  "token_type": "Bearer"
+}
+```
+
+The received credentials are encrypted and persisted before returning the new access token.
+
+A missing replacement refresh token does not automatically invalidate the existing refresh token.
+
+### Concurrent refresh protection
+
+Multiple AREA runners may use the same service connection simultaneously.
+
+Without synchronization, two runners could attempt to refresh the same token.
+
+Providers using refresh token rotation may invalidate the previous refresh token after the first successful renewal.
+
+To prevent this race condition, refresh operations are serialized per subscription using PostgreSQL row-level locking.
+
+The process is:
+
+1. Open a database transaction.
+2. Lock the subscription using `SELECT ... FOR UPDATE`.
+3. Re-check the current expiration timestamp.
+4. Return the existing token if another runner already refreshed it.
+5. Otherwise, request new tokens from the provider.
+6. Update the existing subscription by its ID.
+7. Commit the transaction.
+
+Refresh operations update existing subscriptions instead of calling the generic connection creation method.
+
+This prevents a refresh from recreating a connection that was deleted during a concurrent disconnection.
+
+**Trade-off:** A row lock may be held during a network request. Provider timeouts and database contention must therefore be monitored.
+
+### Invalid refresh grants
+
+If a provider returns `invalid_grant` with HTTP status `400` or `401`, AREA treats the authorization as no longer usable.
+
+The subscription is marked:
+
+```text
+reconnect_required = true
+```
+
+The caller receives:
+
+```http
+409 Conflict
+```
+
+With the message:
+
+```json
+{
+  "message": "OAuth service requires reconnection"
+}
+```
+
+Subsequent requests detect this flag and avoid repeatedly attempting to refresh an invalid grant.
+
+The flag is reset when the user successfully reconnects the service.
+
+### Missing refresh tokens
+
+If an access token has expired and no refresh token is available, AREA also marks the subscription as requiring reconnection.
+
+An expired access token must not be returned as if it were valid.
+
+### Provider failures
+
+Not all refresh errors require reconnection.
+
+| Provider response | AREA behavior |
+|---|---|
+| Valid refresh response | Store and return new credentials. |
+| Explicit `invalid_grant` (400/401) | Mark the connection as requiring reconnection. |
+| Expired token without refresh token | Mark the connection as requiring reconnection. |
+| Network error | Return a gateway error without changing the reconnect status. |
+| Provider unavailable | Preserve the connection and return a gateway error. |
+| Other OAuth error | Handle as a provider error unless a specific adapter defines another behavior. |
+
+An HTTP `401` alone is not sufficient to conclude that the user revoked authorization. The provider must explicitly return `invalid_grant`.
+
+---
+
+## 4. Token Revocation and Disconnection — Issue #49
+
+### Disconnect endpoint
+
+```http
+DELETE /oauth/:service
+Authorization: Bearer <AREA_JWT>
+```
+
+The endpoint disconnects an external service belonging to the authenticated AREA user.
+
+### Local disconnection
+
+Local deletion must not depend on the availability of the external provider.
+
+The disconnection process is:
+
+1. Authenticate the AREA user.
+2. Retrieve and lock the corresponding subscription.
+3. Copy the encrypted credentials needed for possible revocation.
+4. Delete the subscription from PostgreSQL.
+5. Commit the transaction.
+6. Attempt remote revocation when the provider supports it.
+
+Local deletion uses the subscription ID and is scoped to the authenticated user's connection.
+
+This prevents a concurrent refresh from recreating the deleted subscription.
+
+### Remote revocation
+
+If the provider declares a compatible `revocationUrl`, AREA attempts to revoke the stored refresh and access tokens.
+
+The standard revocation request uses:
+
+```text
+token=<TOKEN>
+token_type_hint=refresh_token
+```
+
+Or:
+
+```text
+token=<TOKEN>
+token_type_hint=access_token
+```
+
+The request also includes the provider's required client authentication.
+
+Remote revocation occurs after the local deletion transaction has committed.
+
+If remote revocation fails:
+
+- The failure is logged.
+- Token values are never included in the logs.
+- The local connection remains deleted.
+- The user can reconnect the service later.
+
+**Important:** Local deletion does not guarantee that the token has been invalidated by the external provider.
+
+A persistent revocation retry mechanism would be necessary to guarantee further attempts after failures or application restarts.
+
+### Missing providers
+
+A provider may be removed from `OAuthProviderRegistry` while existing subscriptions still reference it.
+
+In this situation, AREA must still allow the user to disconnect.
+
+When the provider is unavailable in the registry:
+
+- Remote revocation is skipped.
+- A warning is logged.
+- Local credentials are deleted.
+
+An unknown provider configuration must never prevent local deletion.
+
+---
+
+## 5. Provider Compatibility
+
+The OAuth implementation is designed to be provider-independent.
+
+Provider configurations contain:
+
+```typescript
+interface OAuthProvider {
+  name: string;
+  authorizationUrl: string;
+  tokenUrl: string;
+  revocationUrl?: string;
+  clientId: string;
+  clientSecret?: string;
+  redirectUri: string;
+  scopes: string[];
+  supportsPkce: boolean;
+}
+```
+
+Some providers require behavior that differs from standard OAuth requests.
+
+For example, GitHub uses an application-token deletion endpoint requiring HTTP Basic authentication rather than the standard OAuth revocation request format.
+
+Such providers require dedicated adapters.
+
+Provider-specific behavior should not be implemented through hardcoded conditions throughout the generic OAuth services.
+
+A future extension can introduce dedicated token authentication and revocation strategies.
+
+---
+
+## 6. Security
+
+The implementation uses several security mechanisms.
+
+| Mechanism | Purpose |
+|---|---|
+| AREA JWT | Authenticates users managing service connections. |
+| OAuth state | Protects authorization callbacks. |
+| SHA-256 state hashing | Prevents persistence of raw OAuth states. |
+| PKCE S256 | Protects authorization code exchanges. |
+| HttpOnly cookies | Prevents browser JavaScript from directly reading temporary OAuth secrets. |
+| SameSite=Lax | Provides additional cross-site request protection. |
+| AES-256-GCM | Encrypts stored OAuth credentials. |
+| Single-use states | Prevents authorization state replay. |
+| State expiration | Limits the lifetime of pending authorization attempts. |
+| PostgreSQL row locking | Serializes concurrent refresh operations. |
+| Transactional deletion | Prevents deleted connections from being recreated by refresh operations. |
+| Provider request timeouts | Limits external request duration. |
+
+Access tokens, refresh tokens, authorization codes and PKCE verifiers must never appear in application logs.
+
+Decrypted tokens must only be accessible to authorized backend components.
+
+Production deployments must use HTTPS and protect encryption keys.
+
+---
+
+## 7. Testing
+
+The OAuth implementation is tested using Jest.
+
+The previous HTTP mock provider was removed from the application and replaced by unit tests.
+
+Provider responses and persistence operations are simulated through Jest mocks.
+
+### Test files
+
+| File | Tested functionality |
+|---|---|
+| `oauth.service.spec.ts` | Authorization URL generation, state handling and connection orchestration. |
+| `oauth.state.service.spec.ts` | State creation, validation, expiration and single-use behavior. |
+| `oauth-token.service.spec.ts` | Token exchange, refresh, PKCE validation, invalid grants and revocation. |
+| `oauth-connection.service.spec.ts` | Encrypted storage, refresh, reconnection state and disconnection. |
+| `oauth.controller.spec.ts` | Connection endpoints, callback handling, cookies and disconnection. |
+| `oauth-crypto.spec.ts` | Random state generation, hashing and PKCE utilities. |
+
+### Running tests
+
+From the `backend` directory:
+
+```bash
+npm run test -- oauth --runInBand
+npm run build
+npm run lint
+```
+
+To check formatting:
+
+```bash
+npx prettier --check "src/oauth/**/*.ts"
+```
+
+Unit tests do not require a running OAuth provider.
+
+Database concurrency guarantees must also be verified through integration tests using a real PostgreSQL instance.
+
+Important integration scenarios include:
+
+- Two concurrent refresh requests for the same subscription.
+- Refresh token rotation.
+- Disconnection during an ongoing refresh.
+- Invalid grants returned with HTTP 400 or 401.
+- Missing provider configuration during disconnection.
+- Failed remote revocation after successful local deletion.
+- Reconnection after an invalid authorization.
+
+---
+
+## 8. Known Limitations and Future Improvements
+
+The following improvements remain relevant:
+
+1. **Provider-specific adapters:** Support nonstandard authentication and revocation mechanisms, including GitHub.
+2. **Key rotation:** Integrate centralized encryption key management through SEC-CRYPTO.
+3. **Integration tests:** Validate transaction locking and concurrent execution against PostgreSQL.
+4. **Revocation retries:** Introduce a persistent mechanism for retrying failed remote revocations.
+5. **Unknown expiration:** Define provider-specific behavior for tokens with no known expiration timestamp.
+6. **Production monitoring:** Monitor refresh failures, network timeouts and database lock contention.
+
+These improvements can be implemented without replacing the existing OAuth architecture.
+
+---
+
+## 9. Summary
+
+AREA provides a reusable OAuth 2.0 foundation for connecting external services.
+
+The authorization flow uses state validation and PKCE to protect temporary credentials.
+
+OAuth tokens are encrypted before storage in PostgreSQL.
+
+Access tokens are refreshed automatically when they approach expiration.
+
+Concurrent refresh operations are serialized to prevent refresh token rotation conflicts.
+
+Invalid or revoked authorizations are marked as requiring reconnection.
+
+Disconnection removes local credentials independently of remote provider availability, while attempting remote revocation whenever supported.
+
+The architecture separates HTTP handling, provider communication, encryption and persistence, allowing additional services to be integrated through the shared OAuth infrastructure.
