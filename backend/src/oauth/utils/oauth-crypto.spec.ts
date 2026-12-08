@@ -31,9 +31,7 @@ describe('OAuth crypto utilities', () => {
   });
 
   it('generates different PKCE verifiers', () => {
-    expect(generateCodeVerifier()).not.toBe(
-      generateCodeVerifier(),
-    );
+    expect(generateCodeVerifier()).not.toBe(generateCodeVerifier());
   });
 
   it('generates a deterministic PKCE challenge', () => {
@@ -66,9 +64,7 @@ describe('OAuth crypto utilities', () => {
   });
 
   it('rejects different browser states', () => {
-    expect(
-      isValidOAuthState(generateState(), generateState()),
-    ).toBe(false);
+    expect(isValidOAuthState(generateState(), generateState())).toBe(false);
   });
 
   it('rejects missing states', () => {

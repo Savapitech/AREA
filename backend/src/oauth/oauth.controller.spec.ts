@@ -51,9 +51,7 @@ describe('OAuthController', () => {
 
     oauthService.completeConnection.mockResolvedValue(undefined);
 
-    controller = new OauthController(
-      oauthService as unknown as OauthService,
-    );
+    controller = new OauthController(oauthService as unknown as OauthService);
   });
 
   /**
@@ -90,10 +88,7 @@ describe('OAuthController', () => {
       response as unknown as Response,
     );
 
-    expect(oauthService.connect).toHaveBeenCalledWith(
-      USER_ID,
-      'mock',
-    );
+    expect(oauthService.connect).toHaveBeenCalledWith(USER_ID, 'mock');
 
     expect(result).toEqual({
       authorizationUrl: 'https://mock.example/authorize',
@@ -136,10 +131,7 @@ describe('OAuthController', () => {
       response as unknown as Response,
     );
 
-    expect(oauthService.consumeState).toHaveBeenCalledWith(
-      STATE,
-      'mock',
-    );
+    expect(oauthService.consumeState).toHaveBeenCalledWith(STATE, 'mock');
 
     expect(oauthService.completeConnection).toHaveBeenCalledWith(
       USER_ID,
@@ -225,15 +217,13 @@ describe('OAuthController', () => {
       response as unknown as Response,
     );
 
-    expect(response.clearCookie).toHaveBeenCalledWith(
-      'area_oauth_state',
-      { path: '/oauth/mock/callback' },
-    );
+    expect(response.clearCookie).toHaveBeenCalledWith('area_oauth_state', {
+      path: '/oauth/mock/callback',
+    });
 
-    expect(response.clearCookie).toHaveBeenCalledWith(
-      'area_oauth_pkce',
-      { path: '/oauth/mock/callback' },
-    );
+    expect(response.clearCookie).toHaveBeenCalledWith('area_oauth_pkce', {
+      path: '/oauth/mock/callback',
+    });
   });
 
   it('clears temporary cookies after a rejected callback', async () => {
@@ -257,10 +247,7 @@ describe('OAuthController', () => {
   it('disconnects a service for the current user', async () => {
     oauthService.disconnectService.mockResolvedValue(undefined);
 
-    const result = await controller.disconnect(
-      'mock',
-      authenticatedRequest(),
-    );
+    const result = await controller.disconnect('mock', authenticatedRequest());
 
     expect(oauthService.disconnectService).toHaveBeenCalledWith(
       USER_ID,

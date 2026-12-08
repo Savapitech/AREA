@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import type { OAuthProvider } from "../interfaces/oauth-provider.inteface";
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type { OAuthProvider } from '../interfaces/oauth-provider.inteface';
 
 const SERVICE_NAME = /^[a-z][a-z0-9_]*$/;
 
@@ -10,9 +10,8 @@ const SERVICE_NAME = /^[a-z][a-z0-9_]*$/;
 
 @Injectable()
 export class OAuthProviderRegistry {
-  constructor(
-  ) {}
-  
+  constructor() {}
+
   private readonly providers = new Map<string, OAuthProvider>();
 
   /**
@@ -21,11 +20,11 @@ export class OAuthProviderRegistry {
    */
   register(provider: OAuthProvider): void {
     if (!SERVICE_NAME.test(provider.name)) {
-      throw new Error(`${provider.name}: invalid 0Auth provider name`,);
+      throw new Error(`${provider.name}: invalid 0Auth provider name`);
     }
 
     if (this.providers.has(provider.name)) {
-      throw new Error(`${provider.name}: OAuth provider already registered`,);
+      throw new Error(`${provider.name}: OAuth provider already registered`);
     }
 
     const authorizationUrl = new URL(provider.authorizationUrl);
@@ -33,9 +32,14 @@ export class OAuthProviderRegistry {
     const redirectUri = new URL(provider.redirectUri);
 
     for (const url of [authorizationUrl, tokenUrl, redirectUri]) {
-      if (url.protocol !== 'https:' && !(url.protocol === 'http:' &&
-          ['localhost', '127.0.0.1'].includes(url.hostname))) {
-        throw new Error(`${provider.name}: insecure OAuth URL`,);
+      if (
+        url.protocol !== 'https:' &&
+        !(
+          url.protocol === 'http:' &&
+          ['localhost', '127.0.0.1'].includes(url.hostname)
+        )
+      ) {
+        throw new Error(`${provider.name}: insecure OAuth URL`);
       }
     }
 
@@ -49,7 +53,7 @@ export class OAuthProviderRegistry {
     const provider = this.providers.get(serviceName);
 
     if (!provider) {
-      throw new NotFoundException(`OAuth provider '${serviceName}' not found`,);
+      throw new NotFoundException(`OAuth provider '${serviceName}' not found`);
     }
 
     return provider;
@@ -61,5 +65,4 @@ export class OAuthProviderRegistry {
   all(): string[] {
     return [...this.providers.keys()].sort();
   }
-
 }

@@ -1,5 +1,17 @@
-import { Controller, Get, Param, Req, Res, UnauthorizedException,
-  UseGuards, BadRequestException, Query, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+  BadRequestException,
+  Query,
+  Delete,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -21,9 +33,7 @@ const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
  */
 @Controller('oauth')
 export class OauthController {
-  constructor(
-    private readonly oauthService: OauthService,
-  ) {}
+  constructor(private readonly oauthService: OauthService) {}
 
   /**
    * Starts an OAuth authorization request for a registered service.
@@ -38,8 +48,8 @@ export class OauthController {
   async connect(
     @Param('service') serviceName: string,
     @Req() request: AuthenticatedRequest,
-    @Res({passthrough: true}) response: Response,
-  ) : Promise<{ authorizationUrl: string}> {
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ authorizationUrl: string }> {
     if (!request.user) {
       throw new UnauthorizedException();
     }
@@ -57,7 +67,7 @@ export class OauthController {
       maxAge: OAUTH_COOKIE_LIFETIME,
     };
 
-    response.cookie('area_oauth_state', result.state, cookieOptions,);
+    response.cookie('area_oauth_state', result.state, cookieOptions);
 
     if (result.codeVerifier) {
       response.cookie('area_oauth_pkce', result.codeVerifier, cookieOptions);
@@ -104,37 +114,42 @@ export class OauthController {
 
     try {
       if (providerError) {
-        throw new BadRequestException('OAuth authorization was rejected',);
+        throw new BadRequestException('OAuth authorization was rejected');
       }
 
       if (typeof code !== 'string' || !code || typeof state !== 'string') {
-        throw new BadRequestException('Missing OAuth authorization parameters',);
+        throw new BadRequestException('Missing OAuth authorization parameters');
       }
 
       const cookieState = request.cookies?.['area_oauth_state'] as unknown;
       if (!isValidOAuthState(state, cookieState)) {
-        throw new BadRequestException('Invalid OAuth browser state',);
+        throw new BadRequestException('Invalid OAuth browser state');
       }
 
       const provider = this.oauthService.getProvider(serviceName);
       const codeVerifier = request.cookies?.['area_oauth_pkce'] as unknown;
-      if (provider.supportsPkce && (typeof codeVerifier !== 'string' ||
-          !/^[A-Za-z0-9_-]{43,128}$/.test(codeVerifier))) {
-        throw new BadRequestException('Missing or Invalid PKCE verifier',);
+      if (
+        provider.supportsPkce &&
+        (typeof codeVerifier !== 'string' ||
+          !/^[A-Za-z0-9_-]{43,128}$/.test(codeVerifier))
+      ) {
+        throw new BadRequestException('Missing or Invalid PKCE verifier');
       }
 
       const pending = await this.oauthService.consumeState(state, serviceName);
 
       await this.oauthService.completeConnection(
-        pending.userId, pending.serviceName, code, 
-        provider.supportsPkce ? codeVerifier as string : null,);
-      
+        pending.userId,
+        pending.serviceName,
+        code,
+        provider.supportsPkce ? (codeVerifier as string) : null,
+      );
+
       return {
         message: 'OAuth service connected succesfully',
         service: pending.serviceName,
         status: 'connected',
       };
-      
     } finally {
       clearCookies();
     }
@@ -149,12 +164,15 @@ export class OauthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
-  async disconnect(@Param('service') serviceName: string,
-      @Req() request: Request,): Promise<{message: string; service: string}> {
-
-    const user = (request as Request & {
-      user: {id: string};
-    }).user;
+  async disconnect(
+    @Param('service') serviceName: string,
+    @Req() request: Request,
+  ): Promise<{ message: string; service: string }> {
+    const user = (
+      request as Request & {
+        user: { id: string };
+      }
+    ).user;
 
     await this.oauthService.disconnectService(user.id, serviceName);
 
@@ -163,6 +181,4 @@ export class OauthController {
       service: serviceName,
     };
   }
-    
-
 }

@@ -40,7 +40,8 @@ describe('OAuthTokenService', () => {
      * Simulates the provider token endpoint.
      * Authorization codes are single-use and PKCE is mandatory.
      */
-    fetchMock = jest.spyOn(globalThis, 'fetch')
+    fetchMock = jest
+      .spyOn(globalThis, 'fetch')
       .mockImplementation(async (input, init) => {
         expect(input).toBe(provider.tokenUrl);
         expect(init?.method).toBe('POST');
@@ -57,20 +58,11 @@ describe('OAuthTokenService', () => {
           !code ||
           !validCodes.delete(code)
         ) {
-          return Response.json(
-            { error: 'invalid_grant' },
-            { status: 400 },
-          );
+          return Response.json({ error: 'invalid_grant' }, { status: 400 });
         }
 
-        if (
-          !verifier ||
-          generateCodeChallenge(verifier) !== codeChallenge
-        ) {
-          return Response.json(
-            { error: 'invalid_grant' },
-            { status: 400 },
-          );
+        if (!verifier || generateCodeChallenge(verifier) !== codeChallenge) {
+          return Response.json({ error: 'invalid_grant' }, { status: 400 });
         }
 
         return Response.json({
@@ -110,11 +102,7 @@ describe('OAuthTokenService', () => {
     const wrongVerifier = randomBytes(32).toString('base64url');
 
     await expect(
-      service.exchangeCode(
-        provider,
-        authorizationCode,
-        wrongVerifier,
-      ),
+      service.exchangeCode(provider, authorizationCode, wrongVerifier),
     ).rejects.toThrow(BadGatewayException);
   });
 
@@ -122,18 +110,10 @@ describe('OAuthTokenService', () => {
    * Verifies that an authorization code cannot be exchanged twice.
    */
   it('rejects an already consumed authorization code', async () => {
-    await service.exchangeCode(
-      provider,
-      authorizationCode,
-      codeVerifier,
-    );
+    await service.exchangeCode(provider, authorizationCode, codeVerifier);
 
     await expect(
-      service.exchangeCode(
-        provider,
-        authorizationCode,
-        codeVerifier,
-      ),
+      service.exchangeCode(provider, authorizationCode, codeVerifier),
     ).rejects.toThrow(BadGatewayException);
   });
 
@@ -142,11 +122,7 @@ describe('OAuthTokenService', () => {
    */
   it('rejects a missing PKCE verifier', async () => {
     await expect(
-      service.exchangeCode(
-        provider,
-        authorizationCode,
-        null,
-      ),
+      service.exchangeCode(provider, authorizationCode, null),
     ).rejects.toThrow(BadGatewayException);
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -163,11 +139,7 @@ describe('OAuthTokenService', () => {
     );
 
     await expect(
-      service.exchangeCode(
-        provider,
-        authorizationCode,
-        codeVerifier,
-      ),
+      service.exchangeCode(provider, authorizationCode, codeVerifier),
     ).rejects.toThrow('Missing OAuth access token');
   });
 
@@ -231,10 +203,7 @@ describe('OAuthTokenService', () => {
     fetchMock.mockReset();
 
     fetchMock.mockResolvedValue(
-      Response.json(
-        { error: 'invalid_grant' },
-        { status: 400 },
-      ),
+      Response.json({ error: 'invalid_grant' }, { status: 400 }),
     );
 
     await expect(
@@ -248,9 +217,7 @@ describe('OAuthTokenService', () => {
   it('revokes an OAuth refresh token', async () => {
     fetchMock.mockReset();
 
-    fetchMock.mockResolvedValue(
-      new Response(null, { status: 200 }),
-    );
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
 
     await service.revokeToken(
       {
@@ -281,11 +248,7 @@ describe('OAuthTokenService', () => {
   it('skips remote revocation when unsupported', async () => {
     fetchMock.mockReset();
 
-    await service.revokeToken(
-      provider,
-      'access-token',
-      'access_token',
-    );
+    await service.revokeToken(provider, 'access-token', 'access_token');
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -307,10 +270,7 @@ describe('OAuthTokenService', () => {
     );
 
     await expect(
-      service.refreshAccessToken(
-        provider,
-        'revoked-refresh-token',
-      ),
+      service.refreshAccessToken(provider, 'revoked-refresh-token'),
     ).rejects.toThrow(OAuthReconnectRequiredException);
   });
 
@@ -321,17 +281,11 @@ describe('OAuthTokenService', () => {
     fetchMock.mockReset();
 
     fetchMock.mockResolvedValue(
-      Response.json(
-        { error: 'server_error' },
-        { status: 503 },
-      ),
+      Response.json({ error: 'server_error' }, { status: 503 }),
     );
 
     await expect(
-      service.refreshAccessToken(
-        provider,
-        'valid-refresh-token',
-      ),
+      service.refreshAccessToken(provider, 'valid-refresh-token'),
     ).rejects.toThrow(BadGatewayException);
   });
 
@@ -342,17 +296,11 @@ describe('OAuthTokenService', () => {
     fetchMock.mockReset();
 
     fetchMock.mockResolvedValue(
-      Response.json(
-        { error: 'invalid_request' },
-        { status: 400 },
-      ),
+      Response.json({ error: 'invalid_request' }, { status: 400 }),
     );
 
     await expect(
-      service.refreshAccessToken(
-        provider,
-        'refresh-token',
-      ),
+      service.refreshAccessToken(provider, 'refresh-token'),
     ).rejects.toThrow(BadGatewayException);
   });
 });

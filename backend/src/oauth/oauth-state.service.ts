@@ -38,11 +38,16 @@ export class OauthStateService {
    * @returns The raw state to send to the provider.
    */
 
-  async create(userId: string, serviceName: string,
-        encryptedCodeVerifier: string | null = null) : Promise<string> {
+  async create(
+    userId: string,
+    serviceName: string,
+    encryptedCodeVerifier: string | null = null,
+  ): Promise<string> {
     const state = generateState();
 
-    const pendingState = this.statesRepository.create({userId, serviceName,
+    const pendingState = this.statesRepository.create({
+      userId,
+      serviceName,
       stateHash: hashState(state),
       codeVerifier: encryptedCodeVerifier,
       expiresAt: new Date(Date.now() + STATE_LIFETIME_MS),
@@ -73,12 +78,13 @@ export class OauthStateService {
     return this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(OAuthState);
 
-      const pending = await repository.findOne({where: {
+      const pending = await repository.findOne({
+        where: {
           stateHash: hashState(state),
           serviceName,
           expiresAt: MoreThan(new Date()),
         },
-        lock: {mode: 'pessimistic_write',},
+        lock: { mode: 'pessimistic_write' },
       });
 
       if (!pending) {
@@ -99,7 +105,11 @@ export class OauthStateService {
    * Can be called periodically by a scheduled cleanup task.
    */
   async deleteExpired(): Promise<void> {
-    await this.statesRepository.createQueryBuilder().delete()
-      .from(OAuthState).where('expires_at <= NOW()').execute();
-  }  
+    await this.statesRepository
+      .createQueryBuilder()
+      .delete()
+      .from(OAuthState)
+      .where('expires_at <= NOW()')
+      .execute();
+  }
 }

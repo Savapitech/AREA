@@ -1,7 +1,7 @@
 import { OauthService } from './oauth.service';
 
 import { OauthStateService } from './oauth-state.service';
-import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
+import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthConnectionService } from './oauth-connection.service';
 
@@ -67,13 +67,9 @@ describe('OAuthService', () => {
     expect(url.pathname).toBe('/authorize');
 
     expect(url.searchParams.get('response_type')).toBe('code');
-    expect(url.searchParams.get('client_id')).toBe(
-      provider.clientId,
-    );
+    expect(url.searchParams.get('client_id')).toBe(provider.clientId);
 
-    expect(url.searchParams.get('redirect_uri')).toBe(
-      provider.redirectUri,
-    );
+    expect(url.searchParams.get('redirect_uri')).toBe(provider.redirectUri);
 
     expect(url.searchParams.get('state')).toBe('test-state');
   });
@@ -81,11 +77,7 @@ describe('OAuthService', () => {
   it('stores the authorization state for the correct user', async () => {
     await service.connect(USER_ID, 'mock');
 
-    expect(stateService.create).toHaveBeenCalledWith(
-      USER_ID,
-      'mock',
-      null,
-    );
+    expect(stateService.create).toHaveBeenCalledWith(USER_ID, 'mock', null);
   });
 
   it('generates PKCE parameters when supported', async () => {
@@ -97,9 +89,7 @@ describe('OAuthService', () => {
 
     expect(url.searchParams.get('code_challenge')).toBeTruthy();
 
-    expect(
-      url.searchParams.get('code_challenge_method'),
-    ).toBe('S256');
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
   });
 
   it('does not use PKCE when unsupported', async () => {
@@ -114,9 +104,7 @@ describe('OAuthService', () => {
 
     expect(result.codeVerifier).toBeNull();
 
-    expect(
-      url.searchParams.has('code_challenge'),
-    ).toBe(false);
+    expect(url.searchParams.has('code_challenge')).toBe(false);
   });
 
   it('uses the requested provider from the registry', async () => {
@@ -134,9 +122,9 @@ describe('OAuthService', () => {
 
     stateService.consume.mockResolvedValue(pending);
 
-    await expect(
-      service.consumeState('test-state', 'mock'),
-    ).resolves.toEqual(pending);
+    await expect(service.consumeState('test-state', 'mock')).resolves.toEqual(
+      pending,
+    );
   });
 
   it('exchanges and stores OAuth tokens', async () => {
@@ -177,9 +165,6 @@ describe('OAuthService', () => {
 
     await service.disconnectService(USER_ID, 'mock');
 
-    expect(connectionService.disconnect).toHaveBeenCalledWith(
-      USER_ID,
-      'mock',
-    );
+    expect(connectionService.disconnect).toHaveBeenCalledWith(USER_ID, 'mock');
   });
 });
