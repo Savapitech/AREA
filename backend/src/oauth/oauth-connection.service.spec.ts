@@ -1,5 +1,9 @@
 import { OAuthConnectionService } from './oauth-connection.service';
 import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
+import { OAuthTokenService } from './oauth-token.service';
+import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
+import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
+import { DataSource } from 'typeorm';
 
 const USER_ID = 'user-123';
 const SERVICE = 'mock';
@@ -15,11 +19,33 @@ describe('OAuthConnectionService', () => {
     findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
+    remove: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
   };
 
   const cipher = {
     encrypt: jest.fn(),
     decrypt: jest.fn(),
+  };
+
+  const tokenService = {
+    refreshAccessToken: jest.fn(),
+    revokeToken: jest.fn(),
+  };
+
+  const providerRegistry = {
+    get: jest.fn(),
+  };
+
+  const manager = {
+    findOne: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  };
+
+  const dataSource = {
+    transaction: jest.fn(),
   };
 
   beforeEach(() => {
@@ -29,14 +55,40 @@ describe('OAuthConnectionService', () => {
     repository.create.mockImplementation((value) => value);
     repository.save.mockImplementation(async (value) => value);
 
-    cipher.encrypt.mockImplementation(
-      (value: string) => `encrypted:${value}`,
+    cipher.encrypt.mockImplementation((value: string) => `encrypted:${value}`);
+
+    cipher.decrypt.mockImplementation((value: string) =>
+      value.replace('encrypted:', ''),
     );
+
+    providerRegistry.get.mockReturnValue({
+      name: SERVICE,
+      tokenUrl: 'https://mock.example/token',
+      revocationUrl: 'https://mock.example/revoke',
+      clientId: 'area-mock-client',
+    });
+
+    tokenService.revokeToken.mockResolvedValue(undefined);
+
+    dataSource.transaction.mockImplementation(
+      async (callback: (manager: unknown) => Promise<unknown>) =>
+        callback(manager),
+    );
+
+    manager.findOne.mockResolvedValue(null);
+    manager.update.mockResolvedValue({ affected: 1 });
+    manager.delete.mockResolvedValue({ affected: 1 });
 
     service = new OAuthConnectionService(
       repository as never,
       cipher as unknown as OAuthTokenCipherService,
+      tokenService as unknown as OAuthTokenService,
+      providerRegistry as unknown as OAuthProviderRegistry,
+      dataSource as unknown as DataSource,
     );
+
+    repository.update.mockResolvedValue({ affected: 1 });
+    repository.delete.mockResolvedValue({ affected: 1 });
   });
 
   it('encrypts tokens before saving them', async () => {
@@ -48,13 +100,9 @@ describe('OAuthConnectionService', () => {
 
     await service.saveTokens(USER_ID, SERVICE, tokens);
 
-    expect(cipher.encrypt).toHaveBeenCalledWith(
-      'access-token',
-    );
+    expect(cipher.encrypt).toHaveBeenCalledWith('access-token');
 
-    expect(cipher.encrypt).toHaveBeenCalledWith(
-      'refresh-token',
-    );
+    expect(cipher.encrypt).toHaveBeenCalledWith('refresh-token');
 
     expect(repository.save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -62,25 +110,6 @@ describe('OAuthConnectionService', () => {
         refreshToken: 'encrypted:refresh-token',
       }),
     );
-  });
-
-  it('creates a subscription when none exists', async () => {
-    const tokens = {
-      accessToken: 'access-token',
-      refreshToken: 'refresh-token',
-      expiresAt: null,
-    };
-
-    await service.saveTokens(USER_ID, SERVICE, tokens);
-
-    expect(repository.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: USER_ID,
-        serviceName: SERVICE,
-      }),
-    );
-
-    expect(repository.save).toHaveBeenCalledTimes(1);
   });
 
   it('updates an existing service connection', async () => {
@@ -150,5 +179,343 @@ describe('OAuthConnectionService', () => {
         refreshToken: null,
       }),
     );
+  });
+
+  /**
+   * Returns an existing access token without refreshing it.
+   */
+  it('returns a valid access token without refreshing', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:valid-access-token',
+      refreshToken: 'encrypted:refresh-token',
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    const accessToken = await service.getValidAccessToken(USER_ID, SERVICE);
+
+    expect(accessToken).toBe('valid-access-token');
+    expect(tokenService.refreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Refreshes an access token that is close to expiration.
+   */
+  it('refreshes an expiring access token', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:expired-access-token',
+      refreshToken: 'encrypted:refresh-token',
+      expiresAt: new Date(Date.now() + 30_000),
+    });
+
+    tokenService.refreshAccessToken.mockResolvedValue({
+      accessToken: 'new-access-token',
+      refreshToken: 'new-refresh-token',
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    const accessToken = await service.getValidAccessToken(USER_ID, SERVICE);
+
+    expect(accessToken).toBe('new-access-token');
+
+    expect(tokenService.refreshAccessToken).toHaveBeenCalledWith(
+      expect.any(Object),
+      'refresh-token',
+    );
+
+    expect(manager.update).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'subscription-id' },
+      expect.objectContaining({
+        accessToken: 'encrypted:new-access-token',
+        refreshToken: 'encrypted:new-refresh-token',
+      }),
+    );
+  });
+
+  /**
+   * Rejects a refresh when the connection has no refresh token.
+   */
+  it('rejects an expired connection without a refresh token', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:expired-access-token',
+      refreshToken: null,
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    await expect(service.getValidAccessToken(USER_ID, SERVICE)).rejects.toThrow(
+      OAuthReconnectRequiredException,
+    );
+
+    expect(manager.update).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'subscription-id' },
+      { reconnectRequired: true },
+    );
+  });
+
+  /**
+   * Revokes tokens and deletes the local connection.
+   */
+  it('revokes and deletes a service connection', async () => {
+    const subscription = {
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:access-token',
+      refreshToken: 'encrypted:refresh-token',
+    };
+
+    manager.findOne.mockResolvedValue(subscription);
+
+    await service.disconnect(USER_ID, SERVICE);
+
+    expect(tokenService.revokeToken).toHaveBeenCalledWith(
+      expect.any(Object),
+      'refresh-token',
+      'refresh_token',
+    );
+
+    expect(tokenService.revokeToken).toHaveBeenCalledWith(
+      expect.any(Object),
+      'access-token',
+      'access_token',
+    );
+
+    expect(manager.delete).toHaveBeenCalledWith(expect.anything(), {
+      id: 'subscription-id',
+    });
+  });
+
+  /**
+   * Ensures local credentials are deleted even if remote revocation fails.
+   */
+  it('deletes local tokens when remote revocation fails', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:access-token',
+      refreshToken: 'encrypted:refresh-token',
+    });
+
+    tokenService.revokeToken.mockRejectedValue(new Error('Revocation failed'));
+
+    await expect(service.disconnect(USER_ID, SERVICE)).resolves.toBeUndefined();
+
+    expect(manager.delete).toHaveBeenCalledWith(expect.anything(), {
+      id: 'subscription-id',
+    });
+  });
+
+  /**
+   * Marks a subscription as requiring reconnection when refresh is revoked.
+   */
+  it('marks the connection for reconnection after invalid_grant', async () => {
+    const subscription = {
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:expired-access-token',
+      refreshToken: 'encrypted:revoked-refresh-token',
+      reconnectRequired: false,
+      expiresAt: new Date(Date.now() - 60_000),
+    };
+
+    manager.findOne.mockResolvedValue(subscription);
+
+    tokenService.refreshAccessToken.mockRejectedValue(
+      new OAuthReconnectRequiredException(),
+    );
+
+    await expect(service.getValidAccessToken(USER_ID, SERVICE)).rejects.toThrow(
+      OAuthReconnectRequiredException,
+    );
+
+    expect(manager.update).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'subscription-id' },
+      { reconnectRequired: true },
+    );
+
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Prevents repeated refresh attempts for an invalid connection.
+   */
+  it('rejects a connection already requiring reconnection', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:access-token',
+      refreshToken: 'encrypted:refresh-token',
+      reconnectRequired: true,
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    await expect(service.getValidAccessToken(USER_ID, SERVICE)).rejects.toThrow(
+      OAuthReconnectRequiredException,
+    );
+
+    expect(tokenService.refreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Clears the reconnection flag after successful authorization.
+   */
+  it('clears reconnectRequired when saving new tokens', async () => {
+    repository.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:old-access-token',
+      refreshToken: 'encrypted:old-refresh-token',
+      reconnectRequired: true,
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    await service.saveTokens(USER_ID, SERVICE, {
+      accessToken: 'new-access-token',
+      refreshToken: 'new-refresh-token',
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    expect(repository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accessToken: 'encrypted:new-access-token',
+        reconnectRequired: false,
+      }),
+    );
+  });
+
+  /**
+   * Creates a new subscription using a single database save.
+   */
+  it('creates a subscription when none exists', async () => {
+    repository.findOne.mockResolvedValue(null);
+
+    await service.saveTokens(USER_ID, SERVICE, {
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: USER_ID,
+        serviceName: SERVICE,
+        accessToken: 'encrypted:access-token',
+        refreshToken: 'encrypted:refresh-token',
+        reconnectRequired: false,
+      }),
+    );
+
+    expect(repository.save).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * Ensures refreshing tokens never creates a new subscription.
+   */
+  it('updates the existing subscription during refresh', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:old-access-token',
+      refreshToken: 'encrypted:old-refresh-token',
+      reconnectRequired: false,
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    tokenService.refreshAccessToken.mockResolvedValue({
+      accessToken: 'new-access-token',
+      refreshToken: 'new-refresh-token',
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    await service.getValidAccessToken(USER_ID, SERVICE);
+
+    expect(manager.update).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'subscription-id' },
+      expect.objectContaining({
+        accessToken: 'encrypted:new-access-token',
+        refreshToken: 'encrypted:new-refresh-token',
+      }),
+    );
+
+    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Reuses a token that was refreshed by another runner.
+   */
+  it('does not refresh an already updated subscription', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:valid-access-token',
+      refreshToken: 'encrypted:new-refresh-token',
+      reconnectRequired: false,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    const token = await service.getValidAccessToken(USER_ID, SERVICE);
+
+    expect(token).toBe('valid-access-token');
+
+    expect(tokenService.refreshAccessToken).not.toHaveBeenCalled();
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Deletes local credentials when the provider is no longer registered.
+   */
+  it('disconnects even when the provider is missing', async () => {
+    manager.findOne.mockResolvedValue({
+      id: 'subscription-id',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      accessToken: 'encrypted:access-token',
+      refreshToken: 'encrypted:refresh-token',
+    });
+
+    providerRegistry.get.mockImplementation(() => {
+      throw new Error('Provider not found');
+    });
+
+    await expect(service.disconnect(USER_ID, SERVICE)).resolves.toBeUndefined();
+
+    expect(manager.delete).toHaveBeenCalledWith(expect.anything(), {
+      id: 'subscription-id',
+    });
+
+    expect(tokenService.revokeToken).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Prevents refresh from recreating a deleted connection.
+   */
+  it('does not recreate a deleted subscription', async () => {
+    manager.findOne.mockResolvedValue(null);
+
+    await expect(service.getValidAccessToken(USER_ID, SERVICE)).rejects.toThrow(
+      'OAuth service not connected',
+    );
+
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
   });
 });

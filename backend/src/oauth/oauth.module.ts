@@ -5,7 +5,7 @@ import { OauthController } from './oauth.controller';
 import { OauthService } from './oauth.service';
 import { OAuthState } from './entities/oauth-state.entity';
 import { OauthStateService } from './oauth-state.service';
-import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
+import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/entities/user.entity';
 import { ServiceSubscription } from '../connections/entities/service-subscription.entity';
@@ -22,9 +22,7 @@ import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
     AuthModule,
     TypeOrmModule.forFeature([OAuthState, User, ServiceSubscription]),
   ],
-  controllers: [
-    OauthController,
-  ],
+  controllers: [OauthController],
   providers: [
     OauthService,
     OauthStateService,

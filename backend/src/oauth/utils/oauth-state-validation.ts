@@ -13,13 +13,17 @@ export function isValidOAuthState(
 ): boolean {
   const pattern = /^[A-Za-z0-9_-]{43}$/;
 
-  if (typeof receivedState !== 'string' || typeof cookieState !== 'string' ||
-    !pattern.test(receivedState) || !pattern.test(cookieState)) {
+  if (
+    typeof receivedState !== 'string' ||
+    typeof cookieState !== 'string' ||
+    !pattern.test(receivedState) ||
+    !pattern.test(cookieState)
+  ) {
     return false;
   }
   const received = Buffer.from(receivedState, 'utf8');
   const expected = Buffer.from(cookieState, 'utf8');
-  
+
   if (received.length !== expected.length) {
     return false;
   }

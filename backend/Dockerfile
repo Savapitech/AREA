@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+RUN npm run lint
 RUN npm run build
 RUN npm run test
 RUN npm prune --omit=dev

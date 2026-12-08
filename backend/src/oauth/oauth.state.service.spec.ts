@@ -89,13 +89,9 @@ describe('OauthStateService', () => {
 
     const expiration = saved.expiresAt.getTime();
 
-    expect(expiration).toBeGreaterThanOrEqual(
-      before + 10 * 60 * 1000,
-    );
+    expect(expiration).toBeGreaterThanOrEqual(before + 10 * 60 * 1000);
 
-    expect(expiration).toBeLessThanOrEqual(
-      after + 10 * 60 * 1000,
-    );
+    expect(expiration).toBeLessThanOrEqual(after + 10 * 60 * 1000);
   });
 
   it('consumes a valid state', async () => {
@@ -119,9 +115,7 @@ describe('OauthStateService', () => {
       encryptedCodeVerifier: null,
     });
 
-    expect(transactionRepository.remove).toHaveBeenCalledWith(
-      pending,
-    );
+    expect(transactionRepository.remove).toHaveBeenCalledWith(pending);
   });
 
   it('uses a pessimistic lock when consuming a state', async () => {
@@ -143,9 +137,9 @@ describe('OauthStateService', () => {
   });
 
   it('rejects a state with an invalid format', async () => {
-    await expect(
-      service.consume('invalid-state', SERVICE),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.consume('invalid-state', SERVICE)).rejects.toThrow(
+      BadRequestException,
+    );
 
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
@@ -153,9 +147,9 @@ describe('OauthStateService', () => {
   it('rejects an unknown or expired state', async () => {
     transactionRepository.findOne.mockResolvedValue(null);
 
-    await expect(
-      service.consume(STATE, SERVICE),
-    ).rejects.toThrow('Invalid or expired OAuth state');
+    await expect(service.consume(STATE, SERVICE)).rejects.toThrow(
+      'Invalid or expired OAuth state',
+    );
   });
 
   it('rejects a state that was already consumed', async () => {
@@ -171,9 +165,9 @@ describe('OauthStateService', () => {
 
     await service.consume(STATE, SERVICE);
 
-    await expect(
-      service.consume(STATE, SERVICE),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.consume(STATE, SERVICE)).rejects.toThrow(
+      BadRequestException,
+    );
 
     expect(transactionRepository.remove).toHaveBeenCalledTimes(1);
   });
