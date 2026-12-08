@@ -16,6 +16,7 @@ import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
 import { RunsModule } from './runs/runs.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { RunsModule } from './runs/runs.module';
     DebugModule,
     OauthModule,
     RunsModule,
+    WorkflowsModule,
   ],
   controllers: [],
   providers: [],
