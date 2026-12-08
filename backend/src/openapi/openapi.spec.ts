@@ -240,7 +240,11 @@ async function verifyOpenApiContract(
         ]
         : jsonSchema;
 
-    expect(Object.keys(resolvedSchema?.properties ?? {}).length).toBeGreaterThan(0);
+    if (Object.keys(resolvedSchema?.properties ?? {}).length === 0) {
+      throw new Error(
+        `OpenAPI schema for "${op.key}" must expose DTO properties (got: ${JSON.stringify(resolvedSchema)})`,
+      );
+    }
 
     if (!controllerRoutes.get(op.key)?.hasJwtGuard) {
       const badRes = await request[op.method](op.path).send({__undeclared_openapi_field__: 'should-fail'});
