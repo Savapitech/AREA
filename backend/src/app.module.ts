@@ -14,13 +14,14 @@ import { HealthModule } from './health/health.module';
 import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
+import { GithubModule } from './services/github/github.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    
+
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -51,6 +52,7 @@ import { OauthModule } from './oauth/oauth.module';
     NodesModule,
     DebugModule,
     OauthModule,
+    GithubModule,
   ],
   controllers: [],
   providers: [],
