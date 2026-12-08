@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { ExternalIdentity } from "./external-identity.entity";
 import { ServiceSubscription } from '../../connections/entities/service-subscription.entity';
 
@@ -19,7 +19,7 @@ export class User {
   @CreateDateColumn({name: 'created_at', type: 'timestamptz',})
   createdAt!: Date;
 
-  @CreateDateColumn({name: 'updated_at', type: 'timestamptz',})
+  @UpdateDateColumn({name: 'updated_at', type: 'timestamptz',})
   updatedAt!: Date;
 
   @OneToMany(() => ExternalIdentity, (identity) => identity.user)

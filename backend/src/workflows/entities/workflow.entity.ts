@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { Node } from "./node.entity";
 import { Edge } from "./edge.entity";
@@ -21,7 +21,7 @@ export class Workflow {
   @CreateDateColumn({name: 'created_at', type: 'timestamptz'})
   created_at!: Date;
   
-  @CreateDateColumn({name: 'updated_at', type: 'timestamptz'})
+  @UpdateDateColumn({name: 'updated_at', type: 'timestamptz'})
   updated_at!: Date;
 
   @ManyToOne(() => User, {
