@@ -21,5 +21,5 @@ export class UpdateWorkflowDto {
   @IsOptional()
   @ValidateNested()
   @Type(() => WorkflowGraphDto)
-  graph!: WorkflowGraphDto
+  graph?: WorkflowGraphDto
 }

@@ -4,12 +4,23 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+
+import {
+  DataSource,
+  EntityManager,
+  In,
+  Repository,
+} from 'typeorm';
 
 import { Workflow } from './entities/workflow.entity';
+import { Node } from './entities/node.entity';
+import { Edge } from './entities/edge.entity';
+import { Run } from './entities/run.entity';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
+import { WorkflowGraphDto } from './dto/workflow-graph.dto';
+import { WorkflowStructureValidator } from './validators/workflow-structure.validator';
 
 /**
  * Manages workflows owned by AREA users.
@@ -21,21 +32,33 @@ import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 export class WorkflowsService {
   constructor(@InjectRepository(Workflow)
               private readonly workflowRepository: Repository<Workflow>,
+              private readonly structureValidator: WorkflowStructureValidator,
+              @InjectDataSource()
+              private readonly dataSource: DataSource,
   ) {}
   /**
-   * Creates a disabled workflow owned by the authenticated user.
+   * Creates a workflow after validating its graph structure.
    *
-   * The workflow graph will be added through the validation layer
-   * implemented in the following issues.
+   * Workflow metadata, nodes and edges are persisted atomically.
+   *
+   * @param userId - Authenticated user identifier.
+   * @param dto - Workflow creation payload.
+   * @returns Created workflow.
    */
   async create(userId: string, dto: CreateWorkflowDto,): Promise<Workflow> {
-    const workflow = this.workflowRepository.create({
-      userId,
-      name: dto.name,
-      enabled: false,
-    });
+    this.structureValidator.validate(dto.graph);
 
-    return this.workflowRepository.save(workflow);
+    return this.dataSource.transaction(async (manager) => {
+      const workflow = manager.create(Workflow, {
+        userId,
+        name: dto.name,
+        enabled: false,
+      });
+
+      const savedWorkflow = await manager.save(Workflow, workflow,);
+      await this.saveGraph(manager, savedWorkflow.id, dto.graph,);
+      return savedWorkflow;
+    });
   }
 
   /**
@@ -66,40 +89,80 @@ export class WorkflowsService {
   }
 
   /**
-   * Updates the metadata of an existing workflow.
+   * Updates workflow metadata and optionally replaces its graph.
+   *
+   * Graph updates are allowed only for disabled workflows without
+   * execution history.
+   *
+   * @param userId - Authenticated user identifier.
+   * @param workflowId - Workflow identifier.
+   * @param dto - Requested modifications.
+   * @returns Updated workflow.
    */
-  async update(userId: string, workflowId: string, dto: UpdateWorkflowDto,)
-    : Promise<Workflow> {
-    const workflow = await this.findOne(userId, workflowId);
-
-    if (dto.name !== undefined) {
-      workflow.name = dto.name;
+  async update(userId: string, workflowId: string, dto: UpdateWorkflowDto,
+              ): Promise<Workflow> {
+    if (dto.graph !== undefined) {
+      this.structureValidator.validate(dto.graph);
     }
 
-    return this.workflowRepository.save(workflow);
+    return this.dataSource.transaction(async (manager) => {
+      const workflow = await manager.findOne(Workflow, {
+        where: {id: workflowId, userId,},
+        lock: {mode: 'pessimistic_write',},
+      });
+
+      if (!workflow) {
+        throw new NotFoundException('Workflow not found');
+      }
+
+      if (dto.graph !== undefined) {
+        if (workflow.enabled) {
+          throw new BadRequestException('Disable the workflow before modifying its graph',);
+        }
+
+        const runCount = await manager.count(Run, {
+          where: {workflowId,},
+        });
+
+        if (runCount > 0) {
+          throw new BadRequestException('Cannot replace the graph of a workflow with execution history',);
+        }
+
+        await this.saveGraph(manager, workflow.id, dto.graph,);
+      }
+
+      if (dto.name !== undefined) {
+        workflow.name = dto.name;
+      }
+
+      return manager.save(Workflow, workflow);
+    });
   }
 
   /**
-   * Enables a workflow.
+   * Enables a workflow only if its stored graph is valid.
    *
-   * Until graph persistence and validation are implemented,
-   * workflows without nodes cannot be enabled.
+   * Validates the current database state before activation.
+   *
+   * @param userId - Authenticated user identifier.
+   * @param workflowId - Workflow identifier.
+   * @returns Enabled workflow.
    */
-  async enable(userId: string, workflowId: string): Promise<Workflow> {
-    const workflow = await this.workflowRepository.findOne({
-      where: {id: workflowId, userId,},
+  async enable(userId: string, workflowId: string,): Promise<Workflow> {
+    return this.dataSource.transaction(async (manager) => {
+      const workflow = await manager.findOne(Workflow, {
+        where: {id: workflowId, userId,},
+        lock: {mode: 'pessimistic_write',},
+      });
+      if (!workflow) {
+        throw new NotFoundException('Workflow not found');
+      }
+      const nodes = await manager.find(Node, { where: {workflowId,},});
+      const edges = await manager.find(Edge, { where: {workflowId,},});
+      this.structureValidator.validate({nodes, edges,});
+      workflow.enabled = true;
+      return manager.save(Workflow, workflow);
     });
-
-    if (!workflow) {
-      throw new NotFoundException('Workflow not found');
-    }
-
-    if (!workflow.nodes?.length) {
-      throw new BadRequestException('Cannot enable a workflow without nodes',);
-    }
-
-    workflow.enabled = true;
-    return this.workflowRepository.save(workflow);
   }
 
   /**
@@ -124,4 +187,54 @@ export class WorkflowsService {
 
     await this.workflowRepository.delete({ id: workflowId, userId });
   }
+
+  /**
+   * Replaces the nodes and edges of a workflow inside a transaction.
+   *
+   * Graph structure must be validated before calling this method.
+   * The workflow must not have execution history.
+   *
+   * @param manager - Transaction-scoped entity manager.
+   * @param workflowId - Workflow receiving the graph.
+   * @param graph - Validated graph.
+   */
+  private async saveGraph(manager: EntityManager, 
+        workflowId: string, graph: WorkflowGraphDto): Promise<void> {
+    const nodeIds = graph.nodes.map((node) => node.id);
+    if (nodeIds.length > 0) {
+      const existingNodes = await manager.find(Node, {
+        where: {id: In(nodeIds),},
+      });
+
+      if (existingNodes.some((node) => node.workflowId !== workflowId,)) {
+        throw new BadRequestException('Node ID already belongs to another workflow',);
+      }
+
+      await manager.delete(Edge, {workflowId});
+      await manager.delete(Node, {workflowId});
+
+      const nodes = graph.nodes.map((node) => manager.create(Node, {
+        id: node.id,
+        workflowId,
+        type: node.type,
+        service: node.service,
+        operation: node.operation,
+        config: node.config ?? {},
+        position: node.position ?? 0,
+      }),);
+
+      await manager.save(Node, nodes);
+
+      const edges = graph.edges.map((edge) => manager.create(Edge, {
+        workflowId,
+        sourceNodeId: edge.sourceNodeId,
+        targetNodeId: edge.targetNodeId,
+        branch: edge.branch ?? null,
+      }),);
+
+      await manager.save(Edge, edges);
+    }
+  }
+
+
 }
