@@ -79,6 +79,10 @@ export class WorkflowsService {
   async findOne(userId: string, workflowId: string): Promise<Workflow> {
     const workflow = await this.workflowRepository.findOne({
       where: { userId, id: workflowId },
+      relations: {
+        nodes: true,
+        edges: true,
+      },
     });
 
     if (!workflow) {
