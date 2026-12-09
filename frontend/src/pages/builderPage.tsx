@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCallback } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -60,40 +61,50 @@ export function BuilderPage() {
     [edges],
   );
   return (
-    <div className='builder_canvas'>
-      <ReactFlow
-        isValidConnection={isValidConnection}
-        nodeTypes={nodeTypes}
-        onConnect={onConnect}
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        fitView
-        aria-label={t('builder.canvasLabel')}
-      >
-        <Panel position='top-left' className='builder_toolbar'>
-          <button
-            type='button'
-            className='btn btn-ghost'
-            onClick={() => addNode('reaction')}
-          >
-            <span aria-hidden='true'>+ </span>
-            {t('builder.addReaction')}
-          </button>
-          <button
-            type='button'
-            className='btn btn-ghost'
-            disabled={hasCondition}
-            onClick={() => addNode('condition')}
-          >
-            <span aria-hidden='true'>+ </span>
-            {t('builder.addCondition')}
-          </button>
-        </Panel>
-        <Background />
-        <Controls />
-      </ReactFlow>
+    <div>
+      <header className='page-header'>
+        <div className='page-header_title'>
+          <h1>{t('builder.title')}</h1>
+          <p>
+            <Link to='/workflows'>{t('builder.back')}</Link>
+          </p>
+        </div>
+      </header>
+      <div className='builder_canvas'>
+        <ReactFlow
+          isValidConnection={isValidConnection}
+          nodeTypes={nodeTypes}
+          onConnect={onConnect}
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          fitView
+          aria-label={t('builder.canvasLabel')}
+        >
+          <Panel position='top-left' className='builder_toolbar'>
+            <button
+              type='button'
+              className='btn btn-ghost'
+              onClick={() => addNode('reaction')}
+            >
+              <span aria-hidden='true'>+ </span>
+              {t('builder.addReaction')}
+            </button>
+            <button
+              type='button'
+              className='btn btn-ghost'
+              disabled={hasCondition}
+              onClick={() => addNode('condition')}
+            >
+              <span aria-hidden='true'>+ </span>
+              {t('builder.addCondition')}
+            </button>
+          </Panel>
+          <Background />
+          <Controls />
+        </ReactFlow>
+      </div>
     </div>
   );
 }
