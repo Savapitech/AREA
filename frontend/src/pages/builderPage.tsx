@@ -210,6 +210,8 @@ export function BuilderPage() {
         </div>
         <NodePanel
           node={selectedNode}
+          nodes={nodes}
+          edges={edges}
           catalogue={catalogue}
           onChange={updateNodeData}
         />

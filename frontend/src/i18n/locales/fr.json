@@ -111,6 +111,11 @@
       "params": "Paramètres",
       "requiredHint": "Les champs marqués d'un * sont obligatoires."
     },
+    "keyPath": {
+      "label": "Valeur d'un nœud précédent pour {{name}}",
+      "choose": "Choisir une valeur",
+      "insert": "Insérer"
+    },
     "errors": {
       "catalogue": "Impossible de charger la liste des services. Réessayez.",
       "save": "Impossible d'enregistrer le workflow. Réessayez.",

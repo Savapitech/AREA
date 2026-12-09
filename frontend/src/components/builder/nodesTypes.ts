@@ -32,3 +32,9 @@ export const nodeTypes = {
   condition: ConditionNode,
   reaction: ReactionNode,
 };
+
+export const CATALOGUE_KEYS = {
+  action: 'actions',
+  condition: 'conditions',
+  reaction: 'reactions',
+} as const;
