@@ -1,5 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { getQueueToken } from '@nestjs/bullmq';
 import {
   Controller,
   Get,
@@ -30,6 +32,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../app.module';
 import { EmailVerificationToken } from '../auth/entities/email-verification-token.entity';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RUNS_QUEUE } from '../queue/runs-queue';
 import { User } from '../users/entities/user.entity';
 import { OpenApiModule } from './openapi.module';
 import { OpenApiService } from './openapi.service';
@@ -60,32 +63,33 @@ function loadTestEnv(): void {
       const trimmed = line.trim();
 
       if (!trimmed || trimmed.startsWith('#'))
-            continue;
+          continue;
 
       const eqIndex = trimmed.indexOf('=');
 
-      if (eqIndex <= 0)
-            continue;
+      if (eqIndex <= 0) continue;
 
       const key = trimmed.slice(0, eqIndex).trim();
       const val = trimmed.slice(eqIndex + 1).trim();
-      process.env[key] ??= val;
+      if (val) {
+        process.env[key] ||= val;
+      }
     }
   }
 
-  process.env.PORT ??= '3000';
-  process.env.DB_HOST ??= 'localhost';
-  process.env.DB_PORT ??= '5432';
-  process.env.DB_USER ??= 'area';
-  process.env.DB_PASSWORD ??= 'area_dev';
-  process.env.DB_NAME ??= 'area';
-  process.env.SMTP_HOST ??= 'localhost';
-  process.env.SMTP_PORT ??= '1025';
-  process.env.SMTP_FROM ??= 'noreply@area.local';
-  process.env.API_URL ??= 'http://localhost:3000';
-  process.env.FRONTEND_URL ??= 'http://localhost:5173';
-  process.env.JWT_SECRET ??= 'a'.repeat(64);
-  process.env.OAUTH_TOKEN_ENCRYPTION_KEY ??= 'a'.repeat(64);
+  process.env.PORT ||= '3000';
+  process.env.DB_HOST ||= 'localhost';
+  process.env.DB_PORT ||= '5432';
+  process.env.DB_USER ||= 'area';
+  process.env.DB_PASSWORD ||= 'area_dev';
+  process.env.DB_NAME ||= 'area';
+  process.env.SMTP_HOST ||= 'localhost';
+  process.env.SMTP_PORT ||= '1025';
+  process.env.SMTP_FROM ||= 'noreply@area.local';
+  process.env.API_URL ||= 'http://localhost:3000';
+  process.env.FRONTEND_URL ||= 'http://localhost:5173';
+  process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
+  process.env.OAUTH_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('hex');
 }
 
 function normalizePath(prefix?: string, routePath?: string): string {
@@ -110,7 +114,7 @@ function extractExpressRoutes(expressApp: any): string[] {
 
     for (const [method, enabled] of Object.entries(layer.route.methods)) {
       if (!enabled || method === '_all')
-            continue;
+          continue;
       discovered.add(`${method.toLowerCase()} ${openApiPath}`);
     }
   }
@@ -159,7 +163,7 @@ function collectControllerRoutes(modulesContainer: ModulesContainer) {
     for (const controllerWrapper of moduleRef.controllers.values()) {
       const { metatype, instance } = controllerWrapper;
       if (!metatype || !instance)
-            continue;
+          continue;
 
       const controllerPath = Reflect.getMetadata(PATH_METADATA, metatype) ?? '';
       const classGuards = Reflect.getMetadata(GUARDS_METADATA, metatype) ?? [];
@@ -232,13 +236,13 @@ async function verifyOpenApiContract(
     const jsonSchema =
       op.spec.requestBody?.content?.['application/json']?.schema;
     if (!jsonSchema)
-        continue;
+      continue;
 
-    const resolvedSchema: any = jsonSchema.$ref ? doc.components?.schemas?.
-        [
+    const resolvedSchema: any = jsonSchema.$ref
+      ? doc.components?.schemas?.[
           jsonSchema.$ref.replace('#/components/schemas/', '')
         ]
-        : jsonSchema;
+      : jsonSchema;
 
     if (Object.keys(resolvedSchema?.properties ?? {}).length === 0) {
       throw new Error(
@@ -247,7 +251,10 @@ async function verifyOpenApiContract(
     }
 
     if (!controllerRoutes.get(op.key)?.hasJwtGuard) {
-      const badRes = await request[op.method](op.path).send({__undeclared_openapi_field__: 'should-fail'});
+      const badRes = await request[op.method](op.path).send({
+        __undeclared_openapi_field__: 'should-fail',
+      });
+
       expect(badRes.status).toBe(400);
     }
   }
@@ -257,6 +264,7 @@ async function createTestApp(extraControllers: Type<unknown>[] = []) {
   loadTestEnv();
 
   const fakeRepository = {
+    find: jest.fn().mockResolvedValue([]),
     findOne: jest.fn().mockResolvedValue(null),
     create: jest.fn((x: unknown) => x),
     save: jest.fn(async (x: unknown) => x),
@@ -264,6 +272,11 @@ async function createTestApp(extraControllers: Type<unknown>[] = []) {
     createQueryBuilder: () => ({
       setLock: () => ({ where: () => ({ getOne: async () => null }) }),
     }),
+  };
+
+  const fakeQueue = {
+    add: jest.fn().mockResolvedValue(undefined),
+    close: jest.fn().mockResolvedValue(undefined),
   };
 
   const fakeDataSource = {
@@ -318,6 +331,8 @@ async function createTestApp(extraControllers: Type<unknown>[] = []) {
     .useValue(fakeRepository)
     .overrideProvider(getRepositoryToken(EmailVerificationToken))
     .useValue(fakeRepository)
+    .overrideProvider(getQueueToken(RUNS_QUEUE))
+    .useValue(fakeQueue)
     .compile();
 
   const app = moduleRef.createNestApplication();
