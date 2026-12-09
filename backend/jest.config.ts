@@ -10,6 +10,9 @@ const config: Config = {
       'ts-jest',
       {
         tsconfig: { isolatedModules: false },
+        diagnostics: {
+          ignoreCodes: [151002],
+        },
         astTransformers: {
           before: [path.resolve(process.cwd(), 'jest-swagger-transformer.cjs')],
         },
