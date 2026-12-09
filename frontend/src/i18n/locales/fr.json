@@ -90,5 +90,17 @@
     "deleteLabel": "Supprimer {{name}}",
     "deleteConfirm": "Supprimer le workflow « {{name}} » ? Cette action est irréversible.",
     "deleted": "Workflow « {{name}} » supprimé."
+  },
+  "builder": {
+    "title": "Nouveau workflow",
+    "back": "Retour à mes workflows",
+    "trigger": "Déclencheur",
+    "canvasLabel": "Éditeur du workflow",
+    "reaction": "Réaction",
+    "condition": "Condition",
+    "addReaction": "Réaction",
+    "addCondition": "Condition",
+    "branchTrue": "Si",
+    "branchFalse": "Sinon"
   }
 }

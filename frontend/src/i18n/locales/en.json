@@ -86,5 +86,17 @@
     "deleteLabel": "Delete {{name}}",
     "deleteConfirm": "Delete the workflow \"{{name}}\"? This cannot be undone.",
     "deleted": "Workflow \"{{name}}\" deleted."
+  },
+  "builder": {
+    "title": "New workflow",
+    "back": "Back to my workflows",
+    "trigger": "Trigger",
+    "canvasLabel": "Workflow editor",
+    "reaction": "Reaction",
+    "condition": "Condition",
+    "addReaction": "Reaction",
+    "addCondition": "Condition",
+    "branchTrue": "Then",
+    "branchFalse": "Else"
   }
 }
