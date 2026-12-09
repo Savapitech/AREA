@@ -21,7 +21,7 @@ function setup(rows: Partial<Run>[]) {
       },
     ),
   };
-  const processor = new RunProcessor(runs as never);
+  const processor = new RunProcessor(runs as never, {} as never);
   const process = (runId: string) =>
     processor.process({ data: { runId } } as Job<RunJob>);
   return { process, runs };

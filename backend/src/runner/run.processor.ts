@@ -1,21 +1,35 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Job } from 'bullmq';
 import { In, Repository } from 'typeorm';
 import { RUNS_QUEUE, type RunJob } from '../queue/runs-queue';
 import { Run, type RunStatus } from '../workflows/entities/run.entity';
+import { runnerConcurrency } from './runner-concurrency';
 
 /**
  * Consumes the queue of the runs, in the runners only: the server puts runs
  * in the queue and never executes them.
  */
 @Processor(RUNS_QUEUE)
-export class RunProcessor extends WorkerHost {
+export class RunProcessor extends WorkerHost implements OnApplicationBootstrap {
   private readonly logger = new Logger(RunProcessor.name);
 
-  constructor(@InjectRepository(Run) private readonly runs: Repository<Run>) {
+  constructor(
+    @InjectRepository(Run) private readonly runs: Repository<Run>,
+    private readonly config: ConfigService,
+  ) {
     super();
+  }
+
+  /**
+   * Set here and not in @Processor(), which is evaluated before the
+   * configuration is loaded.
+   */
+  onApplicationBootstrap(): void {
+    this.worker.concurrency = runnerConcurrency(this.config);
+    this.logger.log(`Up to ${this.worker.concurrency} runs at once`);
   }
 
   async process(job: Job<RunJob>): Promise<void> {
