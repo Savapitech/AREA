@@ -517,6 +517,17 @@ a.btn {
   padding-left: 1.25rem;
 }
 
+.keypath {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.keypath_field {
+  flex: 1;
+  min-width: 0;
+}
+
 @media (max-width: 480px) {
   .card {
     padding: 1.5rem 0;

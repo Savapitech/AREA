@@ -1,14 +1,14 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CatalogueService } from '../../api/catalogue';
-import type { BuilderNode, BuilderNodeData } from './nodesTypes';
+import {
+  CATALOGUE_KEYS,
+  type BuilderNode,
+  type BuilderNodeData,
+} from './nodesTypes';
 import { ParamField } from './paramsFields';
-
-const CATALOGUE_KEYS = {
-  action: 'actions',
-  condition: 'conditions',
-  reaction: 'reactions',
-} as const;
+import type { Edge } from '@xyflow/react';
+import { availableKeyPaths } from './keyPaths';
 
 const TITLE_KEYS = {
   action: 'builder.trigger',
@@ -18,11 +18,19 @@ const TITLE_KEYS = {
 
 type NodePanelProps = {
   node: BuilderNode | undefined;
+  nodes: BuilderNode[];
+  edges: Edge[];
   catalogue: CatalogueService[];
   onChange: (id: string, data: BuilderNodeData) => void;
 };
 
-export function NodePanel({ node, catalogue, onChange }: NodePanelProps) {
+export function NodePanel({
+  node,
+  nodes,
+  edges,
+  catalogue,
+  onChange,
+}: NodePanelProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const selectId = useId();
@@ -45,6 +53,7 @@ export function NodePanel({ node, catalogue, onChange }: NodePanelProps) {
     ?.[key].find((o) => o.name === operation);
 
   const { id, data } = node;
+  const keyPaths = availableKeyPaths(id, nodes, edges, catalogue);
   function updateConfig(name: string, paramValue: unknown) {
     const config = { ...data.config };
     if (paramValue === undefined) {
@@ -109,6 +118,7 @@ export function NodePanel({ node, catalogue, onChange }: NodePanelProps) {
               )}
               {selected.params.map((param) => (
                 <ParamField
+                  keyPaths={keyPaths}
                   key={param.name}
                   param={param}
                   value={node.data.config[param.name]}
