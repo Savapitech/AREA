@@ -20,12 +20,12 @@ export async function setWorkflowEnabled(
   enabled: boolean,
 ): Promise<boolean> {
   const options = { params: { path: { id } } };
-  const { data, error, response } = enabled
+  const { data, response } = enabled
     ? await api.PATCH('/workflows/{id}/enable', options)
     : await api.PATCH('/workflows/{id}/disable', options);
 
-  if (error || !data) {
-    throw new Error(response?.status === 400 ? 'invalid' : 'unknown');
+  if (!response.ok || !data) {
+    throw new Error(response.status === 400 ? 'invalid' : 'unknown');
   }
   return data.enabled;
 }
