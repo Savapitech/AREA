@@ -1,10 +1,19 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type SubmitEvent,
+} from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { canConnect } from '../components/builder/rules.ts';
 import { fetchCatalogue, type CatalogueService } from '../api/catalogue';
 import { NodePanel } from '../components/builder/nodesPanel';
+import { createWorkflow, SaveWorkflowError } from '../api/workflow';
+import { toGraph } from '../components/builder/toGraph';
+import { readServerErrors } from '../components/builder/serverErrors';
 import {
   addEdge,
   Background,
@@ -19,6 +28,7 @@ import {
 import {
   emptyNodeData,
   nodeTypes,
+  nextNodeName,
   type BuilderNode,
   type BuilderNodeData,
 } from '../components/builder/nodesTypes.ts';
@@ -28,6 +38,10 @@ const NODE_GAP = 80;
 
 export function BuilderPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveErrors, setSaveErrors] = useState<string[]>([]);
   useDocumentTitle(t('builder.title'));
   const [nodes, setNodes, onNodesChange] = useNodesState<BuilderNode>([
     {
@@ -35,7 +49,7 @@ export function BuilderPage() {
       type: 'action',
       position: { x: 0, y: 0 },
       deletable: false,
-      data: emptyNodeData(),
+      data: emptyNodeData('trigger'),
     },
   ]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -63,7 +77,7 @@ export function BuilderPage() {
         id: crypto.randomUUID(),
         type: kind,
         position: { x: 0, y: current.length * NODE_GAP },
-        data: emptyNodeData(),
+        data: emptyNodeData(nextNodeName(kind, current)),
       },
     ]);
   }
@@ -79,6 +93,42 @@ export function BuilderPage() {
     (connection: Connection | Edge) => canConnect(connection, edges),
     [edges],
   );
+
+  const [failingNodeIds, setFailingNodeIds] = useState<Set<string>>(new Set());
+
+  const displayedNodes = useMemo(
+    () =>
+      nodes.map((node) =>
+        failingNodeIds.has(node.id)
+          ? { ...node, className: 'builder-node-failing' }
+          : node,
+      ),
+    [nodes, failingNodeIds],
+  );
+  async function handleSave(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    setSaveErrors([]);
+    setFailingNodeIds(new Set());
+
+    try {
+      await createWorkflow(name.trim(), toGraph(nodes, edges));
+      navigate('/workflows');
+    } catch (err) {
+      const { messages, nodeIds } = readServerErrors(
+        err instanceof SaveWorkflowError ? err.messages : [],
+        nodes,
+      );
+
+      setSaveErrors(
+        messages.length > 0 ? messages : [t('builder.errors.save')],
+      );
+      setFailingNodeIds(nodeIds);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div>
       <header className='page-header'>
@@ -88,7 +138,35 @@ export function BuilderPage() {
             <Link to='/workflows'>{t('builder.back')}</Link>
           </p>
         </div>
+        <form className='builder_form' onSubmit={handleSave}>
+          <div className='field'>
+            <label htmlFor='workflow-name' className='field_label'>
+              {t('builder.name')}
+            </label>
+            <input
+              id='workflow-name'
+              className='input'
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={255}
+              required
+            />
+          </div>
+          <button type='submit' className='btn btn-primary' disabled={saving}>
+            {saving ? t('builder.saving') : t('builder.save')}
+          </button>
+        </form>
       </header>
+      {saveErrors.length > 0 && (
+        <div className='alert' role='alert'>
+          <p>{t('builder.errors.saveTitle')}</p>
+          <ul>
+            {saveErrors.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {catalogueError && (
         <p className='alert' role='alert'>
           {t('builder.errors.catalogue')}
@@ -100,7 +178,7 @@ export function BuilderPage() {
             isValidConnection={isValidConnection}
             nodeTypes={nodeTypes}
             onConnect={onConnect}
-            nodes={nodes}
+            nodes={displayedNodes}
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}

@@ -39,3 +39,41 @@ export async function deleteWorkflow(id: string): Promise<void> {
     throw new Error('delete');
   }
 }
+
+export type WorkflowGraph = components['schemas']['WorkflowGraphDto'];
+export class SaveWorkflowError extends Error {
+  messages: string[];
+
+  constructor(messages: string[]) {
+    super('save');
+    this.messages = messages;
+  }
+}
+
+function serverMessages(body: unknown): string[] {
+  if (typeof body !== 'object' || body === null || !('message' in body)) {
+    return [];
+  }
+  const { message } = body;
+
+  if (Array.isArray(message)) {
+    return message.filter((m): m is string => typeof m === 'string');
+  }
+  if (typeof message === 'string') {
+    return [message];
+  }
+  return [];
+}
+
+export async function createWorkflow(
+  name: string,
+  graph: WorkflowGraph,
+): Promise<void> {
+  const { error, response } = await api.POST('/workflows', {
+    body: { name, graph },
+  });
+
+  if (!response.ok) {
+    throw new SaveWorkflowError(serverMessages(error));
+  }
+}
