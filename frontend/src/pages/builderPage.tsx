@@ -1,51 +1,80 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Background,
   Controls,
+  Panel,
   ReactFlow,
+  useEdgesState,
+  useNodesState,
   type Edge,
   type Node,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
+type NodeKind = 'action' | 'condition' | 'reaction';
+type BuilderNode = Node<{ label: string; kind: NodeKind }>;
+const NODE_GAP = 120;
+
 export function BuilderPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('builder.title'));
-  const [nodes] = useState<Node[]>([
+  const [nodes, setNodes, onNodesChange] = useNodesState<BuilderNode>([
     {
       id: crypto.randomUUID(),
       type: 'input',
       position: { x: 0, y: 0 },
-      data: { label: t('builder.trigger') },
+      deletable: false,
+      data: { label: t('builder.trigger'), kind: 'action' },
     },
   ]);
-  const [edges] = useState<Edge[]>([]);
+  const [edges, , onEdgesChange] = useEdgesState<Edge>([]);
+  const hasCondition = nodes.some((node) => node.data.kind === 'condition');
+
+  function addNode(kind: 'condition' | 'reaction') {
+    setNodes((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        type: kind === 'reaction' ? 'output' : 'default',
+        position: { x: 0, y: current.length * NODE_GAP },
+        data: { label: t(`builder.${kind}`), kind },
+      },
+    ]);
+  }
 
   return (
-    <div>
-      <header className='page-header'>
-        <div className='page-header_title'>
-          <h1>{t('builder.title')}</h1>
-          <p>
-            <Link to='/workflows'>{t('builder.back')}</Link>
-          </p>
-        </div>
-      </header>
-
-      <div className='builder_canvas'>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          fitView
-          aria-label={t('builder.canvasLabel')}
-        >
-          <Background />
-          <Controls />
-        </ReactFlow>
-      </div>
+    <div className='builder_canvas'>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        fitView
+        aria-label={t('builder.canvasLabel')}
+      >
+        <Panel position='top-left' className='builder_toolbar'>
+          <button
+            type='button'
+            className='btn btn-ghost'
+            onClick={() => addNode('reaction')}
+          >
+            <span aria-hidden='true'>+ </span>
+            {t('builder.addReaction')}
+          </button>
+          <button
+            type='button'
+            className='btn btn-ghost'
+            disabled={hasCondition}
+            onClick={() => addNode('condition')}
+          >
+            <span aria-hidden='true'>+ </span>
+            {t('builder.addCondition')}
+          </button>
+        </Panel>
+        <Background />
+        <Controls />
+      </ReactFlow>
     </div>
   );
 }

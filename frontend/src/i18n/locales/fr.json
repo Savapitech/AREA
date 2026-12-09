@@ -95,6 +95,10 @@
     "title": "Nouveau workflow",
     "back": "Retour à mes workflows",
     "trigger": "Déclencheur",
-    "canvasLabel": "Éditeur du workflow"
+    "canvasLabel": "Éditeur du workflow",
+    "reaction": "Réaction",
+    "condition": "Condition",
+    "addReaction": "Réaction",
+    "addCondition": "Condition"
   }
 }

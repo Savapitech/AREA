@@ -91,6 +91,10 @@
     "title": "New workflow",
     "back": "Back to my workflows",
     "trigger": "Trigger",
-    "canvasLabel": "Workflow editor"
+    "canvasLabel": "Workflow editor",
+    "reaction": "Reaction",
+    "condition": "Condition",
+    "addReaction": "Reaction",
+    "addCondition": "Condition"
   }
 }

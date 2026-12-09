@@ -390,6 +390,15 @@ a.btn {
   overflow: hidden;
 }
 
+.builder_toolbar {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.builder_toolbar .btn {
+  background: var(--bg);
+}
+
 @media (max-width: 480px) {
   .card {
     padding: 1.5rem 0;
