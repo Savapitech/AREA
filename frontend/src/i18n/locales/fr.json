@@ -62,9 +62,23 @@
     "loading": "Chargement...",
     "requiredFields": "Tous les champs sont obligatoires."
   },
-  "nav": { "home": "Accueil" },
+  "nav": { "home": "Accueil", "workflows": "Workflows" },
   "home": {
     "welcome": "Bienvenue {{email}}",
     "logout": "Se déconnecter"
+  },
+  "workflows": {
+    "title": "Mes workflows",
+    "count_one": "{{count}} workflow",
+    "count_other": "{{count}} workflows",
+    "active_one": "{{count}} actif",
+    "active_other": "{{count}} actifs",
+    "new": "Nouveau workflow",
+    "enabled": "Actif",
+    "disabled": "Inactif",
+    "edit": "Modifier",
+    "editLabel": "Modifier {{name}}",
+    "empty": "Vous n'avez pas encore de workflow.",
+    "errors": { "load": "Impossible de charger les workflows." }
   }
 }

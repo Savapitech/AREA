@@ -58,9 +58,23 @@
     "loading": "Loading...",
     "requiredFields": "All fields are required."
   },
-  "nav": { "home": "Home" },
+  "nav": { "home": "Home", "workflows": "Workflows" },
   "home": {
     "welcome": "Welcome {{email}}",
     "logout": "Log out"
+  },
+  "workflows": {
+    "title": "My workflows",
+    "count_one": "{{count}} workflow",
+    "count_other": "{{count}} workflows",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} active",
+    "new": "New workflow",
+    "enabled": "Active",
+    "disabled": "Inactive",
+    "edit": "Edit",
+    "editLabel": "Edit {{name}}",
+    "empty": "You don't have any workflow yet.",
+    "errors": { "load": "Could not load your workflows." }
   }
 }
