@@ -1,5 +1,9 @@
 import { Module, OnModuleInit } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { NodeRegistry } from '../../nodes/node-registry.service';
+import { OauthModule } from '../../oauth/oauth.module';
+import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
+import { buildGithubOAuthProvider } from './github-oauth.provider';
 import { GithubClient } from './github.client';
 import {
   GithubIssueOpenedAction,
@@ -7,8 +11,9 @@ import {
   GithubReleasePublishedAction,
 } from './github.nodes';
 
-/** Registers the GitHub node types and exposes the GitHub API client. */
+/** Registers the GitHub node types, OAuth provider, and exposes the GitHub API client. */
 @Module({
+  imports: [ConfigModule, OauthModule],
   providers: [
     GithubClient,
     GithubIssueOpenedAction,
@@ -19,6 +24,8 @@ import {
 })
 export class GithubModule implements OnModuleInit {
   constructor(
+    private readonly config: ConfigService,
+    private readonly oauthProviderRegistry: OAuthProviderRegistry,
     private readonly registry: NodeRegistry,
     private readonly issueOpened: GithubIssueOpenedAction,
     private readonly pullRequestOpened: GithubPullRequestOpenedAction,
@@ -29,5 +36,10 @@ export class GithubModule implements OnModuleInit {
     this.registry.register(this.issueOpened);
     this.registry.register(this.pullRequestOpened);
     this.registry.register(this.releasePublished);
+
+    const oauthProvider = buildGithubOAuthProvider(this.config);
+    if (oauthProvider) {
+      this.oauthProviderRegistry.register(oauthProvider);
+    }
   }
 }

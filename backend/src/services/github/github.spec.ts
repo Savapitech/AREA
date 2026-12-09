@@ -1,6 +1,12 @@
+import { Global, Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { getDataSourceToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { NodesModule } from '../../nodes/nodes.module';
 import { NodeRegistry } from '../../nodes/node-registry.service';
+import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
+import { buildGithubOAuthProvider } from './github-oauth.provider';
 import { GithubClient } from './github.client';
 import { GithubModule } from './github.module';
 import {
@@ -315,12 +321,109 @@ describe('GitHub Action nodes', () => {
   });
 });
 
+describe('buildGithubOAuthProvider', () => {
+  it('builds the GitHub OAuth provider from GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and API_URL', () => {
+    const config = new ConfigService({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://localhost:3000/',
+    });
+
+    const provider = buildGithubOAuthProvider(config);
+
+    expect(provider).toEqual({
+      name: 'github',
+      authorizationUrl: 'https://github.com/login/oauth/authorize',
+      tokenUrl: 'https://github.com/login/oauth/access_token',
+      clientId: 'gh-client-id',
+      clientSecret: 'gh-client-secret',
+      redirectUri: 'http://localhost:3000/oauth/github/callback',
+      scopes: ['repo'],
+      supportsPkce: false,
+    });
+  });
+
+  it('prefers explicit GITHUB_REDIRECT_URI over API_URL when set', () => {
+    const config = new ConfigService({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://localhost:3000',
+      GITHUB_REDIRECT_URI: 'https://area.example.com/oauth/github/callback',
+    });
+
+    const provider = buildGithubOAuthProvider(config);
+
+    expect(provider?.redirectUri).toBe(
+      'https://area.example.com/oauth/github/callback',
+    );
+  });
+
+  it('returns null without throwing when GitHub credentials are missing or empty', () => {
+    const missingBoth = new ConfigService({
+      API_URL: 'http://localhost:3000',
+    });
+    expect(buildGithubOAuthProvider(missingBoth)).toBeNull();
+
+    const emptySecret = new ConfigService({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: '   ',
+      API_URL: 'http://localhost:3000',
+    });
+    expect(buildGithubOAuthProvider(emptySecret)).toBeNull();
+  });
+});
+
 describe('GithubModule', () => {
-  it('registers all GitHub actions in NodeRegistry and exports GithubClient', async () => {
+  async function createGithubTestModule(env: Record<string, string>) {
+    const fakeDataSource = {
+      options: { type: 'postgres' },
+      entityMetadatas: [],
+      getRepository: () => ({}),
+      getTreeRepository: () => ({}),
+    };
+
+    @Global()
+    @Module({
+      providers: [
+        { provide: DataSource, useValue: fakeDataSource },
+        { provide: getDataSourceToken(), useValue: fakeDataSource },
+      ],
+      exports: [DataSource, getDataSourceToken()],
+    })
+    class FakeDatabaseModule {}
+
     const moduleRef = await Test.createTestingModule({
-      imports: [NodesModule, GithubModule],
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          ignoreEnvVars: true,
+          load: [
+            () => ({
+              JWT_SECRET: 'a'.repeat(64),
+              OAUTH_TOKEN_ENCRYPTION_KEY: 'a'.repeat(64),
+              API_URL: 'http://localhost:3000',
+              SMTP_HOST: 'localhost',
+              SMTP_PORT: '1025',
+              ...env,
+            }),
+          ],
+        }),
+        FakeDatabaseModule,
+        NodesModule,
+        GithubModule,
+      ],
     }).compile();
+
     await moduleRef.init();
+    return moduleRef;
+  }
+
+  it('registers all GitHub actions, exports GithubClient, and skips OAuth registration when credentials are absent', async () => {
+    const moduleRef = await createGithubTestModule({
+      GITHUB_CLIENT_ID: '',
+      GITHUB_CLIENT_SECRET: '',
+    });
 
     const registry = moduleRef.get(NodeRegistry);
     expect(registry.get('github', 'issue_opened')).toBeDefined();
@@ -329,6 +432,32 @@ describe('GithubModule', () => {
 
     const client = moduleRef.get(GithubClient);
     expect(client).toBeInstanceOf(GithubClient);
+
+    const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
+    expect(oauthRegistry.all()).not.toContain('github');
+
+    await moduleRef.close();
+  });
+
+  it('registers the github OAuth provider in OAuthProviderRegistry when credentials are configured', async () => {
+    const moduleRef = await createGithubTestModule({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://localhost:3000/',
+    });
+
+    const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
+    expect(oauthRegistry.all()).toContain('github');
+    expect(oauthRegistry.get('github')).toEqual({
+      name: 'github',
+      authorizationUrl: 'https://github.com/login/oauth/authorize',
+      tokenUrl: 'https://github.com/login/oauth/access_token',
+      clientId: 'gh-client-id',
+      clientSecret: 'gh-client-secret',
+      redirectUri: 'http://localhost:3000/oauth/github/callback',
+      scopes: ['repo'],
+      supportsPkce: false,
+    });
 
     await moduleRef.close();
   });

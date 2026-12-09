@@ -12,7 +12,7 @@ import { OAuthTokenService } from './oauth-token.service';
 import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import { Logger } from '@nestjs/common';
 import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
-import { DataSource } from 'typeorm/browser';
+import { DataSource } from 'typeorm';
 import { OAuthProvider } from './interfaces/oauth-provider.inteface';
 
 /**
