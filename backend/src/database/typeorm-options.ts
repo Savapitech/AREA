@@ -18,6 +18,7 @@ export function typeOrmOptions(
     username: config.getOrThrow<string>('DB_USER'),
     password: config.getOrThrow<string>('DB_PASSWORD'),
     database: config.getOrThrow<string>('DB_NAME'),
+    connectTimeoutMS: 10_000,
     // Every entity, as a runner declares only a few of them and TypeORM needs
     // all the entities their relations lead to.
     entities: [join(__dirname, '../**/*.entity.js')],
