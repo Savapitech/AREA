@@ -95,6 +95,8 @@
     "reaction": "Reaction",
     "condition": "Condition",
     "addReaction": "Reaction",
-    "addCondition": "Condition"
+    "addCondition": "Condition",
+    "branchTrue": "Then",
+    "branchFalse": "Else"
   }
 }

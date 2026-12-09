@@ -1,19 +1,23 @@
 import { useTranslation } from 'react-i18next';
+import { useCallback } from 'react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import {
+  addEdge,
   Background,
   Controls,
   Panel,
   ReactFlow,
   useEdgesState,
   useNodesState,
+  type Connection,
   type Edge,
-  type Node,
 } from '@xyflow/react';
+import {
+  nodeTypes,
+  type BuilderNode,
+} from '../components/builder/nodesTypes.ts';
 import '@xyflow/react/dist/style.css';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
-type NodeKind = 'action' | 'condition' | 'reaction';
-type BuilderNode = Node<{ label: string; kind: NodeKind }>;
 const NODE_GAP = 120;
 
 export function BuilderPage() {
@@ -22,13 +26,13 @@ export function BuilderPage() {
   const [nodes, setNodes, onNodesChange] = useNodesState<BuilderNode>([
     {
       id: crypto.randomUUID(),
-      type: 'input',
+      type: 'action',
       position: { x: 0, y: 0 },
       deletable: false,
-      data: { label: t('builder.trigger'), kind: 'action' },
+      data: {},
     },
   ]);
-  const [edges, , onEdgesChange] = useEdgesState<Edge>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const hasCondition = nodes.some((node) => node.data.kind === 'condition');
 
   function addNode(kind: 'condition' | 'reaction') {
@@ -36,16 +40,24 @@ export function BuilderPage() {
       ...current,
       {
         id: crypto.randomUUID(),
-        type: kind === 'reaction' ? 'output' : 'default',
+        type: kind,
         position: { x: 0, y: current.length * NODE_GAP },
-        data: { label: t(`builder.${kind}`), kind },
+        data: {},
       },
     ]);
   }
 
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      setEdges((current) => addEdge(connection, current));
+    },
+    [setEdges],
+  );
   return (
     <div className='builder_canvas'>
       <ReactFlow
+        nodeTypes={nodeTypes}
+        onConnect={onConnect}
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}

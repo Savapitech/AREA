@@ -99,6 +99,8 @@
     "reaction": "Réaction",
     "condition": "Condition",
     "addReaction": "Réaction",
-    "addCondition": "Condition"
+    "addCondition": "Condition",
+    "branchTrue": "Si",
+    "branchFalse": "Sinon"
   }
 }
