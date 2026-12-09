@@ -19,12 +19,17 @@ function NodeOperation({ data }: { data: BuilderNodeData }) {
   );
 }
 
+function NodeName({ data }: { data: BuilderNodeData }) {
+  return <span className='builder-node_name'>{data.name}</span>;
+}
+
 export function TriggerNode({ data }: NodeProps<BuilderNode>) {
   const { t } = useTranslation();
 
   return (
     <div className='builder-node'>
       <span className='builder-node_title'>{t('builder.trigger')}</span>
+      <NodeName data={data} />
       <NodeOperation data={data} />
       <Handle type='source' position={Position.Bottom} />
     </div>
@@ -38,6 +43,7 @@ export function ConditionNode({ data }: NodeProps<BuilderNode>) {
     <div className='builder-node'>
       <Handle type='target' position={Position.Top} />
       <span className='builder-node_title'>{t('builder.condition')}</span>
+      <NodeName data={data} />
       <NodeOperation data={data} />
       <div className='builder-node_branches'>
         <span>{t('builder.branchTrue')}</span>
@@ -66,6 +72,7 @@ export function ReactionNode({ data }: NodeProps<BuilderNode>) {
     <div className='builder-node'>
       <Handle type='target' position={Position.Top} />
       <span className='builder-node_title'>{t('builder.reaction')}</span>
+      <NodeName data={data} />
       <NodeOperation data={data} />
       <Handle type='source' position={Position.Bottom} />
     </div>

@@ -1,12 +1,19 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type SubmitEvent,
+} from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { canConnect } from '../components/builder/rules.ts';
 import { fetchCatalogue, type CatalogueService } from '../api/catalogue';
 import { NodePanel } from '../components/builder/nodesPanel';
 import { createWorkflow, SaveWorkflowError } from '../api/workflow';
 import { toGraph } from '../components/builder/toGraph';
+import { readServerErrors } from '../components/builder/serverErrors';
 import {
   addEdge,
   Background,
@@ -87,24 +94,41 @@ export function BuilderPage() {
     [edges],
   );
 
+  const [failingNodeIds, setFailingNodeIds] = useState<Set<string>>(new Set());
+
+  const displayedNodes = useMemo(
+    () =>
+      nodes.map((node) =>
+        failingNodeIds.has(node.id)
+          ? { ...node, className: 'builder-node-failing' }
+          : node,
+      ),
+    [nodes, failingNodeIds],
+  );
   async function handleSave(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     setSaveErrors([]);
+    setFailingNodeIds(new Set());
 
     try {
       await createWorkflow(name.trim(), toGraph(nodes, edges));
       navigate('/workflows');
     } catch (err) {
-      const messages = err instanceof SaveWorkflowError ? err.messages : [];
+      const { messages, nodeIds } = readServerErrors(
+        err instanceof SaveWorkflowError ? err.messages : [],
+        nodes,
+      );
 
       setSaveErrors(
         messages.length > 0 ? messages : [t('builder.errors.save')],
       );
+      setFailingNodeIds(nodeIds);
     } finally {
       setSaving(false);
     }
   }
+
   return (
     <div>
       <header className='page-header'>
@@ -154,7 +178,7 @@ export function BuilderPage() {
             isValidConnection={isValidConnection}
             nodeTypes={nodeTypes}
             onConnect={onConnect}
-            nodes={nodes}
+            nodes={displayedNodes}
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}

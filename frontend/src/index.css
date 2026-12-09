@@ -493,6 +493,21 @@ a.btn {
   gap: 0.75rem;
 }
 
+.builder-node_name {
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
+.react-flow__node.builder-node-failing .builder-node {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+
+.alert + .builder {
+  margin-top: 1rem;
+}
+
 .alert p {
   margin: 0;
 }
