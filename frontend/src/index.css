@@ -383,6 +383,13 @@ a.btn {
   border: 0;
 }
 
+.builder_canvas {
+  height: 70vh;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
 @media (max-width: 480px) {
   .card {
     padding: 1.5rem 0;
