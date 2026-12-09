@@ -29,3 +29,13 @@ export async function setWorkflowEnabled(
   }
   return data.enabled;
 }
+
+export async function deleteWorkflow(id: string): Promise<void> {
+  const { error, response } = await api.DELETE('/workflows/{id}', {
+    params: { path: { id } },
+  });
+
+  if (error || !response.ok) {
+    throw new Error('delete');
+  }
+}

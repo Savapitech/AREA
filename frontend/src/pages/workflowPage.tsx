@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import {
+  deleteWorkflow,
   fetchWorkflows,
   setWorkflowEnabled,
   type Workflow,
@@ -15,6 +16,8 @@ export function WorkflowsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+
   const [toggleError, setToggleError] = useState<{
     id: string;
     key: string;
@@ -51,6 +54,26 @@ export function WorkflowsPage() {
     }
   }
 
+  async function handleDelete(workflow: Workflow) {
+    if (
+      !window.confirm(t('workflows.deleteConfirm', { name: workflow.name }))
+    ) {
+      return;
+    }
+    setPendingId(workflow.id);
+    setToggleError(null);
+    setStatus('');
+
+    try {
+      await deleteWorkflow(workflow.id);
+      setWorkflows((current) => current.filter((w) => w.id !== workflow.id));
+      setStatus(t('workflows.deleted', { name: workflow.name }));
+    } catch {
+      setToggleError({ id: workflow.id, key: 'workflows.errors.delete' });
+    } finally {
+      setPendingId(null);
+    }
+  }
   const activeCount = workflows.filter((w) => w.enabled).length;
 
   return (
@@ -67,7 +90,9 @@ export function WorkflowsPage() {
           {t('workflows.new')}
         </Link>
       </header>
-
+      <p className='visually-hidden' role='status'>
+        {status}
+      </p>
       {error && (
         <p className='alert' role='alert'>
           {t('workflows.errors.load')}
@@ -107,6 +132,15 @@ export function WorkflowsPage() {
             >
               {t('workflows.edit')}
             </Link>
+            <button
+              type='button'
+              className='btn btn-ghost btn-danger'
+              aria-label={t('workflows.deleteLabel', { name: workflow.name })}
+              disabled={pendingId === workflow.id}
+              onClick={() => handleDelete(workflow)}
+            >
+              {t('workflows.delete')}
+            </button>
             {toggleError?.id === workflow.id && (
               <p className='field_error workflow-card_error' role='alert'>
                 {t(toggleError.key)}

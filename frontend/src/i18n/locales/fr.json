@@ -83,7 +83,12 @@
     "errors": {
       "load": "Impossible de charger les workflows.",
       "invalid": "Ce workflow est incomplet, complétez-le avant de l'activer.",
-      "toggle": "Impossible de changer l'état du workflow. Réessayez."
-    }
+      "toggle": "Impossible de changer l'état du workflow. Réessayez.",
+      "delete": "Impossible de supprimer le workflow. Réessayez."
+    },
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer {{name}}",
+    "deleteConfirm": "Supprimer le workflow « {{name}} » ? Cette action est irréversible.",
+    "deleted": "Workflow « {{name}} » supprimé."
   }
 }
