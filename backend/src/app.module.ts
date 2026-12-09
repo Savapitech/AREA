@@ -19,7 +19,6 @@ import { OpenApiModule } from './openapi/openapi.module';
 import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 import { typeOrmOptions } from './database/typeorm-options';
-import { GithubModule } from './services/github/github.module';
 
 @Module({
   imports: [
@@ -53,7 +52,6 @@ import { GithubModule } from './services/github/github.module';
     GithubModule,
     RunsModule,
     WorkflowsModule,
-    GithubModule,
   ],
   controllers: [],
   providers: [],

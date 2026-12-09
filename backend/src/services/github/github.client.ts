@@ -23,6 +23,17 @@ export interface GithubReleaseItem {
   publishedAt: string;
 }
 
+export interface CreateGithubReleaseInput {
+  tagName: string;
+  name: string;
+  body: string;
+}
+
+export interface GithubReactionResult {
+  id: string;
+  reaction: string;
+}
+
 /** HTTP client for the GitHub REST API. */
 @Injectable()
 export class GithubClient {
@@ -128,5 +139,65 @@ export class GithubClient {
         publishedAt:
           typeof release.published_at === 'string' ? release.published_at : '',
       }));
+  }
+
+  async createRelease(
+    token: string,
+    owner: string,
+    repo: string,
+    input: CreateGithubReleaseInput,
+  ): Promise<GithubReleaseItem> {
+    const encodedOwner = encodeURIComponent(owner);
+    const encodedRepo = encodeURIComponent(repo);
+    const release = await this.request<any>(
+      token,
+      `/repos/${encodedOwner}/${encodedRepo}/releases`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          tag_name: input.tagName,
+          name: input.name,
+          body: input.body,
+          draft: false,
+        }),
+      },
+    );
+
+    return {
+      id: String(release.id),
+      tagName: typeof release.tag_name === 'string' ? release.tag_name : '',
+      name: typeof release.name === 'string' ? release.name : '',
+      body: typeof release.body === 'string' ? release.body : '',
+      url: typeof release.html_url === 'string' ? release.html_url : '',
+      author:
+        typeof release.author?.login === 'string' ? release.author.login : '',
+      publishedAt:
+        typeof release.published_at === 'string' ? release.published_at : '',
+    };
+  }
+
+  async addReaction(
+    token: string,
+    owner: string,
+    repo: string,
+    issueNumber: number,
+    reaction: string,
+  ): Promise<GithubReactionResult> {
+    const encodedOwner = encodeURIComponent(owner);
+    const encodedRepo = encodeURIComponent(repo);
+    const created = await this.request<any>(
+      token,
+      `/repos/${encodedOwner}/${encodedRepo}/issues/${issueNumber}/reactions`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ content: reaction }),
+      },
+    );
+
+    return {
+      id: String(created.id),
+      reaction:
+        typeof created.content === 'string' ? created.content : reaction,
+    };
   }
 }
