@@ -74,7 +74,8 @@ export function NodePanel({ node, catalogue, onChange }: NodePanelProps) {
               aria-describedby={selected ? hintId : undefined}
               onChange={(e) => {
                 const [newService, newOperation] = e.target.value.split(':');
-                onChange(node.id, {
+                onChange(id, {
+                  ...data,
                   service: newService || null,
                   operation: newOperation || null,
                   config: {},

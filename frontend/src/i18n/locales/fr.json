@@ -112,7 +112,12 @@
       "requiredHint": "Les champs marqués d'un * sont obligatoires."
     },
     "errors": {
-      "catalogue": "Impossible de charger la liste des services. Réessayez."
-    }
+      "catalogue": "Impossible de charger la liste des services. Réessayez.",
+      "save": "Impossible d'enregistrer le workflow. Réessayez.",
+      "saveTitle": "Le workflow n'a pas pu être enregistré :"
+    },
+    "name": "Nom du workflow",
+    "save": "Enregistrer",
+    "saving": "Enregistrement..."
   }
 }

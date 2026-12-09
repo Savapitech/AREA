@@ -108,7 +108,12 @@
       "requiredHint": "Fields marked with * are required."
     },
     "errors": {
-      "catalogue": "Could not load the list of services. Try again."
-    }
+      "catalogue": "Could not load the list of services. Try again.",
+      "save": "Could not save the workflow. Try again.",
+      "saveTitle": "The workflow could not be saved:"
+    },
+    "name": "Workflow name",
+    "save": "Save",
+    "saving": "Saving..."
   }
 }
