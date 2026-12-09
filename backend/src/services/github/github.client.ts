@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { thirdPartyFetch } from '../../common/third-party-fetch';
 
 const GITHUB_API = 'https://api.github.com';
-const REQUEST_TIMEOUT_MS = 10_000;
 
 export interface GithubIssueItem {
   id: string;
@@ -43,10 +43,9 @@ export class GithubClient {
       headers.set('Content-Type', 'application/json');
     }
 
-    const res = await fetch(`${GITHUB_API}${path}`, {
+    const res = await thirdPartyFetch(`${GITHUB_API}${path}`, {
       ...init,
       headers,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!res.ok) {
