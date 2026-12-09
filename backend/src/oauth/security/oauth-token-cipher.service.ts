@@ -28,7 +28,9 @@ export class OAuthTokenCipherService {
   encrypt(value: string): string {
     const iv = randomBytes(12);
 
-    const cipher = createCipheriv('aes-256-gcm', this.key, iv);
+    const cipher = createCipheriv('aes-256-gcm', this.key, iv, {
+      authTagLength: 16,
+    });
     const encrypted = Buffer.concat([
       cipher.update(value, 'utf8'),
       cipher.final(),
@@ -46,23 +48,48 @@ export class OAuthTokenCipherService {
    * Decrypts a previously encrypted OAuth token.
    */
   decrypt(value: string): string {
-    const [version, ivPart, tagPart, encryptedPart] = value.split('.');
+    try {
+      const parts = value.split('.');
+      
+      if (parts.length !== 4 || parts[0] !== 'v1') {
+        throw new Error('Invalid encrypted OAuth token');
+      }
 
-    if (version !== 'v1' || !ivPart || !tagPart || !encryptedPart) {
-      throw new Error('Invalid encrypted OAuth token');
-    }
+      const iv = this.decode(parts[1]);
+      const tag = this.decode(parts[2]);
+      const encrypted = this.decode(parts[3]);
 
-    const decipher = createDecipheriv(
-      'aes-256-gcm',
-      this.key,
-      Buffer.from(ivPart, 'base64url'),
-    );
+      if (iv.length !== 12 || tag.length !== 16 || encrypted.length === 0) {
+        throw new Error('Invalid encrypted OAuth token');
+      }
 
-    decipher.setAuthTag(Buffer.from(tagPart, 'base64url'));
+      const decipher = createDecipheriv('aes-256-gcm', this.key, iv, {
+        authTagLength: 16,
+      });
 
-    return Buffer.concat([
-      decipher.update(Buffer.from(encryptedPart, 'base64url')),
+      decipher.setAuthTag(tag);
+      return Buffer.concat([
+      decipher.update(encrypted),
       decipher.final(),
-    ]).toString('utf8');
+      ]).toString('utf8');
+    } catch {
+      throw new Error('OAuth token decryption failed');
+    }
+  }
+
+ /**
+   * Decodes a canonical base64url component.
+   *
+   * Rejects malformed or non-canonical encodings.
+   */
+  private decode(value: string): Buffer {
+    if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+      throw new Error('Invalid base64url component');
+    }
+    const decoded = Buffer.from(value, 'base64url');
+    if (decoded.toString('base64url') !== value) {
+      throw new Error('Invalid base64url component');
+    }
+    return decoded;
   }
 }
