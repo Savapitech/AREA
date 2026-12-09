@@ -2,8 +2,23 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
     "typescript/no-explicit-any": "off",
-    "typescript/no-floating-promises": "error"
+    "typescript/no-floating-promises": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "fetch",
+        "message": "Use thirdPartyFetch (src/common/third-party-fetch.ts): it always has a timeout."
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": ["**/*.spec.ts"],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    }
+  ],
   "env": {
     "node": true
   }
