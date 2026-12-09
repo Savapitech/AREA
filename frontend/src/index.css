@@ -414,6 +414,10 @@ a.btn {
   outline: 2px solid var(--text);
 }
 
+.react-flow__handle.connectingto:not(.valid) {
+  background: var(--danger);
+}
+
 .builder-node_title {
   font-weight: 600;
 }

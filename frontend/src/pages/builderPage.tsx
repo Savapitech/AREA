@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { canConnect } from '../components/builder/rules.ts';
 import {
   addEdge,
   Background,
@@ -33,7 +34,7 @@ export function BuilderPage() {
     },
   ]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-  const hasCondition = nodes.some((node) => node.data.kind === 'condition');
+  const hasCondition = nodes.some((node) => node.type === 'condition');
 
   function addNode(kind: 'condition' | 'reaction') {
     setNodes((current) => [
@@ -53,9 +54,15 @@ export function BuilderPage() {
     },
     [setEdges],
   );
+
+  const isValidConnection = useCallback(
+    (connection: Connection | Edge) => canConnect(connection, edges),
+    [edges],
+  );
   return (
     <div className='builder_canvas'>
       <ReactFlow
+        isValidConnection={isValidConnection}
         nodeTypes={nodeTypes}
         onConnect={onConnect}
         nodes={nodes}
