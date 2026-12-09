@@ -1,5 +1,9 @@
-import { BadGatewayException, Injectable } from "@nestjs/common";
-import { OAuthProvider, OAuthTokens } from "./interfaces/oauth-provider.inteface";
+import { BadGatewayException, Injectable } from '@nestjs/common';
+import {
+  OAuthProvider,
+  OAuthTokens,
+} from './interfaces/oauth-provider.inteface';
+import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
 
 /**
  * Exchanges OAuth authorization codes for delegated access tokens.
@@ -13,8 +17,11 @@ export class OAuthTokenService {
    * Sends the original PKCE verifier when supported by the provider.
    * Authorization codes and tokens must never be logged.
    */
-  async exchangeCode(provider: OAuthProvider, code: string, 
-                     codeVerifier: string | null,): Promise<OAuthTokens> {
+  async exchangeCode(
+    provider: OAuthProvider,
+    code: string,
+    codeVerifier: string | null,
+  ): Promise<OAuthTokens> {
     if (provider.supportsPkce && !codeVerifier) {
       throw new BadGatewayException('Missing PKCE verifier');
     }
@@ -37,7 +44,7 @@ export class OAuthTokenService {
     let response: Response;
 
     try {
-      response =  await fetch(provider.tokenUrl, {
+      response = await fetch(provider.tokenUrl, {
         method: 'POST',
         headers: {
           'Content-type': 'application/x-www-form-urlencoded',
@@ -58,25 +65,191 @@ export class OAuthTokenService {
     let data: unknown;
     try {
       data = await response.json();
-    } catch { 
+    } catch {
       throw new BadGatewayException('Invalid OAuth token response');
     }
 
-    if (!data || typeof data !== 'object' || !('access_token' in data) ||
-       typeof data.access_token !== 'string' || !data.access_token) {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !('access_token' in data) ||
+      typeof data.access_token !== 'string' ||
+      !data.access_token
+    ) {
       throw new BadGatewayException('Missing OAuth access token');
     }
 
     const tokenData = data as Record<string, unknown>;
     const expiresIn = tokenData.expires_in;
-    const expiresAt = typeof expiresIn === 'number' && Number.isFinite(expiresIn) &&
-      expiresIn > 0 ? new Date(Date.now() + expiresIn * 1000) : null;
+    const expiresAt =
+      typeof expiresIn === 'number' &&
+      Number.isFinite(expiresIn) &&
+      expiresIn > 0
+        ? new Date(Date.now() + expiresIn * 1000)
+        : null;
 
     return {
       accessToken: data.access_token,
-      refreshToken: typeof tokenData.refresh_token === 'string' ?
-        tokenData.refresh_token : null,
+      refreshToken:
+        typeof tokenData.refresh_token === 'string'
+          ? tokenData.refresh_token
+          : null,
       expiresAt,
     };
+  }
+
+  /**
+   * Refreshes an OAuth access token using a delegated refresh token.
+   *
+   * The provider may optionally return a replacement refresh token.
+   * Tokens must never be logged.
+   *
+   * @param provider - OAuth provider configuration.
+   * @param refreshToken - Current refresh token.
+   * @returns Refreshed OAuth credentials.
+   */
+  async refreshAccessToken(
+    provider: OAuthProvider,
+    refreshToken: string,
+  ): Promise<OAuthTokens> {
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: provider.clientId,
+    });
+
+    if (provider.clientSecret) {
+      body.set('client_secret', provider.clientSecret);
+    }
+
+    let response: Response;
+
+    try {
+      response = await fetch(provider.tokenUrl, {
+        method: 'POST',
+        headers: {
+          'Content-type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new BadGatewayException('OAuth token refresh endpoint unavailable');
+    }
+
+    if (!response.ok) {
+      if (response.status === 400 || response.status === 401) {
+        let errorCode: unknown;
+
+        try {
+          const errorResponse: unknown = await response.json();
+
+          if (
+            errorResponse !== null &&
+            typeof errorResponse === 'object' &&
+            'error' in errorResponse
+          ) {
+            errorCode = errorResponse.error;
+          }
+        } catch {}
+
+        if (errorCode === 'invalid_grant') {
+          throw new OAuthReconnectRequiredException();
+        }
+      }
+
+      throw new BadGatewayException('OAuth token refresh failed');
+    }
+
+    let data: unknown;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new BadGatewayException('Invalid OAuth refresh response');
+    }
+
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !('access_token' in data) ||
+      typeof data.access_token !== 'string' ||
+      !data.access_token
+    ) {
+      throw new BadGatewayException('Missing refreshed access token');
+    }
+
+    const tokenData = data as Record<string, unknown>;
+    const expiresIn = tokenData.expires_in;
+
+    const expiresAt =
+      typeof expiresIn === 'number' &&
+      Number.isFinite(expiresIn) &&
+      expiresIn > 0
+        ? new Date(Date.now() + expiresIn * 1000)
+        : null;
+
+    return {
+      accessToken: data.access_token,
+      refreshToken:
+        typeof tokenData.refresh_token === 'string'
+          ? tokenData.refresh_token
+          : null,
+      expiresAt,
+    };
+  }
+
+  /**
+   * Revokes a delegated OAuth token at the provider's revocation endpoint.
+   *
+   * OAuth revocation support is optional. When unsupported, the caller
+   * can still remove the local connection.
+   *
+   * @param provider - OAuth provider configuration.
+   * @param token - Token to revoke.
+   * @param tokenType - Whether the token is an access or refresh token.
+   */
+  async revokeToken(
+    provider: OAuthProvider,
+    token: string,
+    tokenType: 'access_token' | 'refresh_token',
+  ): Promise<void> {
+    if (!provider.revocationUrl) {
+      return;
+    }
+
+    const body = new URLSearchParams({
+      token,
+      token_type_hint: tokenType,
+      client_id: provider.clientId,
+    });
+
+    if (provider.clientSecret) {
+      body.set('client_secret', provider.clientSecret);
+    }
+
+    let response: Response;
+
+    try {
+      response = await fetch(provider.revocationUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new BadGatewayException(
+        'OAuth token revocation endpoint unavailable',
+      );
+    }
+    if (!response.ok) {
+      throw new BadGatewayException('OAuth token revocation failed');
+    }
   }
 }

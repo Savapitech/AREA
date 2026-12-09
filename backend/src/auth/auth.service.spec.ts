@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import type { User } from '../users/entities/user.entity';
@@ -118,4 +118,70 @@ describe('AuthService.login', () => {
     const [a, b] = [median(known), median(unknown)];
     expect(Math.max(a, b) / Math.min(a, b)).toBeLessThan(3);
   }, 30_000);
+});
+
+describe('AuthService.register', () => {
+  const sendVerificationEmail = jest.fn();
+  const save = jest.fn();
+  let service: AuthService;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    save.mockImplementation(async (user: Partial<User>) => ({
+      id: 'new-id',
+      ...user,
+    }));
+    const usersRepository = {
+      create: (user: Partial<User>) => user,
+      save,
+    };
+    service = new AuthService(
+      usersRepository as never,
+      { sendVerificationEmail } as never,
+      {} as never,
+    );
+  });
+
+  it('stores a normalized email and a bcrypt hash, never the password', async () => {
+    await service.register({ email: '  New@Area.DEV ', password: PASSWORD });
+
+    const saved = save.mock.calls[0][0];
+    expect(saved.email).toBe('new@area.dev');
+    expect(saved.passwordHash).not.toBe(PASSWORD);
+    await expect(bcrypt.compare(PASSWORD, saved.passwordHash)).resolves.toBe(
+      true,
+    );
+    expect(saved.emailVerifiedAt).toBeNull();
+  });
+
+  it('sends the verification email and returns an unverified user', async () => {
+    await expect(
+      service.register({ email: 'new@area.dev', password: PASSWORD }),
+    ).resolves.toEqual({
+      id: 'new-id',
+      email: 'new@area.dev',
+      emailVerifiedAt: false,
+    });
+    expect(sendVerificationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'new-id' }),
+    );
+  });
+
+  it('refuses an email already registered with a 409 and sends no email', async () => {
+    save.mockRejectedValue({ driverError: { code: '23505' } });
+
+    await expect(
+      service.register({ email: 'new@area.dev', password: PASSWORD }),
+    ).rejects.toThrow(ConflictException);
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
+  });
+
+  it('lets other database errors through', async () => {
+    const failure = new Error('connection lost');
+    save.mockRejectedValue(failure);
+
+    await expect(
+      service.register({ email: 'new@area.dev', password: PASSWORD }),
+    ).rejects.toBe(failure);
+  });
 });

@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { OauthStateService } from './oauth-state.service';
-import { OAuthProviderRegistry } from './providers/ouath-provider.registry';
+import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import type { OAuthProvider } from './interfaces/oauth-provider.inteface';
-import type { ConsumedOAuthState, } from './oauth-state.service';
-import { generateCodeChallenge, generateCodeVerifier,} from './utils/oauth-crypto';
+import type { ConsumedOAuthState } from './oauth-state.service';
+import {
+  generateCodeChallenge,
+  generateCodeVerifier,
+} from './utils/oauth-crypto';
 import { OAuthTokenService } from './oauth-token.service';
 import type { OAuthTokens } from './interfaces/oauth-provider.inteface';
 import { OAuthConnectionService } from './oauth-connection.service';
@@ -41,7 +44,10 @@ export class OauthService {
    * @param serviceName - Registered OAuth provider name.
    * @returns Provider authorization URL and temporary security values.
    */
-  async connect(userId: string, serviceName: string,): Promise<OAuthAuthorizationResult> {
+  async connect(
+    userId: string,
+    serviceName: string,
+  ): Promise<OAuthAuthorizationResult> {
     const provider = this.providerRegistry.get(serviceName);
 
     let codeVerifier: string | null = null;
@@ -52,7 +58,7 @@ export class OauthService {
       codeChallenge = generateCodeChallenge(codeVerifier);
     }
 
-    const state = await this.stateService.create(userId, serviceName, null,);
+    const state = await this.stateService.create(userId, serviceName, null);
     const url = new URL(provider.authorizationUrl);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('client_id', provider.clientId);
@@ -60,12 +66,12 @@ export class OauthService {
     url.searchParams.set('state', state);
 
     if (provider.scopes.length > 0) {
-      url.searchParams.set('scope', provider.scopes.join(' '),);
+      url.searchParams.set('scope', provider.scopes.join(' '));
     }
 
     if (codeChallenge) {
       url.searchParams.set('code_challenge', codeChallenge);
-      url.searchParams.set('code_challenge_method', 'S256',);
+      url.searchParams.set('code_challenge_method', 'S256');
     }
 
     return {
@@ -106,12 +112,29 @@ export class OauthService {
    * The provider is resolved through the registry, allowing
    * the same flow to be reused across multiple services.
    */
-  async completeConnection(userId: string, serviceName: string,
-          code: string, codeVerifier: string | null) : Promise<void> {
+  async completeConnection(
+    userId: string,
+    serviceName: string,
+    code: string,
+    codeVerifier: string | null,
+  ): Promise<void> {
     const provider = this.providerRegistry.get(serviceName);
     const tokens: OAuthTokens = await this.tokenService.exchangeCode(
-      provider, code, codeVerifier);
+      provider,
+      code,
+      codeVerifier,
+    );
 
-    this.connectionService.saveTokens(userId, serviceName, tokens);
+    await this.connectionService.saveTokens(userId, serviceName, tokens);
+  }
+
+  /**
+   * Disconnects an OAuth service owned by an AREA user.
+   *
+   * Delegates token revocation and local deletion to the
+   * OAuth connection service.
+   */
+  async disconnectService(userId: string, serviceName: string): Promise<void> {
+    await this.connectionService.disconnect(userId, serviceName);
   }
 }
