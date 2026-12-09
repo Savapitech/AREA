@@ -1,4 +1,10 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { IsNull } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import type { User } from '../users/entities/user.entity';
@@ -123,6 +129,7 @@ describe('AuthService.login', () => {
 describe('AuthService.register', () => {
   const sendVerificationEmail = jest.fn();
   const save = jest.fn();
+  const remove = jest.fn();
   let service: AuthService;
 
   beforeEach(() => {
@@ -134,6 +141,7 @@ describe('AuthService.register', () => {
     const usersRepository = {
       create: (user: Partial<User>) => user,
       save,
+      delete: remove,
     };
     service = new AuthService(
       usersRepository as never,
@@ -165,6 +173,20 @@ describe('AuthService.register', () => {
     expect(sendVerificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'new-id' }),
     );
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('removes the account when the email cannot be sent, so the user can try again', async () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementationOnce(() => {});
+    sendVerificationEmail.mockRejectedValueOnce(new Error('ETIMEDOUT'));
+
+    await expect(
+      service.register({ email: 'new@area.dev', password: PASSWORD }),
+    ).rejects.toThrow(ServiceUnavailableException);
+    expect(remove).toHaveBeenCalledWith({
+      id: 'new-id',
+      emailVerifiedAt: IsNull(),
+    });
   });
 
   it('refuses an email already registered with a 409 and sends no email', async () => {
