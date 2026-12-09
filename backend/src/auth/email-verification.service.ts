@@ -24,6 +24,8 @@ export class EmailVerificationService {
       host: this.config.getOrThrow<string>('SMTP_HOST'),
       port: Number(this.config.getOrThrow<string>('SMTP_PORT')),
       secure: false,
+      connectionTimeout: 10_000,
+      socketTimeout: 30_000,
     });
   }
 
