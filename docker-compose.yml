@@ -29,6 +29,9 @@ services:
     image: area-backend:latest
     command: ["node", "dist/runner.js"]
     env_file: "backend/.env"
+    deploy:
+      replicas: ${RUNNER_REPLICAS:-1}
+    stop_grace_period: 1m
     networks:
       - db
       - queue
