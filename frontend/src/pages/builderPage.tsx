@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { canConnect } from '../components/builder/rules.ts';
+import { fetchCatalogue, type CatalogueService } from '../api/catalogue';
+import { NodePanel } from '../components/builder/nodesPanel';
 import {
   addEdge,
   Background,
@@ -15,12 +17,14 @@ import {
   type Edge,
 } from '@xyflow/react';
 import {
+  emptyNodeData,
   nodeTypes,
   type BuilderNode,
+  type BuilderNodeData,
 } from '../components/builder/nodesTypes.ts';
 import '@xyflow/react/dist/style.css';
 
-const NODE_GAP = 120;
+const NODE_GAP = 80;
 
 export function BuilderPage() {
   const { t } = useTranslation();
@@ -31,11 +35,26 @@ export function BuilderPage() {
       type: 'action',
       position: { x: 0, y: 0 },
       deletable: false,
-      data: {},
+      data: emptyNodeData(),
     },
   ]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const hasCondition = nodes.some((node) => node.type === 'condition');
+  const selectedNode = nodes.find((node) => node.selected);
+
+  function updateNodeData(id: string, data: BuilderNodeData) {
+    setNodes((current) =>
+      current.map((node) => (node.id === id ? { ...node, data } : node)),
+    );
+  }
+  const [catalogue, setCatalogue] = useState<CatalogueService[]>([]);
+  const [catalogueError, setCatalogueError] = useState(false);
+
+  useEffect(() => {
+    fetchCatalogue()
+      .then(setCatalogue)
+      .catch(() => setCatalogueError(true));
+  }, []);
 
   function addNode(kind: 'condition' | 'reaction') {
     setNodes((current) => [
@@ -44,7 +63,7 @@ export function BuilderPage() {
         id: crypto.randomUUID(),
         type: kind,
         position: { x: 0, y: current.length * NODE_GAP },
-        data: {},
+        data: emptyNodeData(),
       },
     ]);
   }
@@ -70,40 +89,52 @@ export function BuilderPage() {
           </p>
         </div>
       </header>
-      <div className='builder_canvas'>
-        <ReactFlow
-          isValidConnection={isValidConnection}
-          nodeTypes={nodeTypes}
-          onConnect={onConnect}
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          fitView
-          aria-label={t('builder.canvasLabel')}
-        >
-          <Panel position='top-left' className='builder_toolbar'>
-            <button
-              type='button'
-              className='btn btn-ghost'
-              onClick={() => addNode('reaction')}
-            >
-              <span aria-hidden='true'>+ </span>
-              {t('builder.addReaction')}
-            </button>
-            <button
-              type='button'
-              className='btn btn-ghost'
-              disabled={hasCondition}
-              onClick={() => addNode('condition')}
-            >
-              <span aria-hidden='true'>+ </span>
-              {t('builder.addCondition')}
-            </button>
-          </Panel>
-          <Background />
-          <Controls />
-        </ReactFlow>
+      {catalogueError && (
+        <p className='alert' role='alert'>
+          {t('builder.errors.catalogue')}
+        </p>
+      )}
+      <div className='builder'>
+        <div className='builder_canvas'>
+          <ReactFlow
+            isValidConnection={isValidConnection}
+            nodeTypes={nodeTypes}
+            onConnect={onConnect}
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            fitView
+            aria-label={t('builder.canvasLabel')}
+          >
+            <Panel position='top-left' className='builder_toolbar'>
+              <button
+                type='button'
+                className='btn btn-ghost'
+                onClick={() => addNode('reaction')}
+              >
+                <span aria-hidden='true'>+ </span>
+                {t('builder.addReaction')}
+              </button>
+              <button
+                type='button'
+                className='btn btn-ghost'
+                disabled={hasCondition}
+                onClick={() => addNode('condition')}
+              >
+                <span aria-hidden='true'>+ </span>
+                {t('builder.addCondition')}
+              </button>
+            </Panel>
+            <Background />
+            <Controls />
+          </ReactFlow>
+        </div>
+        <NodePanel
+          node={selectedNode}
+          catalogue={catalogue}
+          onChange={updateNodeData}
+        />
       </div>
     </div>
   );
