@@ -1,24 +1,44 @@
-import { Handle, Position } from '@xyflow/react';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
+import type { BuilderNode, BuilderNodeData } from './nodesTypes';
 
-export function TriggerNode() {
+function NodeOperation({ data }: { data: BuilderNodeData }) {
+  const { t } = useTranslation();
+
+  if (!data.service || !data.operation) {
+    return (
+      <span className='builder-node_operation'>
+        {t('builder.notConfigured')}
+      </span>
+    );
+  }
+  return (
+    <span className='builder-node_operation'>
+      {data.service} · {data.operation}
+    </span>
+  );
+}
+
+export function TriggerNode({ data }: NodeProps<BuilderNode>) {
   const { t } = useTranslation();
 
   return (
     <div className='builder-node'>
       <span className='builder-node_title'>{t('builder.trigger')}</span>
+      <NodeOperation data={data} />
       <Handle type='source' position={Position.Bottom} />
     </div>
   );
 }
 
-export function ConditionNode() {
+export function ConditionNode({ data }: NodeProps<BuilderNode>) {
   const { t } = useTranslation();
 
   return (
     <div className='builder-node'>
       <Handle type='target' position={Position.Top} />
       <span className='builder-node_title'>{t('builder.condition')}</span>
+      <NodeOperation data={data} />
       <div className='builder-node_branches'>
         <span>{t('builder.branchTrue')}</span>
         <span>{t('builder.branchFalse')}</span>
@@ -39,13 +59,14 @@ export function ConditionNode() {
   );
 }
 
-export function ReactionNode() {
+export function ReactionNode({ data }: NodeProps<BuilderNode>) {
   const { t } = useTranslation();
 
   return (
     <div className='builder-node'>
       <Handle type='target' position={Position.Top} />
       <span className='builder-node_title'>{t('builder.reaction')}</span>
+      <NodeOperation data={data} />
       <Handle type='source' position={Position.Bottom} />
     </div>
   );
