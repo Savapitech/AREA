@@ -107,7 +107,9 @@
       "empty": "Sélectionnez un nœud pour le configurer.",
       "operation": "Opération",
       "choose": "Choisir une opération",
-      "noOperation": "Aucune opération n'est encore disponible pour ce type de nœud."
+      "noOperation": "Aucune opération n'est encore disponible pour ce type de nœud.",
+      "params": "Paramètres",
+      "requiredHint": "Les champs marqués d'un * sont obligatoires."
     },
     "errors": {
       "catalogue": "Impossible de charger la liste des services. Réessayez."

@@ -103,7 +103,9 @@
       "empty": "Select a node to configure it.",
       "operation": "Operation",
       "choose": "Choose an operation",
-      "noOperation": "No operation is available for this kind of node yet."
+      "noOperation": "No operation is available for this kind of node yet.",
+      "params": "Parameters",
+      "requiredHint": "Fields marked with * are required."
     },
     "errors": {
       "catalogue": "Could not load the list of services. Try again."

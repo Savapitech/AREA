@@ -417,6 +417,38 @@ a.btn {
   background: var(--bg);
 }
 
+.builder_params {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.builder_params legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+.field-checkbox {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.field-checkbox input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.field-checkbox .field_hint {
+  grid-column: 2;
+}
+
 .builder-node {
   min-width: 10rem;
   padding: 0.75rem 1rem;
