@@ -10,6 +10,7 @@ export function MainLayout() {
       <header className='main-layout_header'>
         <nav className='main-layout_nav'>
           <Link to='/'>{t('nav.home')}</Link>
+          <Link to='/workflows'>{t('nav.workflows')}</Link>
         </nav>
         <LanguageSwitcher />
       </header>

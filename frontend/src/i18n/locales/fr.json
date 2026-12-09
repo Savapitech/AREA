@@ -62,9 +62,33 @@
     "loading": "Chargement...",
     "requiredFields": "Tous les champs sont obligatoires."
   },
-  "nav": { "home": "Accueil" },
+  "nav": { "home": "Accueil", "workflows": "Workflows" },
   "home": {
     "welcome": "Bienvenue {{email}}",
     "logout": "Se déconnecter"
+  },
+  "workflows": {
+    "title": "Mes workflows",
+    "count_one": "{{count}} workflow",
+    "count_other": "{{count}} workflows",
+    "active_one": "{{count}} actif",
+    "active_other": "{{count}} actifs",
+    "new": "Nouveau workflow",
+    "enabled": "Actif",
+    "disabled": "Inactif",
+    "edit": "Modifier",
+    "editLabel": "Modifier {{name}}",
+    "empty": "Vous n'avez pas encore de workflow.",
+    "toggleLabel": "Activer le workflow {{name}}",
+    "errors": {
+      "load": "Impossible de charger les workflows.",
+      "invalid": "Ce workflow est incomplet, complétez-le avant de l'activer.",
+      "toggle": "Impossible de changer l'état du workflow. Réessayez.",
+      "delete": "Impossible de supprimer le workflow. Réessayez."
+    },
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer {{name}}",
+    "deleteConfirm": "Supprimer le workflow « {{name}} » ? Cette action est irréversible.",
+    "deleted": "Workflow « {{name}} » supprimé."
   }
 }

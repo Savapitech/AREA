@@ -58,9 +58,33 @@
     "loading": "Loading...",
     "requiredFields": "All fields are required."
   },
-  "nav": { "home": "Home" },
+  "nav": { "home": "Home", "workflows": "Workflows" },
   "home": {
     "welcome": "Welcome {{email}}",
     "logout": "Log out"
+  },
+  "workflows": {
+    "title": "My workflows",
+    "count_one": "{{count}} workflow",
+    "count_other": "{{count}} workflows",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} active",
+    "new": "New workflow",
+    "enabled": "Active",
+    "disabled": "Inactive",
+    "edit": "Edit",
+    "editLabel": "Edit {{name}}",
+    "empty": "You don't have any workflow yet.",
+    "toggleLabel": "Enable workflow {{name}}",
+    "errors": {
+      "load": "Could not load your workflows.",
+      "invalid": "This workflow is incomplete, finish it before enabling it.",
+      "toggle": "Could not change the workflow state. Try again.",
+      "delete": "Could not delete the workflow. Try again."
+    },
+    "delete": "Delete",
+    "deleteLabel": "Delete {{name}}",
+    "deleteConfirm": "Delete the workflow \"{{name}}\"? This cannot be undone.",
+    "deleted": "Workflow \"{{name}}\" deleted."
   }
 }
