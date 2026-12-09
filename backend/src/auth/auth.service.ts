@@ -1,11 +1,13 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
 import { EmailVerificationService } from './email-verification.service';
@@ -17,6 +19,8 @@ const DUMMY_HASH =
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
@@ -51,7 +55,22 @@ export class AuthService {
 
       throw error;
     }
-    await this.emailVerificationService.sendVerificationEmail(savedUser);
+    try {
+      await this.emailVerificationService.sendVerificationEmail(savedUser);
+    } catch (error: unknown) {
+      this.logger.error(
+        `Verification email not sent: ${(error as Error).message}`,
+      );
+      // Without this email the account can never be verified, and it would
+      // keep the address from being registered again.
+      await this.usersRepository.delete({
+        id: savedUser.id,
+        emailVerifiedAt: IsNull(),
+      });
+      throw new ServiceUnavailableException(
+        'The verification email could not be sent, try again later.',
+      );
+    }
     return {
       id: savedUser.id,
       email: savedUser.email,

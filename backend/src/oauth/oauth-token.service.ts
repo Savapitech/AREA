@@ -1,4 +1,5 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
+import { thirdPartyFetch } from '../common/third-party-fetch';
 import {
   OAuthProvider,
   OAuthTokens,
@@ -44,7 +45,7 @@ export class OAuthTokenService {
     let response: Response;
 
     try {
-      response = await fetch(provider.tokenUrl, {
+      response = await thirdPartyFetch(provider.tokenUrl, {
         method: 'POST',
         headers: {
           'Content-type': 'application/x-www-form-urlencoded',
@@ -52,7 +53,6 @@ export class OAuthTokenService {
         },
         body: body.toString(),
         redirect: 'error',
-        signal: AbortSignal.timeout(10_000),
       });
     } catch {
       throw new BadGatewayException('OAuth token endpoint unavailable');
@@ -125,7 +125,7 @@ export class OAuthTokenService {
     let response: Response;
 
     try {
-      response = await fetch(provider.tokenUrl, {
+      response = await thirdPartyFetch(provider.tokenUrl, {
         method: 'POST',
         headers: {
           'Content-type': 'application/x-www-form-urlencoded',
@@ -133,7 +133,6 @@ export class OAuthTokenService {
         },
         body: body.toString(),
         redirect: 'error',
-        signal: AbortSignal.timeout(10_000),
       });
     } catch {
       throw new BadGatewayException('OAuth token refresh endpoint unavailable');
@@ -233,7 +232,7 @@ export class OAuthTokenService {
     let response: Response;
 
     try {
-      response = await fetch(provider.revocationUrl, {
+      response = await thirdPartyFetch(provider.revocationUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -241,7 +240,6 @@ export class OAuthTokenService {
         },
         body: body.toString(),
         redirect: 'error',
-        signal: AbortSignal.timeout(10_000),
       });
     } catch {
       throw new BadGatewayException(
