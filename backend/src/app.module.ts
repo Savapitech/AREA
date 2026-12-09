@@ -14,6 +14,7 @@ import { HealthModule } from './health/health.module';
 import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
+import { GithubModule } from './services/github/github.module';
 import { OpenApiModule } from './openapi/openapi.module';
 
 import { RunsModule } from './runs/runs.module';
@@ -49,6 +50,7 @@ import { typeOrmOptions } from './database/typeorm-options';
     NodesModule,
     DebugModule,
     OauthModule,
+    GithubModule,
     RunsModule,
     WorkflowsModule,
   ],
