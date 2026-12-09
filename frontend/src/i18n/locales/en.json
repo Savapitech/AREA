@@ -5,6 +5,7 @@
       "email": "Email address",
       "password": "Password",
       "submit": "Sign in",
+      "submitting": "Signing in...",
       "noAccount": "Don't have an account?",
       "registerLink": "Create an account"
     },

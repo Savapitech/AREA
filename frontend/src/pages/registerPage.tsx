@@ -11,7 +11,7 @@ type Errors = {
   form?: string;
 };
 
-const EMAIL_PATTERN = /^((?!\.)[\w\-_.]*[^.])(@\w+)(\.\w+(\.\w+)?[^.\W])$/gm;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -61,6 +61,7 @@ export function RegisterPage() {
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
       focusFirstError(clientErrors);
+      return;
     }
     setErrors({});
     setLoading(true);
