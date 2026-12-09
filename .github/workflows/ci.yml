@@ -75,6 +75,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
       - uses: cedvdb/action-flutter-build-android@v1
         with:
           working-directory: mobile
