@@ -68,6 +68,174 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/health': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HealthController_health'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/about.json': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Services, Actions, REActions and conditions the server offers. Public. */
+    get: operations['AboutController_about'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/oauth/{service}/connect': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Starts an OAuth authorization request for a registered service.
+     *     The AREA JWT identifies the user starting the connection.
+     *
+     *     Temporary HttpOnly cookies bind the authorization callback
+     *     to the browser that initiated the request.
+     */
+    get: operations['OauthController_connect'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/oauth/{service}/callback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Compares two OAuth states without using a regular string comparison.
+     *     Both values must have the expected base64url format and length.
+     */
+    get: operations['OauthController_callback'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/oauth/{service}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Disconnects a delegated OAuth service for the authenticated user.
+     *
+     *     Provider-side revocation is attempted before local token deletion.
+     */
+    delete: operations['OauthController_disconnect'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/workflows': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Lists the authenticated user's workflows. */
+    get: operations['WorkflowsController_findAll'];
+    put?: never;
+    /** Creates a workflow for the authenticated user. */
+    post: operations['WorkflowsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/workflows/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Retrieves a workflow owned by the authenticated user. */
+    get: operations['WorkflowsController_findOne'];
+    put?: never;
+    post?: never;
+    /** Deletes a workflow owned by the authenticated user. */
+    delete: operations['WorkflowsController_remove'];
+    options?: never;
+    head?: never;
+    /** Updates an existing workflow. */
+    patch: operations['WorkflowsController_update'];
+    trace?: never;
+  };
+  '/workflows/{id}/enable': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Enables a workflow. */
+    patch: operations['WorkflowsController_enable'];
+    trace?: never;
+  };
+  '/workflows/{id}/disable': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Disables a workflow. */
+    patch: operations['WorkflowsController_disable'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -81,6 +249,192 @@ export interface components {
       /** Format: email */
       email: string;
       password: string;
+    };
+    AboutClientDto: {
+      host: string;
+    };
+    AboutParamDto: {
+      name: string;
+      /** @enum {string} */
+      type: 'string' | 'number' | 'boolean';
+      required: boolean;
+      description: string;
+    };
+    AboutNodeDto: {
+      /** @description Operation name, unique inside its service. */
+      name: string;
+      description: string;
+      params: components['schemas']['AboutParamDto'][];
+      /** @description Keys later nodes may reference with `{{ node.key }}`. */
+      outputKeys: string[];
+    };
+    AboutServiceDto: {
+      name: string;
+      actions: components['schemas']['AboutNodeDto'][];
+      reactions: components['schemas']['AboutNodeDto'][];
+      conditions: components['schemas']['AboutNodeDto'][];
+    };
+    AboutServerDto: {
+      /** @description Unix time in seconds. */
+      current_time: number;
+      services: components['schemas']['AboutServiceDto'][];
+    };
+    AboutDto: {
+      /** @description Version of this format. */
+      version: number;
+      client: components['schemas']['AboutClientDto'];
+      server: components['schemas']['AboutServerDto'];
+    };
+    WorkflowNodeDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      type: 'action' | 'condition' | 'reaction';
+      service: string;
+      operation: string;
+      config?: {
+        [key: string]: unknown;
+      };
+      position?: number;
+    };
+    WorkflowEdgeDto: {
+      /** Format: uuid */
+      sourceNodeId: string;
+      /** Format: uuid */
+      targetNodeId: string;
+      /** @enum {string|null} */
+      branch?: 'true' | 'false' | null;
+    };
+    WorkflowGraphDto: {
+      nodes: components['schemas']['WorkflowNodeDto'][];
+      edges: components['schemas']['WorkflowEdgeDto'][];
+    };
+    CreateWorkflowDto: {
+      name: string;
+      graph: components['schemas']['WorkflowGraphDto'];
+    };
+    ExternalIdentity: {
+      id: string;
+      userId: string;
+      provider: string;
+      providerUserId: string;
+      /** Format: date-time */
+      createdAt: string;
+      user: components['schemas']['User'];
+    };
+    ServiceSubscription: {
+      id: string;
+      userId: string;
+      serviceName: string;
+      accessToken: string | null;
+      refreshToken: string | null;
+      reconnectRequired: boolean;
+      /** Format: date-time */
+      expiresAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      user: components['schemas']['User'];
+    };
+    User: {
+      id: string;
+      email: string;
+      passwordHash: string | null;
+      /** Format: date-time */
+      emailVerifiedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      externalIdentities: components['schemas']['ExternalIdentity'][];
+      serviceSubscriptions: components['schemas']['ServiceSubscription'][];
+    };
+    Edge: {
+      id: string;
+      workflowId: string;
+      sourceNodeId: string;
+      targetNodeId: string;
+      /** @enum {string|null} */
+      branch: 'true' | 'false' | null;
+      workflow: components['schemas']['Workflow'];
+      sourceNode: components['schemas']['Node'];
+      targetNode: components['schemas']['Node'];
+    };
+    NodeResult: {
+      id: string;
+      runId: string;
+      nodeId: string;
+      status: string;
+      output: {
+        [key: string]: unknown;
+      } | null;
+      error: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      run: components['schemas']['Run'];
+      node: components['schemas']['Node'];
+    };
+    Run: {
+      id: string;
+      workflowId: string;
+      /** @enum {string} */
+      status: 'queued' | 'running' | 'succeeded' | 'failed';
+      /** @description What the Action detected, turned by the trigger node into its declared keys. */
+      event: {
+        [key: string]: unknown;
+      };
+      /**
+       * Format: date-time
+       * @description When the API recorded the run and put it in the queue.
+       */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description When a runner took it, null while it waits in the queue.
+       */
+      startedAt: string | null;
+      /** Format: date-time */
+      finishedAt: string | null;
+      workflow: components['schemas']['Workflow'];
+      nodeResults: components['schemas']['NodeResult'][];
+    };
+    Workflow: {
+      id: string;
+      userId: string;
+      name: string;
+      enabled: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      user: components['schemas']['User'];
+      nodes: components['schemas']['Node'][];
+      edges: components['schemas']['Edge'][];
+      runs: components['schemas']['Run'][];
+    };
+    Node: {
+      id: string;
+      workflowId: string;
+      name: string;
+      type: string;
+      service: string;
+      operation: string;
+      config: {
+        [key: string]: unknown;
+      };
+      position: number;
+      /** Format: date-time */
+      createdAt: string;
+      workflow: components['schemas']['Workflow'];
+      outgoingEdges: components['schemas']['Edge'][];
+      incommingEdges: components['schemas']['Edge'][];
+      results: components['schemas']['NodeResult'][];
+    };
+    UpdateWorkflowDto: {
+      name?: string;
+      graph?: components['schemas']['WorkflowGraphDto'];
     };
   };
   responses: never;
@@ -166,6 +520,254 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  HealthController_health: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': string;
+        };
+      };
+    };
+  };
+  AboutController_about: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AboutDto'];
+        };
+      };
+    };
+  };
+  OauthController_connect: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        service: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OauthController_callback: {
+    parameters: {
+      query?: {
+        error?: unknown;
+        state?: unknown;
+        code?: unknown;
+      };
+      header?: never;
+      path: {
+        service: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OauthController_disconnect: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        service: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkflowsController_findAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'][];
+        };
+      };
+    };
+  };
+  WorkflowsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWorkflowDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'];
+        };
+      };
+    };
+  };
+  WorkflowsController_findOne: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'];
+        };
+      };
+    };
+  };
+  WorkflowsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkflowsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateWorkflowDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'];
+        };
+      };
+    };
+  };
+  WorkflowsController_enable: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'];
+        };
+      };
+    };
+  };
+  WorkflowsController_disable: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'];
+        };
       };
     };
   };

@@ -31,5 +31,9 @@ import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
     OAuthConnectionService,
     OAuthTokenCipherService,
   ],
+  exports: [
+    OAuthConnectionService,
+    OAuthProviderRegistry,
+  ],
 })
 export class OauthModule {}

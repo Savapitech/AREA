@@ -1,0 +1,335 @@
+import { Test } from '@nestjs/testing';
+import { NodesModule } from '../../nodes/nodes.module';
+import { NodeRegistry } from '../../nodes/node-registry.service';
+import { GithubClient } from './github.client';
+import { GithubModule } from './github.module';
+import {
+  GithubIssueOpenedAction,
+  GithubPullRequestOpenedAction,
+  GithubReleasePublishedAction,
+} from './github.nodes';
+
+function requestUrl(input: string | URL | Request): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.toString();
+  return input.url;
+}
+
+describe('GithubClient', () => {
+  const originalFetch = global.fetch;
+  let client: GithubClient;
+  let fetchSpy: jest.SpiedFunction<typeof fetch>;
+
+  beforeEach(() => {
+    global.fetch = originalFetch;
+    client = new GithubClient();
+    fetchSpy = jest.spyOn(global, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+    global.fetch = originalFetch;
+  });
+
+  it('fetches all issues sorted by creation date, filters out pull requests, and exposes createdAt', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json([
+        {
+          id: 101,
+          number: 1,
+          title: 'Real issue',
+          body: 'Issue body',
+          html_url: 'https://github.com/Savapitech/AREA/issues/1',
+          user: { login: 'alice' },
+          created_at: '2026-12-08T10:00:00Z',
+        },
+        {
+          id: 102,
+          number: 2,
+          title: 'PR disguised as issue',
+          body: null,
+          html_url: 'https://github.com/Savapitech/AREA/pull/2',
+          user: { login: 'bob' },
+          created_at: '2026-12-08T11:00:00Z',
+          pull_request: {
+            url: 'https://api.github.com/repos/Savapitech/AREA/pulls/2',
+          },
+        },
+      ]),
+    );
+
+    const issues = await client.getIssues('gh-token', 'Savapitech', 'AREA');
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/issues?state=all&sort=created&direction=desc',
+    );
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+
+    const headers = new Headers(init?.headers);
+    expect(headers.get('Authorization')).toBe('Bearer gh-token');
+    expect(headers.get('Accept')).toBe('application/vnd.github+json');
+    expect(headers.get('User-Agent')).toBe('AREA-App');
+
+    expect(issues).toEqual([
+      {
+        id: '101',
+        number: 1,
+        title: 'Real issue',
+        body: 'Issue body',
+        url: 'https://github.com/Savapitech/AREA/issues/1',
+        author: 'alice',
+        createdAt: '2026-12-08T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('fetches all pull requests sorted by creation date and exposes createdAt', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json([
+        {
+          id: 201,
+          number: 12,
+          title: 'Add GitHub nodes',
+          body: null,
+          html_url: 'https://github.com/Savapitech/AREA/pull/12',
+          user: { login: 'arthur' },
+          created_at: '2026-12-08T12:30:00Z',
+        },
+      ]),
+    );
+
+    const pulls = await client.getPullRequests(
+      'gh-token',
+      'Savapitech',
+      'AREA',
+    );
+
+    const [input] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/pulls?state=all&sort=created&direction=desc',
+    );
+    expect(pulls).toEqual([
+      {
+        id: '201',
+        number: 12,
+        title: 'Add GitHub nodes',
+        body: '',
+        url: 'https://github.com/Savapitech/AREA/pull/12',
+        author: 'arthur',
+        createdAt: '2026-12-08T12:30:00Z',
+      },
+    ]);
+  });
+
+  it('filters out draft releases and exposes publishedAt from published_at', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json([
+        {
+          id: 301,
+          tag_name: 'v1.0.0-rc1',
+          name: 'Draft release',
+          body: 'WIP',
+          draft: true,
+          html_url:
+            'https://github.com/Savapitech/AREA/releases/tag/v1.0.0-rc1',
+          author: { login: 'arthur' },
+          created_at: '2026-12-07T08:00:00Z',
+          published_at: null,
+        },
+        {
+          id: 302,
+          tag_name: 'v1.0.0',
+          name: 'First release',
+          body: 'Changelog',
+          draft: false,
+          html_url: 'https://github.com/Savapitech/AREA/releases/tag/v1.0.0',
+          author: { login: 'arthur' },
+          created_at: '2026-12-07T09:00:00Z',
+          published_at: '2026-12-08T15:45:00Z',
+        },
+      ]),
+    );
+
+    const releases = await client.getReleases('gh-token', 'Savapitech', 'AREA');
+
+    expect(releases).toEqual([
+      {
+        id: '302',
+        tagName: 'v1.0.0',
+        name: 'First release',
+        body: 'Changelog',
+        url: 'https://github.com/Savapitech/AREA/releases/tag/v1.0.0',
+        author: 'arthur',
+        publishedAt: '2026-12-08T15:45:00Z',
+      },
+    ]);
+  });
+
+  it('encodes owner and repo segments in request URLs', async () => {
+    fetchSpy.mockResolvedValueOnce(Response.json([]));
+
+    await client.getIssues('gh-token', 'a/b', '../secret');
+
+    const [input] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/a%2Fb/..%2Fsecret/issues?state=all&sort=created&direction=desc',
+    );
+  });
+
+  it('preserves Headers instances passed to request while setting auth headers', async () => {
+    fetchSpy.mockResolvedValueOnce(Response.json({ ok: true }));
+
+    const customHeaders = new Headers({ 'X-GitHub-Api-Version': '2022-11-28' });
+    await (
+      client as unknown as {
+        request: <T>(
+          token: string,
+          path: string,
+          init?: RequestInit,
+        ) => Promise<T>;
+      }
+    ).request('gh-token', '/user', { headers: customHeaders });
+
+    const [, init] = fetchSpy.mock.calls[0];
+    const sentHeaders = new Headers(init?.headers);
+    expect(sentHeaders.get('X-GitHub-Api-Version')).toBe('2022-11-28');
+    expect(sentHeaders.get('Authorization')).toBe('Bearer gh-token');
+  });
+
+  it('throws a descriptive error on non-2xx GitHub responses', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response('Bad credentials', { status: 401 }),
+    );
+
+    await expect(
+      client.getIssues('bad-token', 'Savapitech', 'AREA'),
+    ).rejects.toThrow('GitHub API error 401: Bad credentials');
+  });
+});
+
+describe('GitHub Action nodes', () => {
+  const issueOpened = new GithubIssueOpenedAction();
+  const prOpened = new GithubPullRequestOpenedAction();
+  const releasePublished = new GithubReleasePublishedAction();
+  const nodes = [issueOpened, prOpened, releasePublished] as const;
+
+  it.each(nodes)(
+    'accepts valid owner and repo parameters for $operation',
+    (node) => {
+      expect(
+        node.validate({ owner: 'Savapitech', repo: 'AREA_2.0-mobile' }),
+      ).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['path traversal in owner', { owner: 'x/../../user', repo: 'repos' }],
+    ['path traversal in repo', { owner: 'user', repo: 'x/../../user/repos' }],
+    ['single dot repo', { owner: 'Savapitech', repo: '.' }],
+    ['double dot repo', { owner: 'Savapitech', repo: '..' }],
+    ['leading hyphen in owner', { owner: '-Savapitech', repo: 'AREA' }],
+    ['trailing hyphen in owner', { owner: 'Savapitech-', repo: 'AREA' }],
+    ['whitespace in repo', { owner: 'Savapitech', repo: 'my repo' }],
+  ])('rejects malicious or invalid repository payload: %s', (_, payload) => {
+    for (const node of nodes) {
+      expect(node.validate(payload).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('returns the exact declared outputKeys with consistent types on GithubIssueOpenedAction', async () => {
+    const output = await issueOpened.execute({
+      config: { owner: 'Savapitech', repo: 'AREA' },
+      event: {
+        id: '101',
+        number: 42,
+        title: 'Bug report',
+        body: 'Steps to reproduce',
+        url: 'https://github.com/Savapitech/AREA/issues/42',
+        author: 'alice',
+        createdAt: '2026-12-08T10:00:00Z',
+      },
+      userId: 'user-1',
+    });
+
+    expect(Object.keys(output)).toEqual(issueOpened.outputKeys);
+    expect(output).toEqual({
+      number: 42,
+      title: 'Bug report',
+      body: 'Steps to reproduce',
+      url: 'https://github.com/Savapitech/AREA/issues/42',
+      author: 'alice',
+    });
+
+    const fallback = await issueOpened.execute({
+      config: { owner: 'Savapitech', repo: 'AREA' },
+      userId: 'user-1',
+    });
+    expect(Object.keys(fallback)).toEqual(issueOpened.outputKeys);
+    expect(typeof fallback.number).toBe('number');
+    expect(fallback.number).toBe(0);
+  });
+
+  it('returns the exact declared outputKeys with consistent types on GithubPullRequestOpenedAction', async () => {
+    const output = await prOpened.execute({
+      config: { owner: 'Savapitech', repo: 'AREA' },
+      event: {
+        number: 7,
+        title: 'Fix lint',
+        body: 'Details',
+        url: 'https://github.com/Savapitech/AREA/pull/7',
+        author: 'bob',
+      },
+      userId: 'user-1',
+    });
+
+    expect(Object.keys(output)).toEqual(prOpened.outputKeys);
+    expect(typeof output.number).toBe('number');
+    expect(output.number).toBe(7);
+  });
+
+  it('returns the exact declared outputKeys on GithubReleasePublishedAction', async () => {
+    const output = await releasePublished.execute({
+      config: { owner: 'Savapitech', repo: 'AREA' },
+      event: {
+        id: '302',
+        tagName: 'v1.0.0',
+        name: 'Release 1.0.0',
+        body: 'Notes',
+        url: 'https://github.com/Savapitech/AREA/releases/tag/v1.0.0',
+        author: 'arthur',
+        publishedAt: '2026-12-08T15:45:00Z',
+      },
+      userId: 'user-1',
+    });
+
+    expect(Object.keys(output)).toEqual(releasePublished.outputKeys);
+    expect(output).toEqual({
+      tagName: 'v1.0.0',
+      name: 'Release 1.0.0',
+      body: 'Notes',
+      url: 'https://github.com/Savapitech/AREA/releases/tag/v1.0.0',
+      author: 'arthur',
+    });
+  });
+});
+
+describe('GithubModule', () => {
+  it('registers all GitHub actions in NodeRegistry and exports GithubClient', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [NodesModule, GithubModule],
+    }).compile();
+    await moduleRef.init();
+
+    const registry = moduleRef.get(NodeRegistry);
+    expect(registry.get('github', 'issue_opened')).toBeDefined();
+    expect(registry.get('github', 'pull_request_opened')).toBeDefined();
+    expect(registry.get('github', 'release_published')).toBeDefined();
+
+    const client = moduleRef.get(GithubClient);
+    expect(client).toBeInstanceOf(GithubClient);
+
+    await moduleRef.close();
+  });
+});

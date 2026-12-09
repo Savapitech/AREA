@@ -17,7 +17,7 @@ env:
 
 jobs:
   check_the_repository_state:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Get branch name
@@ -30,7 +30,7 @@ jobs:
           ref: ${{ steps.branch-names.outputs.head_ref_branch }}
 
   commit_lint:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - uses: actions/checkout@v6
@@ -70,10 +70,13 @@ jobs:
         run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
 
   build_mobile_android:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - uses: actions/checkout@v6
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
 
       - uses: cedvdb/action-flutter-build-android@v1
         with:
@@ -88,7 +91,7 @@ jobs:
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
 
   openapi_contract:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -110,7 +113,7 @@ jobs:
         run: npm run test:openapi
 
   docker_compose_test:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -120,6 +123,10 @@ jobs:
         run: |
           cp backend/.env.example backend/.env
           cp frontend/.env.example frontend/.env
+
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          sed -i "s/^OAUTH_TOKEN_ENCRYPTION_KEY=.*/OAUTH_TOKEN_ENCRYPTION_KEY=$key/" backend/.env
 
       - name: Start services with Docker Compose
         run: docker compose up --build -d
@@ -132,7 +139,7 @@ jobs:
   sync_repository:
     needs: [ check_the_repository_state, commit_lint, docker_compose_test, build_mobile_ios, build_mobile_android, openapi_contract ]
     if: ${{ (!github.event.pull_request) && (github.ref_name == 'main') && (vars.GH_TARGET_REPO) }}
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - name: Checkout
         uses: actions/checkout@v6

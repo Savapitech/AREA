@@ -16,17 +16,17 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     env:
       DOXYGEN_VERSION: 1.12.0
 
     steps:
       - uses: actions/checkout@v6
 
-      - name: Install Graphviz
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y graphviz
+      # - name: Install Graphviz
+      #   run: |
+      #     sudo apt-get update
+      #     sudo apt-get install -y graphviz
 
       - name: Cache Doxygen
         uses: actions/cache@v4
@@ -63,7 +63,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     permissions:
       pages: write
       id-token: write

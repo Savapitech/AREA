@@ -7,6 +7,7 @@ import { CheckEmailPage } from '../pages/checkEmailPage';
 import { HomePage } from '../pages/homePage';
 import { ProtectedRoute } from './protectedRoutes';
 import { ConfirmPage } from '../pages/confirmPage';
+import { WorkflowsPage } from '../pages/workflowPage';
 
 export const router = createBrowserRouter([
   {
@@ -23,7 +24,10 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <MainLayout />,
-        children: [{ path: '/', element: <HomePage /> }],
+        children: [
+          { path: '/', element: <HomePage /> },
+          { path: '/workflows', element: <WorkflowsPage /> },
+        ],
       },
     ],
   },
