@@ -14,3 +14,18 @@ export async function fetchWorkflows(): Promise<Workflow[]> {
   }
   return data;
 }
+
+export async function setWorkflowEnabled(
+  id: string,
+  enabled: boolean,
+): Promise<boolean> {
+  const options = { params: { path: { id } } };
+  const { data, error, response } = enabled
+    ? await api.PATCH('/workflows/{id}/enable', options)
+    : await api.PATCH('/workflows/{id}/disable', options);
+
+  if (error || !data) {
+    throw new Error(response?.status === 400 ? 'invalid' : 'unknown');
+  }
+  return data.enabled;
+}

@@ -75,6 +75,11 @@
     "edit": "Edit",
     "editLabel": "Edit {{name}}",
     "empty": "You don't have any workflow yet.",
-    "errors": { "load": "Could not load your workflows." }
+    "toggleLabel": "Enable workflow {{name}}",
+    "errors": {
+      "load": "Could not load your workflows.",
+      "invalid": "This workflow is incomplete, finish it before enabling it.",
+      "toggle": "Could not change the workflow state. Try again."
+    }
   }
 }

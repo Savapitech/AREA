@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { fetchWorkflows, type Workflow } from '../api/workflow';
+import {
+  fetchWorkflows,
+  setWorkflowEnabled,
+  type Workflow,
+} from '../api/workflow';
 
 export function WorkflowsPage() {
   const { t } = useTranslation();
@@ -10,6 +14,11 @@ export function WorkflowsPage() {
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [toggleError, setToggleError] = useState<{
+    id: string;
+    key: string;
+  } | null>(null);
 
   useEffect(() => {
     fetchWorkflows()
@@ -20,6 +29,26 @@ export function WorkflowsPage() {
 
   if (loading) {
     return <p>{t('common.loading')}</p>;
+  }
+
+  async function handleToggle(workflow: Workflow) {
+    setPendingId(workflow.id);
+    setToggleError(null);
+
+    try {
+      const enabled = await setWorkflowEnabled(workflow.id, !workflow.enabled);
+      setWorkflows((current) =>
+        current.map((w) => (w.id === workflow.id ? { ...w, enabled } : w)),
+      );
+    } catch (err) {
+      const key =
+        err instanceof Error && err.message === 'invalid'
+          ? 'workflows.errors.invalid'
+          : 'workflows.errors.toggle';
+      setToggleError({ id: workflow.id, key });
+    } finally {
+      setPendingId(null);
+    }
   }
 
   const activeCount = workflows.filter((w) => w.enabled).length;
@@ -53,11 +82,24 @@ export function WorkflowsPage() {
         {workflows.map((workflow) => (
           <li key={workflow.id} className='workflow-card'>
             <h2 className='workflow-card_name'>{workflow.name}</h2>
-            <span className='workflow-card_status'>
-              {workflow.enabled
-                ? t('workflows.enabled')
-                : t('workflows.disabled')}
-            </span>
+            <div className='workflow-card_toggle'>
+              <button
+                type='button'
+                role='switch'
+                className='switch'
+                aria-checked={workflow.enabled}
+                aria-label={t('workflows.toggleLabel', { name: workflow.name })}
+                disabled={pendingId === workflow.id}
+                onClick={() => handleToggle(workflow)}
+              >
+                <span className='switch_thumb' aria-hidden='true' />
+              </button>
+              <span className='workflow-card_status' aria-hidden='true'>
+                {workflow.enabled
+                  ? t('workflows.enabled')
+                  : t('workflows.disabled')}
+              </span>
+            </div>
             <Link
               to={`/workflows/${workflow.id}`}
               className='btn btn-ghost'
@@ -65,6 +107,11 @@ export function WorkflowsPage() {
             >
               {t('workflows.edit')}
             </Link>
+            {toggleError?.id === workflow.id && (
+              <p className='field_error workflow-card_error' role='alert'>
+                {t(toggleError.key)}
+              </p>
+            )}
           </li>
         ))}
       </ul>

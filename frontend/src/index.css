@@ -314,6 +314,53 @@ a.btn {
   color: var(--text-muted);
 }
 
+.workflow-card_toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.workflow-card_error {
+  flex-basis: 100%;
+}
+
+.switch {
+  position: relative;
+  width: 3rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 999px;
+  background: var(--border-control);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.switch_thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+
+.switch[aria-checked='true'] .switch_thumb {
+  transform: translateX(1.25rem);
+}
+
 @media (max-width: 480px) {
   .card {
     padding: 1.5rem 0;
