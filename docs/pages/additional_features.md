@@ -16,7 +16,7 @@ points**. We selected **20**.
 | -- | ------- | -----: | ----- | ---------------------------- |
 | ENG-ASYNC | Asynchronous execution | 3 | Savinien | A slow partner must not slow the API or lose a run: workflows run in separate runners fed by a queue (see @ref workflow_runners). |
 | ENG-RETRY | Retries and idempotency | 2 | Savinien | A transient error is retried with growing delays, a REAction never has its side effect twice, and a run that keeps failing is kept to be inspected and replayed. |
-| SEC-CRYPTO | Encryption at rest | 2 | Titouan | A dump of the database must not reveal the OAuth tokens of the users: they are encrypted with an authenticated cipher, with a key outside the code and the database. |
+| SEC-CRYPTO | Encryption at rest | 2 | Titouan | A dump of the database must not reveal the OAuth tokens of the users: they are encrypted with an authenticated cipher, with a key outside the code and the database (see @ref token_encryption). |
 | SYS-BACKUP | Backup and restore | 2 | Titouan | Scheduled PostgreSQL backups, stored outside its container, and one command that restores them. |
 | SYS-HEALTH | Health checks | 1 | Titouan | One endpoint that names the failing dependency (database, identity providers, queue and runners) in under a second. |
 | SYS-K8S | Container orchestration | 3 | Arthur | The product runs on a Kubernetes cluster with several server replicas and keeps answering when one is deleted. |

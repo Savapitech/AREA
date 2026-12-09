@@ -177,8 +177,8 @@ OAUTH_TOKEN_ENCRYPTION_KEY=<64_HEXADECIMAL_CHARACTERS>
 The key must never be committed to the repository. Losing the encryption key
 makes previously stored credentials undecryptable.
 
-Centralized secret management and encryption key rotation belong to the shared
-SEC-CRYPTO work.
+The encryption implementation, key provisioning, key rotation procedure
+and security guarantees are documented in @ref token_encryption.
 
 ### 4.2 Updating connections
 
@@ -512,8 +512,10 @@ The following improvements remain relevant:
 
 1. **Provider-specific adapters:** Support nonstandard authentication and
    revocation mechanisms, including GitHub.
-2. **Key rotation:** Integrate centralized encryption key management through
-   SEC-CRYPTO.
+2. **Automated key rotation:** The current implementation supports one active
+   encryption key and a documented maintenance procedure. Automatic rotation
+   and multi-key support remain possible future improvements
+   (see @ref token_encryption).
 3. **Integration tests:** Validate transaction locking and concurrent execution
    against PostgreSQL.
 4. **Revocation retries:** Introduce a persistent mechanism for retrying failed
