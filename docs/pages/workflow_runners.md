@@ -62,7 +62,7 @@ PostgreSQL. Adding capacity is starting more of them.
 
 | Deployment | How capacity is added |
 | ---------- | --------------------- |
-| Docker Compose | `docker compose up --scale runner=4`, or `deploy.replicas` in the compose file |
+| Docker Compose | `docker compose up --scale runner=4`, or `RUNNER_REPLICAS=4` in the environment of Compose |
 | Kubernetes, pool of runners | A Deployment of runners, its replica count driven by the length of the queue (KEDA or a custom metric of the Horizontal Pod Autoscaler) |
 | Kubernetes, one Job per run | Each run is a Kubernetes Job: full isolation of memory and failures between runs, at the cost of starting a pod for every run |
 
@@ -72,6 +72,22 @@ strong isolation, because a runner and a Job execute the same entry point.
 
 The API scales on its own, by the number of client requests, and the runners
 by the number of runs. Neither has to be sized for the peak of the other.
+
+Two settings give the capacity, which is their product:
+
+| Setting | Where | Default | Meaning |
+| ------- | ----- | ------: | ------- |
+| `RUNNER_CONCURRENCY` | `backend/.env` | 10 | Runs that one runner executes at once |
+| `RUNNER_REPLICAS` | `.env` next to `docker-compose.yml` | 1 | Runners started by Compose, replaced by `--scale` when it is given |
+
+A run spends most of its time waiting for third parties, so a runner executes
+several of them without needing more CPU: raise `RUNNER_CONCURRENCY` first.
+Each process opens up to 10 connections to PostgreSQL, which accepts 100 by
+default: past 8 runners next to one API, raise `max_connections` too.
+
+A runner that is stopped takes no new run and finishes the ones in progress.
+Compose leaves it one minute for that, then kills it, and its runs are delivered
+again to another runner.
 
 ## 4. Alternatives considered
 
