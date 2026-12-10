@@ -90,6 +90,44 @@ jobs:
           name: release-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
 
+  web_lint_and_test:
+    runs-on: self-hosted
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install, lint, test and build the web client
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+
+  mobile_lint_and_test:
+    runs-on: self-hosted
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Analyze and test the mobile app
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
   openapi_contract:
     runs-on: self-hosted
 
@@ -182,7 +220,7 @@ jobs:
           args: detect --source="/github/workspace" --verbose --redact
 
   sync_repository:
-    needs: [ check_the_repository_state, commit_lint, docker_compose_test, build_mobile_ios, build_mobile_android, openapi_contract, trivy, gitleaks ]
+    needs: [ check_the_repository_state, commit_lint, docker_compose_test, build_mobile_ios, build_mobile_android, web_lint_and_test, mobile_lint_and_test, openapi_contract, trivy, gitleaks ]
     if: ${{ (!github.event.pull_request) && (github.ref_name == 'main') && (vars.GH_TARGET_REPO) }}
     runs-on: self-hosted
     steps:

@@ -11,7 +11,7 @@ export function ConfirmPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const [status, setStatus] = useState<Status>(token ? 'loading' : 'invalid');
-  useDocumentTitle(t('auth.confirm.${status}.title'));
+  useDocumentTitle(t(`auth.confirm.${status}.title`));
   const alreadySent = useRef(false);
 
   useEffect(() => {
