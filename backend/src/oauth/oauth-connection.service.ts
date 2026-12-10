@@ -226,7 +226,7 @@ export class OAuthConnectionService {
       );
     }
 
-    if (!provider?.revocationUrl) {
+    if (!provider?.revocationUrl && !provider?.revokeToken) {
       return;
     }
 

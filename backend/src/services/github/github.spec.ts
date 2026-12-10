@@ -799,6 +799,7 @@ describe('buildGithubOAuthProvider', () => {
       redirectUri: 'http://localhost:3000/oauth/github/callback',
       scopes: ['repo'],
       supportsPkce: true,
+      revokeToken: expect.any(Function),
     });
   });
 
@@ -829,6 +830,50 @@ describe('buildGithubOAuthProvider', () => {
       API_URL: 'http://localhost:3000',
     });
     expect(buildGithubOAuthProvider(emptySecret)).toBeNull();
+  });
+
+  it('revokes the GitHub access token via DELETE /applications/{client_id}/token with Basic Auth', async () => {
+    const originalFetch = global.fetch;
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    try {
+      const config = new ConfigService({
+        GITHUB_CLIENT_ID: 'gh-client-id',
+        GITHUB_CLIENT_SECRET: 'gh-client-secret',
+        API_URL: 'http://localhost:3000',
+      });
+
+      const provider = buildGithubOAuthProvider(config);
+      expect(provider?.revokeToken).toBeDefined();
+
+      await provider?.revokeToken?.('gho_token_123', 'refresh_token');
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      await provider?.revokeToken?.('gho_token_123', 'access_token');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      const [input, init] = fetchSpy.mock.calls[0];
+      expect(requestUrl(input)).toBe(
+        'https://api.github.com/applications/gh-client-id/token',
+      );
+      expect(init?.method).toBe('DELETE');
+
+      const headers = new Headers(init?.headers);
+      const expectedBasic = Buffer.from(
+        'gh-client-id:gh-client-secret',
+      ).toString('base64');
+      expect(headers.get('Authorization')).toBe(`Basic ${expectedBasic}`);
+      expect(
+        JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+      ).toEqual({
+        access_token: 'gho_token_123',
+      });
+    } finally {
+      fetchSpy.mockRestore();
+      global.fetch = originalFetch;
+    }
   });
 });
 
@@ -920,6 +965,7 @@ describe('GithubModule', () => {
       redirectUri: 'http://localhost:3000/oauth/github/callback',
       scopes: ['repo'],
       supportsPkce: true,
+      revokeToken: expect.any(Function),
     });
 
     await moduleRef.close();

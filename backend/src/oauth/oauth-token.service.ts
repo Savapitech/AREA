@@ -215,6 +215,11 @@ export class OAuthTokenService {
     token: string,
     tokenType: 'access_token' | 'refresh_token',
   ): Promise<void> {
+    if (provider.revokeToken) {
+      await provider.revokeToken(token, tokenType);
+      return;
+    }
+
     if (!provider.revocationUrl) {
       return;
     }

@@ -26,4 +26,8 @@ export interface OAuthProvider {
   supportsPkce: boolean;
 
   revocationUrl?: string;
+  revokeToken?: (
+    token: string,
+    tokenType: 'access_token' | 'refresh_token',
+  ) => Promise<void>;
 }
