@@ -8,6 +8,7 @@ import {
 } from '../../nodes/node-type';
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
 import { GithubClient } from './github.client';
+import { PollInput, PolledEvent } from '../../nodes/node-type';
 
 const OWNER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const REPO_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
@@ -100,6 +101,11 @@ export class GithubIssueOpenedAction implements NodeType {
   readonly params = REPO_PARAMS;
   readonly outputKeys = ['number', 'title', 'body', 'url', 'author'];
 
+  constructor(
+    private readonly githubClient: GithubClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
   validate(config: Record<string, unknown>): string[] {
     return validateRepoConfig(this.params, config);
   }
@@ -112,6 +118,29 @@ export class GithubIssueOpenedAction implements NodeType {
       url: asString(event?.url),
       author: asString(event?.author),
     };
+  }
+
+  async poll({ config, userId }: PollInput): Promise<PolledEvent[]> {
+    const owner = asString(config.owner).trim();
+    const repo = asString(config.repo).trim();
+    assertSafeRepoTarget(owner, repo);
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'github',
+    );
+    const issues = await this.githubClient.getIssues(token, owner, repo);
+
+    return issues.map((issue) => ({
+      id: issue.id,
+      payload: {
+        number: issue.number,
+        title: issue.title,
+        body: issue.body,
+        url: issue.url,
+        author: issue.author,
+      },
+    }));
   }
 }
 
@@ -126,6 +155,11 @@ export class GithubPullRequestOpenedAction implements NodeType {
   readonly params = REPO_PARAMS;
   readonly outputKeys = ['number', 'title', 'body', 'url', 'author'];
 
+  constructor(
+    private readonly githubClient: GithubClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
   validate(config: Record<string, unknown>): string[] {
     return validateRepoConfig(this.params, config);
   }
@@ -138,6 +172,29 @@ export class GithubPullRequestOpenedAction implements NodeType {
       url: asString(event?.url),
       author: asString(event?.author),
     };
+  }
+
+  async poll({ config, userId }: PollInput): Promise<PolledEvent[]> {
+    const owner = asString(config.owner).trim();
+    const repo = asString(config.repo).trim();
+    assertSafeRepoTarget(owner, repo);
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'github',
+    );
+    const pulls = await this.githubClient.getPullRequests(token, owner, repo);
+
+    return pulls.map((pr) => ({
+      id: pr.id,
+      payload: {
+        number: pr.number,
+        title: pr.title,
+        body: pr.body,
+        url: pr.url,
+        author: pr.author,
+      },
+    }));
   }
 }
 
@@ -152,6 +209,11 @@ export class GithubReleasePublishedAction implements NodeType {
   readonly params = REPO_PARAMS;
   readonly outputKeys = ['tagName', 'name', 'body', 'url', 'author'];
 
+  constructor(
+    private readonly githubClient: GithubClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
   validate(config: Record<string, unknown>): string[] {
     return validateRepoConfig(this.params, config);
   }
@@ -164,6 +226,29 @@ export class GithubReleasePublishedAction implements NodeType {
       url: asString(event?.url),
       author: asString(event?.author),
     };
+  }
+
+  async poll({ config, userId }: PollInput): Promise<PolledEvent[]> {
+    const owner = asString(config.owner).trim();
+    const repo = asString(config.repo).trim();
+    assertSafeRepoTarget(owner, repo);
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'github',
+    );
+    const releases = await this.githubClient.getReleases(token, owner, repo);
+
+    return releases.map((release) => ({
+      id: release.id,
+      payload: {
+        tagName: release.tagName,
+        name: release.name,
+        body: release.body,
+        url: release.url,
+        author: release.author,
+      },
+    }));
   }
 }
 
