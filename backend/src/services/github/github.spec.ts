@@ -12,6 +12,8 @@ import { GithubClient } from './github.client';
 import { GithubModule } from './github.module';
 import {
   GithubAddReaction,
+  GithubCreateCommentReaction,
+  GithubCreateIssueReaction,
   GithubCreateReleaseReaction,
   GithubIssueOpenedAction,
   GithubPullRequestOpenedAction,
@@ -221,6 +223,85 @@ describe('GithubClient', () => {
     ).rejects.toThrow('GitHub API error 401: Bad credentials');
   });
 
+  it('creates an issue on GitHub via POST /repos/{owner}/{repo}/issues', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 601,
+        number: 88,
+        title: 'Bug in workflow runner',
+        body: 'Steps to reproduce',
+        html_url: 'https://github.com/Savapitech/AREA/issues/88',
+        user: { login: 'arthur' },
+        created_at: '2026-12-10T10:00:00Z',
+      }),
+    );
+
+    const issue = await client.createIssue('gh-token', 'Savapitech', 'AREA', {
+      title: 'Bug in workflow runner',
+      body: 'Steps to reproduce',
+    });
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/issues',
+    );
+    expect(init?.method).toBe('POST');
+    expect(
+      JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    ).toEqual({
+      title: 'Bug in workflow runner',
+      body: 'Steps to reproduce',
+    });
+    expect(issue).toEqual({
+      id: '601',
+      number: 88,
+      title: 'Bug in workflow runner',
+      body: 'Steps to reproduce',
+      url: 'https://github.com/Savapitech/AREA/issues/88',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:00:00Z',
+    });
+  });
+
+  it('creates a comment on an issue or PR via POST /repos/{owner}/{repo}/issues/{number}/comments', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 701,
+        body: 'Thanks for opening this!',
+        html_url:
+          'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+        user: { login: 'arthur' },
+        created_at: '2026-12-10T10:05:00Z',
+      }),
+    );
+
+    const comment = await client.createComment(
+      'gh-token',
+      'Savapitech',
+      'AREA',
+      88,
+      'Thanks for opening this!',
+    );
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/issues/88/comments',
+    );
+    expect(init?.method).toBe('POST');
+    expect(
+      JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    ).toEqual({
+      body: 'Thanks for opening this!',
+    });
+    expect(comment).toEqual({
+      id: '701',
+      body: 'Thanks for opening this!',
+      url: 'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:05:00Z',
+    });
+  });
+
   it('creates a non-draft release on GitHub via POST /repos/{owner}/{repo}/releases', async () => {
     fetchSpy.mockResolvedValueOnce(
       Response.json({
@@ -409,6 +490,155 @@ describe('GitHub Action nodes', () => {
 });
 
 describe('GitHub REAction nodes', () => {
+  it('validates and executes GithubCreateIssueReaction using the user OAuth token', async () => {
+    const createIssueMock = jest.fn().mockResolvedValue({
+      id: '601',
+      number: 88,
+      title: 'Automated issue',
+      body: 'Created from AREA',
+      url: 'https://github.com/Savapitech/AREA/issues/88',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:00:00Z',
+    });
+    const getValidAccessTokenMock = jest
+      .fn()
+      .mockResolvedValue('user-gh-token');
+
+    const node = new GithubCreateIssueReaction(
+      { createIssue: createIssueMock } as unknown as GithubClient,
+      {
+        getValidAccessToken: getValidAccessTokenMock,
+      } as unknown as OAuthConnectionService,
+    );
+
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        title: 'Automated issue',
+        body: 'Created from AREA',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        title: '   ',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      node.validate({
+        owner: 'x/../../bad',
+        repo: 'AREA',
+        title: 'Automated issue',
+      }).length,
+    ).toBeGreaterThan(0);
+
+    const output = await node.execute({
+      config: {
+        owner: 'Savapitech',
+        repo: 'AREA',
+        title: 'Automated issue',
+        body: 'Created from AREA',
+      },
+      userId: 'user-42',
+    });
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith('user-42', 'github');
+    expect(createIssueMock).toHaveBeenCalledWith(
+      'user-gh-token',
+      'Savapitech',
+      'AREA',
+      {
+        title: 'Automated issue',
+        body: 'Created from AREA',
+      },
+    );
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      number: 88,
+      title: 'Automated issue',
+      url: 'https://github.com/Savapitech/AREA/issues/88',
+    });
+  });
+
+  it('validates and executes GithubCreateCommentReaction on an issue or pull request', async () => {
+    const createCommentMock = jest.fn().mockResolvedValue({
+      id: '701',
+      body: 'Automated comment',
+      url: 'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:05:00Z',
+    });
+    const getValidAccessTokenMock = jest
+      .fn()
+      .mockResolvedValue('user-gh-token');
+
+    const node = new GithubCreateCommentReaction(
+      { createComment: createCommentMock } as unknown as GithubClient,
+      {
+        getValidAccessToken: getValidAccessTokenMock,
+      } as unknown as OAuthConnectionService,
+    );
+
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 88,
+        body: 'Automated comment',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: '{{ trigger.number }}',
+        body: 'Hello {{ trigger.author }}',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 0,
+        body: 'Automated comment',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 88,
+        body: '   ',
+      }).length,
+    ).toBeGreaterThan(0);
+
+    const output = await node.execute({
+      config: {
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: '88',
+        body: 'Automated comment',
+      },
+      userId: 'user-42',
+    });
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith('user-42', 'github');
+    expect(createCommentMock).toHaveBeenCalledWith(
+      'user-gh-token',
+      'Savapitech',
+      'AREA',
+      88,
+      'Automated comment',
+    );
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      id: '701',
+      body: 'Automated comment',
+      url: 'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+    });
+  });
   it('validates and executes GithubCreateReleaseReaction using the user OAuth token', async () => {
     const createReleaseMock = jest.fn().mockResolvedValue({
       id: '401',
@@ -658,6 +888,8 @@ describe('GithubModule', () => {
     expect(registry.get('github', 'issue_opened')).toBeDefined();
     expect(registry.get('github', 'pull_request_opened')).toBeDefined();
     expect(registry.get('github', 'release_published')).toBeDefined();
+    expect(registry.get('github', 'create_issue')).toBeDefined();
+    expect(registry.get('github', 'create_comment')).toBeDefined();
     expect(registry.get('github', 'create_release')).toBeDefined();
     expect(registry.get('github', 'add_reaction')).toBeDefined();
 

@@ -7,6 +7,8 @@ import { buildGithubOAuthProvider } from './github-oauth.provider';
 import { GithubClient } from './github.client';
 import {
   GithubAddReaction,
+  GithubCreateCommentReaction,
+  GithubCreateIssueReaction,
   GithubCreateReleaseReaction,
   GithubIssueOpenedAction,
   GithubPullRequestOpenedAction,
@@ -21,6 +23,8 @@ import {
     GithubIssueOpenedAction,
     GithubPullRequestOpenedAction,
     GithubReleasePublishedAction,
+    GithubCreateIssueReaction,
+    GithubCreateCommentReaction,
     GithubCreateReleaseReaction,
     GithubAddReaction,
   ],
@@ -34,6 +38,8 @@ export class GithubModule implements OnModuleInit {
     private readonly issueOpened: GithubIssueOpenedAction,
     private readonly pullRequestOpened: GithubPullRequestOpenedAction,
     private readonly releasePublished: GithubReleasePublishedAction,
+    private readonly createIssue: GithubCreateIssueReaction,
+    private readonly createComment: GithubCreateCommentReaction,
     private readonly createRelease: GithubCreateReleaseReaction,
     private readonly addReaction: GithubAddReaction,
   ) {}
@@ -42,6 +48,8 @@ export class GithubModule implements OnModuleInit {
     this.registry.register(this.issueOpened);
     this.registry.register(this.pullRequestOpened);
     this.registry.register(this.releasePublished);
+    this.registry.register(this.createIssue);
+    this.registry.register(this.createComment);
     this.registry.register(this.createRelease);
     this.registry.register(this.addReaction);
 

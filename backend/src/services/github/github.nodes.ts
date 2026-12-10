@@ -167,6 +167,161 @@ export class GithubReleasePublishedAction implements NodeType {
   }
 }
 
+/** Creates a new issue in a GitHub repository. */
+@Injectable()
+export class GithubCreateIssueReaction implements NodeType {
+  readonly service = 'github';
+  readonly operation = 'create_issue';
+  readonly kind = 'reaction';
+  readonly description = 'Creates an issue in a GitHub repository.';
+  readonly params = [
+    ...REPO_PARAMS,
+    {
+      name: 'title',
+      type: 'string',
+      required: true,
+      description: 'Title of the issue.',
+    },
+    {
+      name: 'body',
+      type: 'string',
+      required: false,
+      description: 'Description of the issue.',
+    },
+  ] as const;
+  readonly outputKeys = ['number', 'title', 'url'];
+
+  constructor(
+    private readonly githubClient: GithubClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = validateRepoConfig(this.params, config, true);
+
+    if (
+      typeof config.title === 'string' &&
+      config.title !== '' &&
+      config.title.trim() === ''
+    ) {
+      errors.push('title must not be blank');
+    }
+
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const owner = asString(config.owner).trim();
+    const repo = asString(config.repo).trim();
+    const title = asString(config.title).trim();
+    const body = asString(config.body);
+
+    assertSafeRepoTarget(owner, repo);
+    if (!title) {
+      throw new Error('Issue title is required');
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'github',
+    );
+    const issue = await this.githubClient.createIssue(token, owner, repo, {
+      title,
+      body,
+    });
+
+    return {
+      number: issue.number,
+      title: issue.title,
+      url: issue.url,
+    };
+  }
+}
+
+/** Posts a comment on an issue or pull request in a GitHub repository. */
+@Injectable()
+export class GithubCreateCommentReaction implements NodeType {
+  readonly service = 'github';
+  readonly operation = 'create_comment';
+  readonly kind = 'reaction';
+  readonly description =
+    'Posts a comment on an issue or pull request in a repository.';
+  readonly params = [
+    ...REPO_PARAMS,
+    {
+      name: 'number',
+      type: 'number',
+      required: true,
+      description: 'Issue or pull request number.',
+    },
+    {
+      name: 'body',
+      type: 'string',
+      required: true,
+      description: 'Comment text.',
+    },
+  ] as const;
+  readonly outputKeys = ['id', 'body', 'url'];
+
+  constructor(
+    private readonly githubClient: GithubClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = validateRepoConfig(this.params, config, true);
+
+    if (typeof config.number === 'number') {
+      if (!Number.isInteger(config.number) || config.number <= 0) {
+        errors.push('number must be a positive integer');
+      }
+    }
+
+    if (
+      typeof config.body === 'string' &&
+      config.body !== '' &&
+      config.body.trim() === ''
+    ) {
+      errors.push('body must not be blank');
+    }
+
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const owner = asString(config.owner).trim();
+    const repo = asString(config.repo).trim();
+    const issueNumber = Number(config.number);
+    const body = asString(config.body);
+
+    assertSafeRepoTarget(owner, repo);
+    if (!Number.isInteger(issueNumber) || issueNumber <= 0) {
+      throw new Error('number must be a positive integer');
+    }
+    if (!body.trim()) {
+      throw new Error('Comment body is required');
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'github',
+    );
+    const comment = await this.githubClient.createComment(
+      token,
+      owner,
+      repo,
+      issueNumber,
+      body,
+    );
+
+    return {
+      id: comment.id,
+      body: comment.body,
+      url: comment.url,
+    };
+  }
+}
+
 /** Creates and publishes a new release in a GitHub repository. */
 @Injectable()
 export class GithubCreateReleaseReaction implements NodeType {

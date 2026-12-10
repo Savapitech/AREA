@@ -23,10 +23,23 @@ export interface GithubReleaseItem {
   publishedAt: string;
 }
 
+export interface CreateGithubIssueInput {
+  title: string;
+  body: string;
+}
+
 export interface CreateGithubReleaseInput {
   tagName: string;
   name: string;
   body: string;
+}
+
+export interface GithubCommentResult {
+  id: string;
+  body: string;
+  url: string;
+  author: string;
+  createdAt: string;
 }
 
 export interface GithubReactionResult {
@@ -139,6 +152,65 @@ export class GithubClient {
         publishedAt:
           typeof release.published_at === 'string' ? release.published_at : '',
       }));
+  }
+
+  async createIssue(
+    token: string,
+    owner: string,
+    repo: string,
+    input: CreateGithubIssueInput,
+  ): Promise<GithubIssueItem> {
+    const encodedOwner = encodeURIComponent(owner);
+    const encodedRepo = encodeURIComponent(repo);
+    const issue = await this.request<any>(
+      token,
+      `/repos/${encodedOwner}/${encodedRepo}/issues`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: input.title,
+          body: input.body,
+        }),
+      },
+    );
+
+    return {
+      id: String(issue.id),
+      number: Number(issue.number),
+      title: typeof issue.title === 'string' ? issue.title : '',
+      body: typeof issue.body === 'string' ? issue.body : '',
+      url: typeof issue.html_url === 'string' ? issue.html_url : '',
+      author: typeof issue.user?.login === 'string' ? issue.user.login : '',
+      createdAt: typeof issue.created_at === 'string' ? issue.created_at : '',
+    };
+  }
+
+  async createComment(
+    token: string,
+    owner: string,
+    repo: string,
+    issueNumber: number,
+    body: string,
+  ): Promise<GithubCommentResult> {
+    const encodedOwner = encodeURIComponent(owner);
+    const encodedRepo = encodeURIComponent(repo);
+    const comment = await this.request<any>(
+      token,
+      `/repos/${encodedOwner}/${encodedRepo}/issues/${issueNumber}/comments`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ body }),
+      },
+    );
+
+    return {
+      id: String(comment.id),
+      body: typeof comment.body === 'string' ? comment.body : '',
+      url: typeof comment.html_url === 'string' ? comment.html_url : '',
+      author: typeof comment.user?.login === 'string' ? comment.user.login : '',
+      createdAt:
+        typeof comment.created_at === 'string' ? comment.created_at : '',
+    };
   }
 
   async createRelease(
