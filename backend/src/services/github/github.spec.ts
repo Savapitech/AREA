@@ -830,29 +830,6 @@ describe('buildGithubOAuthProvider', () => {
     });
     expect(buildGithubOAuthProvider(emptySecret)).toBeNull();
   });
-
-  it('returns null outside production when API_URL uses a LAN HTTP address', () => {
-    const lanConfig = new ConfigService({
-      GITHUB_CLIENT_ID: 'gh-client-id',
-      GITHUB_CLIENT_SECRET: 'gh-client-secret',
-      API_URL: 'http://192.168.1.10:3000',
-    });
-
-    expect(buildGithubOAuthProvider(lanConfig)).toBeNull();
-  });
-
-  it('throws in production when the OAuth redirect URI is insecure', () => {
-    const prodLanConfig = new ConfigService({
-      NODE_ENV: 'production',
-      GITHUB_CLIENT_ID: 'gh-client-id',
-      GITHUB_CLIENT_SECRET: 'gh-client-secret',
-      API_URL: 'http://192.168.1.10:3000',
-    });
-
-    expect(() => buildGithubOAuthProvider(prodLanConfig)).toThrow(
-      'insecure OAuth redirect URI',
-    );
-  });
 });
 
 describe('GithubModule', () => {

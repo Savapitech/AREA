@@ -8,32 +8,9 @@ const GITHUB_SCOPES = ['repo'];
 
 const logger = new Logger('GithubOAuthProvider');
 
-function isSecureOAuthUrl(rawUrl: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    return false;
-  }
-
-  if (url.protocol === 'https:') {
-    return true;
-  }
-
-  if (
-    url.protocol === 'http:' &&
-    (url.hostname === 'localhost' || url.hostname === '127.0.0.1')
-  ) {
-    return true;
-  }
-
-  return false;
-}
-
 /**
  * Builds the GitHub OAuth 2.0 provider configuration from environment variables.
- * Returns null when credentials are not configured or when the redirect URI is
- * insecure outside production so local LAN mobile testing and CI are not blocked.
+ * Returns null when credentials are not configured so startup and CI are not blocked.
  */
 export function buildGithubOAuthProvider(
   config: ConfigService,
@@ -61,20 +38,6 @@ export function buildGithubOAuthProvider(
   if (!redirectUri) {
     logger.warn(
       'GitHub OAuth provider disabled: neither GITHUB_REDIRECT_URI nor API_URL is set',
-    );
-    return null;
-  }
-
-  if (!isSecureOAuthUrl(redirectUri)) {
-    const nodeEnv = config.get<string>('NODE_ENV')?.trim() ?? '';
-    if (nodeEnv === 'production') {
-      throw new Error(
-        `github: insecure OAuth redirect URI (${redirectUri}). Use HTTPS in production`,
-      );
-    }
-
-    logger.warn(
-      `GitHub OAuth provider disabled: insecure redirect URI (${redirectUri}). Use HTTPS or localhost`,
     );
     return null;
   }

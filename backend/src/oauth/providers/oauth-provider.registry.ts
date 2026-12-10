@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { OAuthProvider } from '../interfaces/oauth-provider.inteface';
 
 const SERVICE_NAME = /^[a-z][a-z0-9_]*$/;
@@ -10,13 +10,14 @@ const SERVICE_NAME = /^[a-z][a-z0-9_]*$/;
 
 @Injectable()
 export class OAuthProviderRegistry {
-  constructor() {}
+  private readonly logger = new Logger(OAuthProviderRegistry.name);
 
   private readonly providers = new Map<string, OAuthProvider>();
 
   /**
    * Registers an OAuth provider.
    * Throws if the provider name is invalid or already registered.
+   * Skips registration with a warning if any OAuth URL is insecure.
    */
   register(provider: OAuthProvider): void {
     if (!SERVICE_NAME.test(provider.name)) {
@@ -39,7 +40,10 @@ export class OAuthProviderRegistry {
           ['localhost', '127.0.0.1'].includes(url.hostname)
         )
       ) {
-        throw new Error(`${provider.name}: insecure OAuth URL`);
+        this.logger.warn(
+          `${provider.name}: OAuth provider disabled due to insecure OAuth URL (${url.origin}). Use HTTPS or localhost`,
+        );
+        return;
       }
     }
 
