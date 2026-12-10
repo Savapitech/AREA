@@ -8,17 +8,6 @@ import {
 } from './polling-scheduler.service';
 import type { PollingService } from './polling.service';
 
-class TestPollingSchedulerService extends PollingSchedulerService {
-  readonly pollActionMock = jest.fn<Promise<void>, [Workflow, Node]>();
-
-  protected override pollAction(
-    workflow: Workflow,
-    actionNode: Node,
-  ): Promise<void> {
-    return this.pollActionMock(workflow, actionNode);
-  }
-}
-
 function makeNode(overrides: Partial<Node> = {}): Node {
   return {
     id: 'node-1',
@@ -33,7 +22,11 @@ function makeNode(overrides: Partial<Node> = {}): Node {
   } as Node;
 }
 
-function makeWorkflow(id: string, nodes: Node[], enabled = true): Workflow {
+function makeWorkflow(
+  id: string,
+  nodes: Node[],
+  enabled = true,
+): Workflow {
   return {
     id,
     userId: 'user-1',
@@ -47,19 +40,18 @@ describe('PollingSchedulerService', () => {
   let workflowsRepo: { find: jest.Mock };
   let configService: { get: jest.Mock };
   let pollingService: { pollNode: jest.Mock };
-  let service: TestPollingSchedulerService;
+  let service: PollingSchedulerService;
 
   beforeEach(() => {
     workflowsRepo = { find: jest.fn().mockResolvedValue([]) };
     configService = { get: jest.fn().mockReturnValue(undefined) };
     pollingService = { pollNode: jest.fn().mockResolvedValue(0) };
 
-    service = new TestPollingSchedulerService(
+    service = new PollingSchedulerService(
       workflowsRepo as unknown as Repository<Workflow>,
       configService as unknown as ConfigService,
       pollingService as unknown as PollingService,
     );
-    service.pollActionMock.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -81,8 +73,8 @@ describe('PollingSchedulerService', () => {
       relations: { nodes: true },
     });
     expect(count).toBe(1);
-    expect(service.pollActionMock).toHaveBeenCalledTimes(1);
-    expect(service.pollActionMock).toHaveBeenCalledWith(workflow, actionNode);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(1);
+    expect(pollingService.pollNode).toHaveBeenCalledWith(workflow, actionNode);
   });
 
   it('skips an action node if a previous poll is still in flight', async () => {
@@ -90,33 +82,28 @@ describe('PollingSchedulerService', () => {
     const workflow = makeWorkflow('wf-1', [actionNode]);
     workflowsRepo.find.mockResolvedValue([workflow]);
 
-    let markStarted!: () => void;
-    const started = new Promise<void>((resolve) => {
-      markStarted = resolve;
-    });
-    let resolveFirst!: () => void;
-    service.pollActionMock.mockImplementationOnce(
+    let resolveFirst!: (value: number) => void;
+    pollingService.pollNode.mockImplementationOnce(
       () =>
-        new Promise<void>((resolve) => {
+        new Promise<number>((resolve) => {
           resolveFirst = resolve;
-          markStarted();
         }),
     );
 
     const firstTick = service.tick();
-    await started;
+    await Promise.resolve();
 
     const secondCount = await service.tick();
     expect(secondCount).toBe(0);
-    expect(service.pollActionMock).toHaveBeenCalledTimes(1);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(1);
 
-    resolveFirst();
+    resolveFirst(0);
     const firstCount = await firstTick;
     expect(firstCount).toBe(1);
 
     const thirdCount = await service.tick();
     expect(thirdCount).toBe(1);
-    expect(service.pollActionMock).toHaveBeenCalledTimes(2);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(2);
   });
 
   it('isolates errors so one failing workflow does not block others', async () => {
@@ -126,18 +113,18 @@ describe('PollingSchedulerService', () => {
     const wf2 = makeWorkflow('wf-2', [node2]);
     workflowsRepo.find.mockResolvedValue([wf1, wf2]);
 
-    service.pollActionMock
+    pollingService.pollNode
       .mockRejectedValueOnce(new Error('GitHub API 500'))
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce(1);
 
     const count = await service.tick();
 
     expect(count).toBe(2);
-    expect(service.pollActionMock).toHaveBeenCalledTimes(2);
-    expect(service.pollActionMock).toHaveBeenNthCalledWith(2, wf2, node2);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(2);
+    expect(pollingService.pollNode).toHaveBeenNthCalledWith(2, wf2, node2);
   });
 
-  it('triggers tick periodically using POLL_INTERVAL_MS and stops on shutdown', async () => {
+  it('triggers tick periodically using POLL_INTERVAL_MS and stops on shutdown', () => {
     jest.useFakeTimers();
     configService.get.mockReturnValue('5000');
     const tickSpy = jest.spyOn(service, 'tick').mockResolvedValue(0);
