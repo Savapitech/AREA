@@ -1,17 +1,32 @@
+import { Global, Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { getDataSourceToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { NodesModule } from '../../nodes/nodes.module';
 import { NodeRegistry } from '../../nodes/node-registry.service';
+import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
+import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
+import { buildGithubOAuthProvider } from './github-oauth.provider';
 import { GithubClient } from './github.client';
 import { GithubModule } from './github.module';
 import {
+  GithubAddReaction,
+  GithubCreateCommentReaction,
+  GithubCreateIssueReaction,
+  GithubCreateReleaseReaction,
   GithubIssueOpenedAction,
   GithubPullRequestOpenedAction,
   GithubReleasePublishedAction,
 } from './github.nodes';
 
 function requestUrl(input: string | URL | Request): string {
-  if (typeof input === 'string') return input;
-  if (input instanceof URL) return input.toString();
+  if (typeof input === 'string') {
+    return input;
+  }
+  if (input instanceof URL) {
+    return input.toString();
+  }
   return input.url;
 }
 
@@ -207,6 +222,165 @@ describe('GithubClient', () => {
       client.getIssues('bad-token', 'Savapitech', 'AREA'),
     ).rejects.toThrow('GitHub API error 401: Bad credentials');
   });
+
+  it('creates an issue on GitHub via POST /repos/{owner}/{repo}/issues', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 601,
+        number: 88,
+        title: 'Bug in workflow runner',
+        body: 'Steps to reproduce',
+        html_url: 'https://github.com/Savapitech/AREA/issues/88',
+        user: { login: 'arthur' },
+        created_at: '2026-12-10T10:00:00Z',
+      }),
+    );
+
+    const issue = await client.createIssue('gh-token', 'Savapitech', 'AREA', {
+      title: 'Bug in workflow runner',
+      body: 'Steps to reproduce',
+    });
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/issues',
+    );
+    expect(init?.method).toBe('POST');
+    expect(
+      JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    ).toEqual({
+      title: 'Bug in workflow runner',
+      body: 'Steps to reproduce',
+    });
+    expect(issue).toEqual({
+      id: '601',
+      number: 88,
+      title: 'Bug in workflow runner',
+      body: 'Steps to reproduce',
+      url: 'https://github.com/Savapitech/AREA/issues/88',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:00:00Z',
+    });
+  });
+
+  it('creates a comment on an issue or PR via POST /repos/{owner}/{repo}/issues/{number}/comments', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 701,
+        body: 'Thanks for opening this!',
+        html_url:
+          'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+        user: { login: 'arthur' },
+        created_at: '2026-12-10T10:05:00Z',
+      }),
+    );
+
+    const comment = await client.createComment(
+      'gh-token',
+      'Savapitech',
+      'AREA',
+      88,
+      'Thanks for opening this!',
+    );
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/issues/88/comments',
+    );
+    expect(init?.method).toBe('POST');
+    expect(
+      JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    ).toEqual({
+      body: 'Thanks for opening this!',
+    });
+    expect(comment).toEqual({
+      id: '701',
+      body: 'Thanks for opening this!',
+      url: 'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:05:00Z',
+    });
+  });
+
+  it('creates a non-draft release on GitHub via POST /repos/{owner}/{repo}/releases', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 401,
+        tag_name: 'v1.2.0',
+        name: 'Release v1.2.0',
+        body: 'Changelog notes',
+        html_url: 'https://github.com/Savapitech/AREA/releases/tag/v1.2.0',
+        author: { login: 'arthur' },
+        published_at: '2026-12-10T00:10:00Z',
+      }),
+    );
+
+    const release = await client.createRelease(
+      'gh-token',
+      'Savapitech',
+      'AREA',
+      {
+        tagName: 'v1.2.0',
+        name: 'Release v1.2.0',
+        body: 'Changelog notes',
+      },
+    );
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/releases',
+    );
+    expect(init?.method).toBe('POST');
+    expect(
+      JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    ).toEqual({
+      tag_name: 'v1.2.0',
+      name: 'Release v1.2.0',
+      body: 'Changelog notes',
+      draft: false,
+    });
+    expect(release).toEqual({
+      id: '401',
+      tagName: 'v1.2.0',
+      name: 'Release v1.2.0',
+      body: 'Changelog notes',
+      url: 'https://github.com/Savapitech/AREA/releases/tag/v1.2.0',
+      author: 'arthur',
+      publishedAt: '2026-12-10T00:10:00Z',
+    });
+  });
+
+  it('adds an emoji reaction to a PR or issue via POST /repos/{owner}/{repo}/issues/{number}/reactions', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 501,
+        content: 'rocket',
+      }),
+    );
+
+    const result = await client.addReaction(
+      'gh-token',
+      'Savapitech',
+      'AREA',
+      42,
+      'rocket',
+    );
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(requestUrl(input)).toBe(
+      'https://api.github.com/repos/Savapitech/AREA/issues/42/reactions',
+    );
+    expect(init?.method).toBe('POST');
+    expect(
+      JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    ).toEqual({
+      content: 'rocket',
+    });
+    expect(result).toEqual({
+      id: '501',
+      reaction: 'rocket',
+    });
+  });
 });
 
 describe('GitHub Action nodes', () => {
@@ -315,20 +489,501 @@ describe('GitHub Action nodes', () => {
   });
 });
 
+describe('GitHub REAction nodes', () => {
+  it('validates and executes GithubCreateIssueReaction using the user OAuth token', async () => {
+    const createIssueMock = jest.fn().mockResolvedValue({
+      id: '601',
+      number: 88,
+      title: 'Automated issue',
+      body: 'Created from AREA',
+      url: 'https://github.com/Savapitech/AREA/issues/88',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:00:00Z',
+    });
+    const getValidAccessTokenMock = jest
+      .fn()
+      .mockResolvedValue('user-gh-token');
+
+    const node = new GithubCreateIssueReaction(
+      { createIssue: createIssueMock } as unknown as GithubClient,
+      {
+        getValidAccessToken: getValidAccessTokenMock,
+      } as unknown as OAuthConnectionService,
+    );
+
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        title: 'Automated issue',
+        body: 'Created from AREA',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        title: '   ',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      node.validate({
+        owner: 'x/../../bad',
+        repo: 'AREA',
+        title: 'Automated issue',
+      }).length,
+    ).toBeGreaterThan(0);
+
+    const output = await node.execute({
+      config: {
+        owner: 'Savapitech',
+        repo: 'AREA',
+        title: 'Automated issue',
+        body: 'Created from AREA',
+      },
+      userId: 'user-42',
+    });
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith('user-42', 'github');
+    expect(createIssueMock).toHaveBeenCalledWith(
+      'user-gh-token',
+      'Savapitech',
+      'AREA',
+      {
+        title: 'Automated issue',
+        body: 'Created from AREA',
+      },
+    );
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      number: 88,
+      title: 'Automated issue',
+      url: 'https://github.com/Savapitech/AREA/issues/88',
+    });
+  });
+
+  it('validates and executes GithubCreateCommentReaction on an issue or pull request', async () => {
+    const createCommentMock = jest.fn().mockResolvedValue({
+      id: '701',
+      body: 'Automated comment',
+      url: 'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+      author: 'arthur',
+      createdAt: '2026-12-10T10:05:00Z',
+    });
+    const getValidAccessTokenMock = jest
+      .fn()
+      .mockResolvedValue('user-gh-token');
+
+    const node = new GithubCreateCommentReaction(
+      { createComment: createCommentMock } as unknown as GithubClient,
+      {
+        getValidAccessToken: getValidAccessTokenMock,
+      } as unknown as OAuthConnectionService,
+    );
+
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 88,
+        body: 'Automated comment',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: '{{ trigger.number }}',
+        body: 'Hello {{ trigger.author }}',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 0,
+        body: 'Automated comment',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 88,
+        body: '   ',
+      }).length,
+    ).toBeGreaterThan(0);
+
+    const output = await node.execute({
+      config: {
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: '88',
+        body: 'Automated comment',
+      },
+      userId: 'user-42',
+    });
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith('user-42', 'github');
+    expect(createCommentMock).toHaveBeenCalledWith(
+      'user-gh-token',
+      'Savapitech',
+      'AREA',
+      88,
+      'Automated comment',
+    );
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      id: '701',
+      body: 'Automated comment',
+      url: 'https://github.com/Savapitech/AREA/issues/88#issuecomment-701',
+    });
+  });
+  it('validates and executes GithubCreateReleaseReaction using the user OAuth token', async () => {
+    const createReleaseMock = jest.fn().mockResolvedValue({
+      id: '401',
+      tagName: 'v2.0.0',
+      name: 'v2.0.0',
+      body: 'Release notes',
+      url: 'https://github.com/Savapitech/AREA/releases/tag/v2.0.0',
+      author: 'arthur',
+      publishedAt: '2026-12-10T00:15:00Z',
+    });
+    const getValidAccessTokenMock = jest
+      .fn()
+      .mockResolvedValue('user-gh-token');
+
+    const node = new GithubCreateReleaseReaction(
+      { createRelease: createReleaseMock } as unknown as GithubClient,
+      {
+        getValidAccessToken: getValidAccessTokenMock,
+      } as unknown as OAuthConnectionService,
+    );
+
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        tagName: 'v2.0.0',
+        body: 'Release notes',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'x/../../bad',
+        repo: 'AREA',
+        tagName: 'v2.0.0',
+      }).length,
+    ).toBeGreaterThan(0);
+
+    const output = await node.execute({
+      config: {
+        owner: 'Savapitech',
+        repo: 'AREA',
+        tagName: 'v2.0.0',
+        body: 'Release notes',
+      },
+      userId: 'user-42',
+    });
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith('user-42', 'github');
+    expect(createReleaseMock).toHaveBeenCalledWith(
+      'user-gh-token',
+      'Savapitech',
+      'AREA',
+      {
+        tagName: 'v2.0.0',
+        name: 'v2.0.0',
+        body: 'Release notes',
+      },
+    );
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      tagName: 'v2.0.0',
+      name: 'v2.0.0',
+      url: 'https://github.com/Savapitech/AREA/releases/tag/v2.0.0',
+    });
+  });
+
+  it('validates and executes GithubAddReaction on a pull request or issue', async () => {
+    const addReactionMock = jest.fn().mockResolvedValue({
+      id: '501',
+      reaction: 'rocket',
+    });
+    const getValidAccessTokenMock = jest
+      .fn()
+      .mockResolvedValue('user-gh-token');
+
+    const node = new GithubAddReaction(
+      { addReaction: addReactionMock } as unknown as GithubClient,
+      {
+        getValidAccessToken: getValidAccessTokenMock,
+      } as unknown as OAuthConnectionService,
+    );
+
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 15,
+        reaction: 'rocket',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: '{{ trigger.number }}',
+        reaction: 'eyes',
+      }),
+    ).toEqual([]);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 15,
+        reaction: 'invalid_emoji',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      node.validate({
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 0,
+        reaction: 'rocket',
+      }).length,
+    ).toBeGreaterThan(0);
+
+    const output = await node.execute({
+      config: {
+        owner: 'Savapitech',
+        repo: 'AREA',
+        number: 15,
+        reaction: 'rocket',
+      },
+      userId: 'user-42',
+    });
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith('user-42', 'github');
+    expect(addReactionMock).toHaveBeenCalledWith(
+      'user-gh-token',
+      'Savapitech',
+      'AREA',
+      15,
+      'rocket',
+    );
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      id: '501',
+      reaction: 'rocket',
+    });
+  });
+});
+
+describe('buildGithubOAuthProvider', () => {
+  it('builds the GitHub OAuth provider from GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and API_URL', () => {
+    const config = new ConfigService({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://localhost:3000/',
+    });
+
+    const provider = buildGithubOAuthProvider(config);
+
+    expect(provider).toEqual({
+      name: 'github',
+      authorizationUrl: 'https://github.com/login/oauth/authorize',
+      tokenUrl: 'https://github.com/login/oauth/access_token',
+      clientId: 'gh-client-id',
+      clientSecret: 'gh-client-secret',
+      redirectUri: 'http://localhost:3000/oauth/github/callback',
+      scopes: ['repo'],
+      supportsPkce: true,
+      revokeToken: expect.any(Function),
+    });
+  });
+
+  it('prefers explicit GITHUB_REDIRECT_URI over API_URL when set', () => {
+    const config = new ConfigService({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://localhost:3000',
+      GITHUB_REDIRECT_URI: 'https://area.example.com/oauth/github/callback',
+    });
+
+    const provider = buildGithubOAuthProvider(config);
+
+    expect(provider?.redirectUri).toBe(
+      'https://area.example.com/oauth/github/callback',
+    );
+  });
+
+  it('returns null without throwing when GitHub credentials are missing or empty', () => {
+    const missingBoth = new ConfigService({
+      API_URL: 'http://localhost:3000',
+    });
+    expect(buildGithubOAuthProvider(missingBoth)).toBeNull();
+
+    const emptySecret = new ConfigService({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: '   ',
+      API_URL: 'http://localhost:3000',
+    });
+    expect(buildGithubOAuthProvider(emptySecret)).toBeNull();
+  });
+
+  it('revokes the GitHub access token via DELETE /applications/{client_id}/token with Basic Auth', async () => {
+    const originalFetch = global.fetch;
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    try {
+      const config = new ConfigService({
+        GITHUB_CLIENT_ID: 'gh-client-id',
+        GITHUB_CLIENT_SECRET: 'gh-client-secret',
+        API_URL: 'http://localhost:3000',
+      });
+
+      const provider = buildGithubOAuthProvider(config);
+      expect(provider?.revokeToken).toBeDefined();
+
+      await provider?.revokeToken?.('gho_token_123', 'refresh_token');
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      await provider?.revokeToken?.('gho_token_123', 'access_token');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      const [input, init] = fetchSpy.mock.calls[0];
+      expect(requestUrl(input)).toBe(
+        'https://api.github.com/applications/gh-client-id/token',
+      );
+      expect(init?.method).toBe('DELETE');
+
+      const headers = new Headers(init?.headers);
+      const expectedBasic = Buffer.from(
+        'gh-client-id:gh-client-secret',
+      ).toString('base64');
+      expect(headers.get('Authorization')).toBe(`Basic ${expectedBasic}`);
+      expect(
+        JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+      ).toEqual({
+        access_token: 'gho_token_123',
+      });
+    } finally {
+      fetchSpy.mockRestore();
+      global.fetch = originalFetch;
+    }
+  });
+});
+
 describe('GithubModule', () => {
-  it('registers all GitHub actions in NodeRegistry and exports GithubClient', async () => {
+  async function createGithubTestModule(env: Record<string, string>) {
+    const fakeDataSource = {
+      options: { type: 'postgres' },
+      entityMetadatas: [],
+      getRepository: () => ({}),
+      getTreeRepository: () => ({}),
+    };
+
+    @Global()
+    @Module({
+      providers: [
+        { provide: DataSource, useValue: fakeDataSource },
+        { provide: getDataSourceToken(), useValue: fakeDataSource },
+      ],
+      exports: [DataSource, getDataSourceToken()],
+    })
+    class FakeDatabaseModule {}
+
     const moduleRef = await Test.createTestingModule({
-      imports: [NodesModule, GithubModule],
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          ignoreEnvVars: true,
+          load: [
+            () => ({
+              JWT_SECRET: 'a'.repeat(64),
+              OAUTH_TOKEN_ENCRYPTION_KEY: 'a'.repeat(64),
+              API_URL: 'http://localhost:3000',
+              SMTP_HOST: 'localhost',
+              SMTP_PORT: '1025',
+              ...env,
+            }),
+          ],
+        }),
+        FakeDatabaseModule,
+        NodesModule,
+        GithubModule,
+      ],
     }).compile();
+
     await moduleRef.init();
+    return moduleRef;
+  }
+
+  it('registers all GitHub actions and reactions, exports GithubClient, and skips OAuth registration when credentials are absent', async () => {
+    const moduleRef = await createGithubTestModule({
+      GITHUB_CLIENT_ID: '',
+      GITHUB_CLIENT_SECRET: '',
+    });
 
     const registry = moduleRef.get(NodeRegistry);
     expect(registry.get('github', 'issue_opened')).toBeDefined();
     expect(registry.get('github', 'pull_request_opened')).toBeDefined();
     expect(registry.get('github', 'release_published')).toBeDefined();
+    expect(registry.get('github', 'create_issue')).toBeDefined();
+    expect(registry.get('github', 'create_comment')).toBeDefined();
+    expect(registry.get('github', 'create_release')).toBeDefined();
+    expect(registry.get('github', 'add_reaction')).toBeDefined();
 
     const client = moduleRef.get(GithubClient);
     expect(client).toBeInstanceOf(GithubClient);
+
+    const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
+    expect(oauthRegistry.all()).not.toContain('github');
+
+    await moduleRef.close();
+  });
+
+  it('registers the github OAuth provider in OAuthProviderRegistry when credentials are configured', async () => {
+    const moduleRef = await createGithubTestModule({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://localhost:3000/',
+    });
+
+    const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
+    expect(oauthRegistry.all()).toContain('github');
+    expect(oauthRegistry.get('github')).toEqual({
+      name: 'github',
+      authorizationUrl: 'https://github.com/login/oauth/authorize',
+      tokenUrl: 'https://github.com/login/oauth/access_token',
+      clientId: 'gh-client-id',
+      clientSecret: 'gh-client-secret',
+      redirectUri: 'http://localhost:3000/oauth/github/callback',
+      scopes: ['repo'],
+      supportsPkce: true,
+      revokeToken: expect.any(Function),
+    });
+
+    await moduleRef.close();
+  });
+
+  it('boots cleanly without registering OAuth when API_URL is a LAN HTTP IP for mobile testing', async () => {
+    const moduleRef = await createGithubTestModule({
+      GITHUB_CLIENT_ID: 'gh-client-id',
+      GITHUB_CLIENT_SECRET: 'gh-client-secret',
+      API_URL: 'http://192.168.1.10:3000',
+    });
+
+    const registry = moduleRef.get(NodeRegistry);
+    expect(registry.get('github', 'issue_opened')).toBeDefined();
+    expect(registry.get('github', 'create_issue')).toBeDefined();
+
+    const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
+    expect(oauthRegistry.all()).not.toContain('github');
 
     await moduleRef.close();
   });
