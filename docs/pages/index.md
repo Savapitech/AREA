@@ -33,6 +33,7 @@ they rely on.
 | Know the architecture question of each member | @ref architecture_questions |
 | Know how the project is organized | @ref project_organization |
 | See every task, its owner and its sprint | @ref task_breakdown |
+| Know what changed since the Plan, and why | @ref plan_changes |
 
 ## Project at a glance
 
@@ -72,3 +73,4 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage architecture_questions
 - @subpage project_organization
 - @subpage task_breakdown
+- @subpage plan_changes
