@@ -50,6 +50,6 @@ export function buildGithubOAuthProvider(
     clientSecret,
     redirectUri,
     scopes: [...GITHUB_SCOPES],
-    supportsPkce: false,
+    supportsPkce: true,
   };
 }

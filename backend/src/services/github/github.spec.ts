@@ -798,7 +798,7 @@ describe('buildGithubOAuthProvider', () => {
       clientSecret: 'gh-client-secret',
       redirectUri: 'http://localhost:3000/oauth/github/callback',
       scopes: ['repo'],
-      supportsPkce: false,
+      supportsPkce: true,
     });
   });
 
@@ -919,7 +919,7 @@ describe('GithubModule', () => {
       clientSecret: 'gh-client-secret',
       redirectUri: 'http://localhost:3000/oauth/github/callback',
       scopes: ['repo'],
-      supportsPkce: false,
+      supportsPkce: true,
     });
 
     await moduleRef.close();
