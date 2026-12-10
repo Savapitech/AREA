@@ -6,6 +6,7 @@ import {
   DEFAULT_POLL_INTERVAL_MS,
   PollingSchedulerService,
 } from './polling-scheduler.service';
+import type { PollingService } from './polling.service';
 
 class TestPollingSchedulerService extends PollingSchedulerService {
   readonly pollActionMock = jest.fn<Promise<void>, [Workflow, Node]>();
@@ -45,15 +46,18 @@ function makeWorkflow(id: string, nodes: Node[], enabled = true): Workflow {
 describe('PollingSchedulerService', () => {
   let workflowsRepo: { find: jest.Mock };
   let configService: { get: jest.Mock };
+  let pollingService: { pollNode: jest.Mock };
   let service: TestPollingSchedulerService;
 
   beforeEach(() => {
     workflowsRepo = { find: jest.fn().mockResolvedValue([]) };
     configService = { get: jest.fn().mockReturnValue(undefined) };
+    pollingService = { pollNode: jest.fn().mockResolvedValue(0) };
 
     service = new TestPollingSchedulerService(
       workflowsRepo as unknown as Repository<Workflow>,
       configService as unknown as ConfigService,
+      pollingService as unknown as PollingService,
     );
     service.pollActionMock.mockResolvedValue(undefined);
   });

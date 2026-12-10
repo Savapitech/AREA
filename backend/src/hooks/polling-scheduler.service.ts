@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Node } from '../workflows/entities/node.entity';
 import { Workflow } from '../workflows/entities/workflow.entity';
+import { PollingService } from './polling.service';
 
 export const DEFAULT_POLL_INTERVAL_MS = 60_000;
 
@@ -24,6 +25,7 @@ export class PollingSchedulerService
     @InjectRepository(Workflow)
     private readonly workflows: Repository<Workflow>,
     private readonly config: ConfigService,
+    private readonly pollingService: PollingService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -110,8 +112,6 @@ export class PollingSchedulerService
     workflow: Workflow,
     actionNode: Node,
   ): Promise<void> {
-    this.logger.debug(
-      `Polling action ${actionNode.service}.${actionNode.operation} (workflow=${workflow.id}, node=${actionNode.id})`,
-    );
+    await this.pollingService.pollNode(workflow, actionNode);
   }
 }
