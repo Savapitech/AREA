@@ -7,6 +7,8 @@ import { QueueModule } from '../queue/queue.module';
 import { DebugModule } from '../services/debug/debug.module';
 import { Run } from '../workflows/entities/run.entity';
 import { RunProcessor } from './run.processor';
+import { DiscordModule } from '../services/discord/discord.module';
+import { GithubModule } from '../services/github/github.module';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { RunProcessor } from './run.processor';
     QueueModule,
     NodesModule,
     DebugModule,
+    DiscordModule,
+    GithubModule,
   ],
   providers: [RunProcessor],
 })
