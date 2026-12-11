@@ -366,13 +366,25 @@ export interface components {
       id: string;
       runId: string;
       nodeId: string;
-      status: string;
+      /** @enum {string} */
+      status: 'running' | 'succeeded' | 'failed';
+      /** @description The configuration the node ran with, key paths replaced. */
+      input: {
+        [key: string]: unknown;
+      } | null;
       output: {
         [key: string]: unknown;
       } | null;
       error: string | null;
       /** Format: date-time */
       createdAt: string;
+      /**
+       * Format: date-time
+       * @description When the node started, again if a runner died while it ran.
+       */
+      startedAt: string;
+      /** Format: date-time */
+      finishedAt: string | null;
       run: components['schemas']['Run'];
       node: components['schemas']['Node'];
     };

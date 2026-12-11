@@ -62,6 +62,19 @@ the condition, only the branch of its result is followed.
 When a node fails, the run stops and is recorded as failed. The nodes already
 executed are not undone, and the next ones are not executed.
 
+Each executed node has one row in `node_results`: its status, the
+configuration it ran with once the key paths are replaced, its output or its
+error, and when it started and finished. A node of the branch not taken has no
+row. The configuration is stored as it is, so a node must never take a secret
+in its configuration: tokens come from the OAuth connections or the
+environment.
+
+When a runner dies in the middle of a run, the run is delivered again and goes
+on where it stopped. The nodes that succeeded are not executed again, their
+recorded outputs are used. The node that was running is executed again, as
+nothing tells whether its effect happened: this node may have its effect twice,
+which ENG-RETRY addresses.
+
 ## 3. Scaling
 
 Runners hold no state of their own: everything is in the queue and in
