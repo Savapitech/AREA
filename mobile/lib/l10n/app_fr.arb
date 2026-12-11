@@ -6,7 +6,7 @@
   "loginEmail": "Adresse email",
   "loginPassword": "Mot de passe",
   "loginSubmit": "Se connecter",
-  "loginSubmitting": "Connexion…",
+  "loginSubmitting": "Connexion...",
   "loginNoAccount": "Pas encore de compte ?",
   "loginRegisterLink": "Créer un compte",
   "registerTitle": "Inscription",
@@ -15,7 +15,7 @@
   "registerPasswordHint": "Entre 12 et 72 caractères.",
   "registerConfirmPassword": "Confirmer le mot de passe",
   "registerSubmit": "S'inscrire",
-  "registerSubmitting": "Inscription…",
+  "registerSubmitting": "Inscription...",
   "registerHasAccount": "Déjà un compte ?",
   "registerLoginLink": "Se connecter",
   "checkEmailTitle": "Vérifiez vos emails",
@@ -35,5 +35,39 @@
   "cancel": "Annuler",
   "homeTitle": "Accueil",
   "loggedInAs": "Connecté en tant que {email}",
-  "logout": "Se déconnecter"
+  "logout": "Se déconnecter",
+  "workflowsTitle": "Workflows",
+  "accountTab": "Compte",
+  "searchWorkflowsHint": "Rechercher un workflow...",
+  "clearSearch": "Effacer la recherche",
+  "listViewTooltip": "Vue liste",
+  "carouselViewTooltip": "Vue carrousel",
+  "workflowStatusActive": "Actif",
+  "workflowStatusInactive": "Inactif",
+  "workflowNoServices": "Aucun service configuré",
+  "workflowsEmptyTitle": "Aucun workflow pour le moment",
+  "workflowsEmptySubtitle": "Tes automatisations apparaîtront ici dès que tu en auras créé.",
+  "workflowsSearchEmptyTitle": "Aucun résultat",
+  "workflowsSearchEmptySubtitle": "Aucun workflow ne correspond à « {query} ».",
+  "@workflowsSearchEmptySubtitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowsLoadError": "Impossible de charger les workflows.",
+  "retry": "Réessayer",
+  "workflowToggleError": "Impossible de mettre à jour le statut du workflow.",
+  "workflowDeleteTitle": "Supprimer le workflow ?",
+  "workflowDeleteConfirm": "Le workflow « {name} » sera définitivement supprimé.",
+  "@workflowDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "Supprimer",
+  "workflowDeleteError": "Impossible de supprimer le workflow."
 }

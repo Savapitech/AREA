@@ -6,7 +6,7 @@
   "loginEmail": "Email address",
   "loginPassword": "Password",
   "loginSubmit": "Sign in",
-  "loginSubmitting": "Signing in…",
+  "loginSubmitting": "Signing in...",
   "loginNoAccount": "Don't have an account?",
   "loginRegisterLink": "Create an account",
   "registerTitle": "Sign up",
@@ -15,7 +15,7 @@
   "registerPasswordHint": "Between 12 and 72 characters.",
   "registerConfirmPassword": "Confirm password",
   "registerSubmit": "Sign up",
-  "registerSubmitting": "Signing up…",
+  "registerSubmitting": "Signing up...",
   "registerHasAccount": "Already have an account?",
   "registerLoginLink": "Sign in",
   "checkEmailTitle": "Check your email",
@@ -49,5 +49,39 @@
       }
     }
   },
-  "logout": "Sign out"
+  "logout": "Sign out",
+  "workflowsTitle": "Workflows",
+  "accountTab": "Account",
+  "searchWorkflowsHint": "Search a workflow...",
+  "clearSearch": "Clear search",
+  "listViewTooltip": "List view",
+  "carouselViewTooltip": "Carousel view",
+  "workflowStatusActive": "Active",
+  "workflowStatusInactive": "Inactive",
+  "workflowNoServices": "No services configured",
+  "workflowsEmptyTitle": "No workflows yet",
+  "workflowsEmptySubtitle": "Your automations will appear here once you create some.",
+  "workflowsSearchEmptyTitle": "No results",
+  "workflowsSearchEmptySubtitle": "No workflow matches \"{query}\".",
+  "@workflowsSearchEmptySubtitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowsLoadError": "Unable to load workflows.",
+  "retry": "Retry",
+  "workflowToggleError": "Unable to update the workflow status.",
+  "workflowDeleteTitle": "Delete workflow?",
+  "workflowDeleteConfirm": "The workflow \"{name}\" will be permanently deleted.",
+  "@workflowDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "Delete",
+  "workflowDeleteError": "Unable to delete the workflow."
 }
