@@ -55,6 +55,13 @@ automations are busy, which is when they look at it.
 
 The queue is BullMQ on Redis, measured against pg-boss in @ref queue_selection.
 
+A runner starts with the Action of the workflow, then executes the nodes one
+after the other. Each node can read the values of the nodes before it. After
+the condition, only the branch of its result is followed.
+
+When a node fails, the run stops and is recorded as failed. The nodes already
+executed are not undone, and the next ones are not executed.
+
 ## 3. Scaling
 
 Runners hold no state of their own: everything is in the queue and in
