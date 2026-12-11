@@ -30,6 +30,7 @@ export const router = createBrowserRouter([
           { path: '/', element: <HomePage /> },
           { path: '/workflows', element: <WorkflowsPage /> },
           { path: '/workflows/new', element: <BuilderPage /> },
+          { path: '/workflows/:id', element: <BuilderPage /> },
           { path: '/services', element: <ServicesPage /> },
         ],
       },
