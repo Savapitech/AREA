@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
 import { ApiBearerAuth, ApiOkResponse } from '@nestjs/swagger';
-import type { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OauthService } from './oauth.service';
@@ -77,10 +77,10 @@ export class OauthController {
       serviceName,
     );
 
-    const cookieOptions = {
-      HttpOnly: true,
+    const cookieOptions: CookieOptions = {
+      httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
+      sameSite: 'lax',
       path: `/oauth/${serviceName}/callback`,
       maxAge: OAUTH_COOKIE_LIFETIME,
     };
