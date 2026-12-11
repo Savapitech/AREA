@@ -25,6 +25,7 @@ they rely on.
 | Know which services, Actions and REActions the product offers | @ref services |
 | Know why workflows run in separate runners | @ref workflow_runners |
 | Know why the runners take their runs from BullMQ | @ref queue_selection |
+| Know how a node uses the output of a previous node | @ref key_paths |
 | Know how long the server waits for a third party | @ref outgoing_calls |
 | Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
 | Know how third party tokens are encrypted and how encryption keys are managed | @ref token_encryption |
@@ -65,6 +66,7 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage services
 - @subpage workflow_runners
 - @subpage queue_selection
+- @subpage key_paths
 - @subpage outgoing_calls
 - @subpage oauth_lifecycle
 - @subpage token_encryption
