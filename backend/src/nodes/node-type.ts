@@ -27,6 +27,18 @@ export interface NodeInput {
   userId: string;
 }
 
+export interface PollInput {
+  config: Record<string, unknown>;
+  userId: string;
+}
+
+export interface PolledEvent {
+  /** Stable and unique external event identifier (for example "issue:42"). */
+  id: string;
+  /** Raw event data passed to RunsService.enqueue() and Action.execute({ event }). */
+  payload: Record<string, unknown>;
+}
+
 export interface NodeType {
   /** Service name, as in about.json and in the nodes table: `github`. */
   readonly service: string;
@@ -49,6 +61,9 @@ export interface NodeType {
    * REAction performs its effect, a condition publishes its result.
    */
   execute(input: NodeInput): Promise<NodeOutput>;
+
+  /** Polls an external service for events matching this Action configuration. */
+  poll?(input: PollInput): Promise<PolledEvent[]>;
 }
 
 /**

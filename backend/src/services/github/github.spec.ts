@@ -384,9 +384,12 @@ describe('GithubClient', () => {
 });
 
 describe('GitHub Action nodes', () => {
-  const issueOpened = new GithubIssueOpenedAction();
-  const prOpened = new GithubPullRequestOpenedAction();
-  const releasePublished = new GithubReleasePublishedAction();
+  const dummyClient = {} as GithubClient;
+  const dummyOAuth = {} as OAuthConnectionService;
+
+  const issueOpened = new GithubIssueOpenedAction(dummyClient, dummyOAuth);
+  const prOpened = new GithubPullRequestOpenedAction(dummyClient, dummyOAuth);
+  const releasePublished = new GithubReleasePublishedAction(dummyClient, dummyOAuth);
   const nodes = [issueOpened, prOpened, releasePublished] as const;
 
   it.each(nodes)(
