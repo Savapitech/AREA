@@ -475,6 +475,221 @@ export interface components {
     requestBodies: never;
     headers: never;
     pathItems: never;
+  schemas: {
+    RegisterDto: {
+      /** Format: email */
+      email: string;
+      password: string;
+    };
+    LoginDto: {
+      /** Format: email */
+      email: string;
+      password: string;
+    };
+    AboutClientDto: {
+      host: string;
+    };
+    AboutParamDto: {
+      name: string;
+      /** @enum {string} */
+      type: 'string' | 'number' | 'boolean';
+      required: boolean;
+      description: string;
+    };
+    AboutNodeDto: {
+      /** @description Operation name, unique inside its service. */
+      name: string;
+      description: string;
+      params: components['schemas']['AboutParamDto'][];
+      /** @description Keys later nodes may reference with `{{ node.key }}`. */
+      outputKeys: string[];
+    };
+    AboutServiceDto: {
+      name: string;
+      actions: components['schemas']['AboutNodeDto'][];
+      reactions: components['schemas']['AboutNodeDto'][];
+      conditions: components['schemas']['AboutNodeDto'][];
+    };
+    AboutServerDto: {
+      /** @description Unix time in seconds. */
+      current_time: number;
+      services: components['schemas']['AboutServiceDto'][];
+    };
+    AboutDto: {
+      /** @description Version of this format. */
+      version: number;
+      client: components['schemas']['AboutClientDto'];
+      server: components['schemas']['AboutServerDto'];
+    };
+    WorkflowNodeDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      type: 'action' | 'condition' | 'reaction';
+      service: string;
+      operation: string;
+      config?: {
+        [key: string]: unknown;
+      };
+      position?: number;
+    };
+    WorkflowEdgeDto: {
+      /** Format: uuid */
+      sourceNodeId: string;
+      /** Format: uuid */
+      targetNodeId: string;
+      /** @enum {string|null} */
+      branch?: 'true' | 'false' | null;
+    };
+    WorkflowGraphDto: {
+      nodes: components['schemas']['WorkflowNodeDto'][];
+      edges: components['schemas']['WorkflowEdgeDto'][];
+    };
+    CreateWorkflowDto: {
+      name: string;
+      graph: components['schemas']['WorkflowGraphDto'];
+    };
+    ExternalIdentity: {
+      id: string;
+      userId: string;
+      provider: string;
+      providerUserId: string;
+      /** Format: date-time */
+      createdAt: string;
+      user: components['schemas']['User'];
+    };
+    ServiceSubscription: {
+      id: string;
+      userId: string;
+      serviceName: string;
+      accessToken: string | null;
+      refreshToken: string | null;
+      reconnectRequired: boolean;
+      /** Format: date-time */
+      expiresAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      user: components['schemas']['User'];
+    };
+    User: {
+      id: string;
+      email: string;
+      passwordHash: string | null;
+      /** Format: date-time */
+      emailVerifiedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      externalIdentities: components['schemas']['ExternalIdentity'][];
+      serviceSubscriptions: components['schemas']['ServiceSubscription'][];
+    };
+    Edge: {
+      id: string;
+      workflowId: string;
+      sourceNodeId: string;
+      targetNodeId: string;
+      /** @enum {string|null} */
+      branch: 'true' | 'false' | null;
+      workflow: components['schemas']['Workflow'];
+      sourceNode: components['schemas']['Node'];
+      targetNode: components['schemas']['Node'];
+    };
+    NodeResult: {
+      id: string;
+      runId: string;
+      nodeId: string;
+      /** @enum {string} */
+      status: 'running' | 'succeeded' | 'failed';
+      /** @description The configuration the node ran with, key paths replaced. */
+      input: {
+        [key: string]: unknown;
+      } | null;
+      output: {
+        [key: string]: unknown;
+      } | null;
+      error: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description When the node started, again if a runner died while it ran.
+       */
+      startedAt: string;
+      /** Format: date-time */
+      finishedAt: string | null;
+      run: components['schemas']['Run'];
+      node: components['schemas']['Node'];
+    };
+    Run: {
+      id: string;
+      workflowId: string;
+      /** @enum {string} */
+      status: 'queued' | 'running' | 'succeeded' | 'failed';
+      /** @description What the Action detected, turned by the trigger node into its declared keys. */
+      event: {
+        [key: string]: unknown;
+      };
+      /**
+       * Format: date-time
+       * @description When the API recorded the run and put it in the queue.
+       */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description When a runner took it, null while it waits in the queue.
+       */
+      startedAt: string | null;
+      /** Format: date-time */
+      finishedAt: string | null;
+      workflow: components['schemas']['Workflow'];
+      nodeResults: components['schemas']['NodeResult'][];
+    };
+    Workflow: {
+      id: string;
+      userId: string;
+      name: string;
+      enabled: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      user: components['schemas']['User'];
+      nodes: components['schemas']['Node'][];
+      edges: components['schemas']['Edge'][];
+      runs: components['schemas']['Run'][];
+    };
+    Node: {
+      id: string;
+      workflowId: string;
+      name: string;
+      type: string;
+      service: string;
+      operation: string;
+      config: {
+        [key: string]: unknown;
+      };
+      position: number;
+      /** Format: date-time */
+      createdAt: string;
+      workflow: components['schemas']['Workflow'];
+      outgoingEdges: components['schemas']['Edge'][];
+      incommingEdges: components['schemas']['Edge'][];
+      results: components['schemas']['NodeResult'][];
+    };
+    UpdateWorkflowDto: {
+      name?: string;
+      graph?: components['schemas']['WorkflowGraphDto'];
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
