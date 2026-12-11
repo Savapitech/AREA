@@ -18,11 +18,34 @@ function lookUp(
 
   return outputs[nodeName]?.[nodeKey];
 }
+
+function toText(value: unknown): string {
+  switch (typeof value) {
+    case 'string':
+      return value;
+    case 'object':
+      return JSON.stringify(value);
+    default:
+      return String(value);
+  }
+}
+
+function substituteString(
+  text: string,
+  outputs: Record<string, NodeOutput>,
+): string {
+  return text.replace(REFERENCE, (match, expression) => {
+    const value = lookUp(expression, outputs);
+    if (value === undefined || value === null) {
+      return match;
+    }
+    return toText(value);
+  });
+}
+
 export function substituteKeyPath(
   config: Record<string, unknown>,
   outputs: Record<string, NodeOutput>,
 ): Record<string, unknown> {
   return config;
 }
-
-console.log(lookUp(' trigger.title ', { trigger: { title: 'Fix login bug' } }));
