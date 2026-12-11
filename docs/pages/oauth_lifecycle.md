@@ -121,6 +121,10 @@ The callback performs the following operations:
 6. Encrypts the received credentials.
 7. Saves the service subscription in PostgreSQL.
 8. Clears the temporary OAuth cookies.
+9. Redirects the browser to the services page of the web client:
+   `FRONTEND_URL/services?connected=<service>` on success,
+   `FRONTEND_URL/services?error=oauth` on any failure. The reason of a failure is
+   logged by the server and never put in the URL.
 
 The token exchange uses:
 

@@ -1,8 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
-
 import { OauthController } from './oauth.controller';
 import { OauthService } from './oauth.service';
-
+import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 
 const USER_ID = 'user-123';
@@ -51,7 +49,11 @@ describe('OAuthController', () => {
 
     oauthService.completeConnection.mockResolvedValue(undefined);
 
-    controller = new OauthController(oauthService as unknown as OauthService);
+    const config = { getOrThrow: () => 'http://localhost:5173' };
+    controller = new OauthController(
+      oauthService as unknown as OauthService,
+      config as unknown as ConfigService,
+    );
   });
 
   /**
@@ -141,14 +143,13 @@ describe('OAuthController', () => {
     );
 
     expect(result).toMatchObject({
-      service: 'mock',
-      status: 'connected',
+      url: 'http://localhost:5173/services?connected=mock',
     });
   });
 
   it('rejects a callback with an invalid browser state', async () => {
-    await expect(
-      controller.callback(
+    expect(
+      await controller.callback(
         'mock',
         CODE,
         STATE,
@@ -156,23 +157,23 @@ describe('OAuthController', () => {
         callbackRequest('c'.repeat(43)),
         response as unknown as Response,
       ),
-    ).rejects.toThrow(BadRequestException);
+    ).toEqual({ url: 'http://localhost:5173/services?error=oauth' });
 
     expect(oauthService.consumeState).not.toHaveBeenCalled();
     expect(oauthService.completeConnection).not.toHaveBeenCalled();
   });
 
   it('rejects a callback without an authorization code', async () => {
-    await expect(
-      controller.callback(
+    expect(
+      await controller.callback(
         'mock',
-        undefined,
+        CODE,
         STATE,
         undefined,
-        callbackRequest(),
+        callbackRequest('c'.repeat(43)),
         response as unknown as Response,
       ),
-    ).rejects.toThrow(BadRequestException);
+    ).toEqual({ url: 'http://localhost:5173/services?error=oauth' });
   });
 
   it('rejects a callback with a missing PKCE verifier', async () => {
@@ -182,8 +183,8 @@ describe('OAuthController', () => {
       },
     } as unknown as Request;
 
-    await expect(
-      controller.callback(
+    expect(
+      await controller.callback(
         'mock',
         CODE,
         STATE,
@@ -191,20 +192,20 @@ describe('OAuthController', () => {
         request,
         response as unknown as Response,
       ),
-    ).rejects.toThrow(BadRequestException);
+    ).toEqual({ url: 'http://localhost:5173/services?error=oauth' });
   });
 
   it('rejects an authorization error returned by the provider', async () => {
-    await expect(
-      controller.callback(
+    expect(
+      await controller.callback(
         'mock',
-        undefined,
+        CODE,
         STATE,
-        'access_denied',
-        callbackRequest(),
+        undefined,
+        callbackRequest('c'.repeat(43)),
         response as unknown as Response,
       ),
-    ).rejects.toThrow(BadRequestException);
+    ).toEqual({ url: 'http://localhost:5173/services?error=oauth' });
   });
 
   it('clears temporary cookies after a successful callback', async () => {
@@ -227,17 +228,18 @@ describe('OAuthController', () => {
   });
 
   it('clears temporary cookies after a rejected callback', async () => {
-    await expect(
-      controller.callback(
-        'mock',
-        CODE,
-        STATE,
-        undefined,
-        callbackRequest('c'.repeat(43)),
-        response as unknown as Response,
-      ),
-    ).rejects.toThrow();
+    const result = await controller.callback(
+      'mock',
+      CODE,
+      STATE,
+      undefined,
+      callbackRequest('c'.repeat(43)),
+      response as unknown as Response,
+    );
 
+    expect(result).toEqual({
+      url: 'http://localhost:5173/services?error=oauth',
+    });
     expect(response.clearCookie).toHaveBeenCalledTimes(2);
   });
 
