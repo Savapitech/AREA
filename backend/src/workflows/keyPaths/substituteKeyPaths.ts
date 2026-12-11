@@ -49,6 +49,14 @@ function substituteValue(
   outputs: Record<string, NodeOutput>,
 ): unknown {
   if (typeof value === 'string') {
+    const whole = WHOLE.exec(value);
+
+    if (whole) {
+      const found = lookUp(whole[1], outputs);
+      if (found !== undefined && found !== null) {
+        return found;
+      }
+    }
     return substituteString(value, outputs);
   }
   if (Array.isArray(value)) {
