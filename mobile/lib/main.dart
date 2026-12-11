@@ -131,7 +131,7 @@ class _MyAppState extends State<MyApp> {
     }
 
     if (_user != null) {
-      return HomePage(user: _user!, onLogout: _logout);
+      return HomePage(user: _user!, api: _api, onLogout: _logout);
     }
 
     return switch (_authScreen) {
