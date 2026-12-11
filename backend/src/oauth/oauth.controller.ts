@@ -13,10 +13,25 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import {
+  ApiErrorResponse,
+  ApiJwtUnauthorizedResponse,
+} from '../openapi/api-error-response.decorator';
+import {
+  OauthCallbackResponseDto,
+  OauthConnectResponseDto,
+  OauthDisconnectResponseDto,
+} from './dto/oauth-response.dto';
 import { OauthService } from './oauth.service';
 
 type AuthenticatedRequest = Request & {
@@ -31,25 +46,41 @@ const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
 /**
  * Exposes generic OAuth 2.0 authorization endpoints.
  */
+@ApiTags('OAuth')
+@ApiParam({
+  name: 'service',
+  description: 'Name of the OAuth service.',
+  example: 'github',
+})
 @Controller('oauth')
 export class OauthController {
   constructor(private readonly oauthService: OauthService) {}
 
   /**
-   * Starts an OAuth authorization request for a registered service.
-   * The AREA JWT identifies the user starting the connection.
+   * Starts the connection of a service to the authenticated user.
    *
-   * Temporary HttpOnly cookies bind the authorization callback
-   * to the browser that initiated the request.
+   * @remarks
+   * Open the returned URL in the same browser: temporary cookies, valid for
+   * 10 minutes, bind the callback to the browser that sent this request.
    */
   @Get(':service/connect')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @ApiOkResponse({
+    type: OauthConnectResponseDto,
+    description: 'The authorization can start.',
+  })
+  @ApiJwtUnauthorizedResponse()
+  @ApiErrorResponse(
+    HttpStatus.NOT_FOUND,
+    'The service does not exist or does not use OAuth.',
+    "OAuth provider 'unknown' not found",
+  )
   async connect(
     @Param('service') serviceName: string,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ authorizationUrl: string }> {
+  ): Promise<OauthConnectResponseDto> {
     if (!request.user) {
       throw new UnauthorizedException();
     }
@@ -83,15 +114,57 @@ export class OauthController {
   }
 
   /**
-   * Compares two OAuth states without using a regular string comparison.
-   * Both values must have the expected base64url format and length.
+   * Completes the connection of a service.
    *
-   * @param receivedState - State returned by the OAuth provider.
-   * @param cookieState - State stored in the initiating browser.
-   * @returns Whether both states are identical.
+   * @remarks
+   * The provider redirects the browser here, do not call this route directly.
+   * It needs the cookies set by `GET /oauth/:service/connect`.
    */
-
   @Get(':service/callback')
+  @ApiQuery({
+    name: 'code',
+    required: false,
+    type: String,
+    description: 'Authorization code, sent when the user accepts.',
+  })
+  @ApiQuery({
+    name: 'state',
+    required: false,
+    type: String,
+    description: 'State generated when the connection started.',
+  })
+  @ApiQuery({
+    name: 'error',
+    required: false,
+    type: String,
+    description: 'Error code, sent when the user or the provider refuses.',
+  })
+  @ApiOkResponse({
+    type: OauthCallbackResponseDto,
+    description: 'The service is connected.',
+  })
+  @ApiErrorResponse(
+    HttpStatus.BAD_REQUEST,
+    'The authorization was refused, or does not match the one started.',
+    'OAuth authorization was rejected',
+    'Missing OAuth authorization parameters',
+    'Invalid OAuth browser state',
+    'Missing or Invalid PKCE verifier',
+    'Invalid or expired OAuth state',
+  )
+  @ApiErrorResponse(
+    HttpStatus.NOT_FOUND,
+    'The service does not exist or does not use OAuth.',
+    "OAuth provider 'unknown' not found",
+  )
+  @ApiErrorResponse(
+    HttpStatus.BAD_GATEWAY,
+    'The provider did not return a valid access token.',
+    'OAuth token endpoint unavailable',
+    'OAuth token exchange failed',
+    'Invalid OAuth token response',
+    'Missing OAuth access token',
+  )
   async callback(
     @Param('service') serviceName: string,
     @Query('code') code: string | undefined,
@@ -99,7 +172,7 @@ export class OauthController {
     @Query('error') providerError: string | undefined,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ) {
+  ): Promise<OauthCallbackResponseDto> {
     const cookiePath = `/oauth/${serviceName}/callback`;
 
     const clearCookies = () => {
@@ -156,18 +229,30 @@ export class OauthController {
   }
 
   /**
-   * Disconnects a delegated OAuth service for the authenticated user.
+   * Disconnects a service from the authenticated user.
    *
-   * Provider-side revocation is attempted before local token deletion.
+   * @remarks
+   * Deletes the stored tokens, then tries to revoke them at the provider. The
+   * service is disconnected even if the provider refuses the revocation.
    */
   @Delete(':service')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @ApiOkResponse({
+    type: OauthDisconnectResponseDto,
+    description: 'The service is disconnected.',
+  })
+  @ApiJwtUnauthorizedResponse()
+  @ApiErrorResponse(
+    HttpStatus.NOT_FOUND,
+    'The user has not connected this service.',
+    'OAuth service not connected',
+  )
   @HttpCode(HttpStatus.OK)
   async disconnect(
     @Param('service') serviceName: string,
     @Req() request: Request,
-  ): Promise<{ message: string; service: string }> {
+  ): Promise<OauthDisconnectResponseDto> {
     const user = (
       request as Request & {
         user: { id: string };

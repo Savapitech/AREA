@@ -32,8 +32,12 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../app.module';
 import { EmailVerificationToken } from '../auth/entities/email-verification-token.entity';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { NodeRegistry } from '../nodes/node-registry.service';
 import { RUNS_QUEUE } from '../queue/runs-queue';
 import { User } from '../users/entities/user.entity';
+import { EXAMPLE_EDGES, EXAMPLE_NODES } from '../workflows/dto/workflow-graph.example';
+import { WorkflowKeyPathValidator } from '../workflows/validators/workflow-key-path.validator';
+import { WorkflowStructureValidator } from '../workflows/validators/workflow-structure.validator';
 import { OpenApiModule } from './openapi.module';
 import { OpenApiService } from './openapi.service';
 
@@ -199,6 +203,45 @@ function collectControllerRoutes(modulesContainer: ModulesContainer) {
   return routes;
 }
 
+/** Lists what is missing for every route and schema to be fully documented. */
+function findDocumentationGaps(doc: OpenAPIObject): string[] {
+  const gaps: string[] = [];
+  const tags = (doc.tags ?? []).map((tag) => tag.name);
+
+  for (const { key, spec } of extractOpenApiOperations(doc)) {
+    if (!spec.summary) gaps.push(`${key}: summary`);
+    if (spec.tags?.length !== 1 || !tags.includes(spec.tags[0])) {
+      gaps.push(`${key}: one tag declared in OpenApiService`);
+    }
+
+    for (const param of spec.parameters ?? []) {
+      if (!param.description) gaps.push(`${key}: description of ${param.name}`);
+    }
+
+    for (const [status, response] of Object.entries<any>(spec.responses)) {
+      if (!response.description) gaps.push(`${key}: description of ${status}`);
+      if (!response.content && status !== '204') {
+        gaps.push(`${key}: schema of ${status}`);
+      }
+    }
+    if (spec.security && !spec.responses['401']) gaps.push(`${key}: 401`);
+    if (spec.requestBody && !spec.responses['400']) gaps.push(`${key}: 400`);
+  }
+
+  for (const [name, schema] of Object.entries<any>(
+    doc.components?.schemas ?? {},
+  )) {
+    for (const [prop, value] of Object.entries<any>(schema.properties ?? {})) {
+      const isScalar = ['string', 'number', 'boolean'].includes(value.type);
+      if (!value.description) gaps.push(`${name}.${prop}: description`);
+      if (isScalar && value.example === undefined) {
+        gaps.push(`${name}.${prop}: example`);
+      }
+    }
+  }
+  return gaps;
+}
+
 async function verifyOpenApiContract(
   app: INestApplication,
   doc: OpenAPIObject,
@@ -358,6 +401,35 @@ describe('OpenAPI Contract (OpenApiModule)', () => {
       expect(doc.paths['/health']?.get?.responses?.['200']).toBeDefined();
       const healthRes = await supertest(app.getHttpServer()).get('/health');
       expect(healthRes.status).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('documente toutes les routes et tous les schémas de la même façon', async () => {
+    const { app, doc } = await createTestApp();
+
+    try {
+      expect(findDocumentationGaps(doc)).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("donne un exemple de workflow que l'API accepte", async () => {
+    const { app } = await createTestApp();
+
+    try {
+      const graph = { nodes: EXAMPLE_NODES, edges: EXAMPLE_EDGES };
+      const registry = app.get(NodeRegistry, { strict: false });
+
+      app.get(WorkflowStructureValidator, { strict: false }).validate(graph);
+      app.get(WorkflowKeyPathValidator, { strict: false }).validate(graph);
+      for (const node of EXAMPLE_NODES) {
+        const type = registry.get(node.service, node.operation);
+        expect(type?.kind).toBe(node.type);
+        expect(type?.validate(node.config ?? {})).toEqual([]);
+      }
     } finally {
       await app.close();
     }

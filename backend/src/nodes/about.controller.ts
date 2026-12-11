@@ -5,14 +5,20 @@ import { AboutDto } from './about.dto';
 import { buildAbout } from './about';
 import { NodeRegistry } from './node-registry.service';
 
-@ApiTags('catalogue')
+@ApiTags('Catalogue')
 @Controller()
 export class AboutController {
   constructor(private readonly registry: NodeRegistry) {}
 
-  /** Services, Actions, REActions and conditions the server offers. Public. */
+  /**
+   * Lists the services, Actions, REActions and conditions the server offers.
+   *
+   * @remarks
+   * Use it to know which `service`, `operation` and `config` a workflow node
+   * accepts.
+   */
   @Get('about.json')
-  @ApiOkResponse({ type: AboutDto })
+  @ApiOkResponse({ type: AboutDto, description: 'The catalogue.' })
   about(@Req() request: Request): AboutDto {
     return buildAbout(this.registry.all(), request.ip ?? '', new Date());
   }
