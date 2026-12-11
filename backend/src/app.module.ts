@@ -15,6 +15,7 @@ import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
 import { OauthModule } from './oauth/oauth.module';
 import { GithubModule } from './services/github/github.module';
+import { DiscordModule } from './services/discord/discord.module';
 import { OpenApiModule } from './openapi/openapi.module';
 import { HooksModule } from './hooks/hooks.module';
 import { RunsModule } from './runs/runs.module';
@@ -51,6 +52,7 @@ import { typeOrmOptions } from './database/typeorm-options';
     DebugModule,
     OauthModule,
     GithubModule,
+    DiscordModule,
     RunsModule,
     HooksModule,
     WorkflowsModule,
