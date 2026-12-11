@@ -34,10 +34,12 @@ function toText(value: unknown): string {
 function substituteString(
   text: string,
   outputs: Record<string, NodeOutput>,
+  missing: Set<string>,
 ): string {
   return text.replace(REFERENCE, (match, expression) => {
     const value = lookUp(expression, outputs);
     if (value === undefined || value === null) {
+      missing.add(expression.trim());
       return match;
     }
     return toText(value);
@@ -47,6 +49,7 @@ function substituteString(
 function substituteValue(
   value: unknown,
   outputs: Record<string, NodeOutput>,
+  missing: Set<string>,
 ): unknown {
   if (typeof value === 'string') {
     const whole = WHOLE.exec(value);
@@ -57,16 +60,16 @@ function substituteValue(
         return found;
       }
     }
-    return substituteString(value, outputs);
+    return substituteString(value, outputs, missing);
   }
   if (Array.isArray(value)) {
-    return value.map((item) => substituteValue(item, outputs));
+    return value.map((item) => substituteValue(item, outputs, missing));
   }
 
   if (typeof value === 'object' && value) {
     const result: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
-      result[key] = substituteValue(item, outputs);
+      result[key] = substituteValue(item, outputs, missing);
     }
     return result;
   }
@@ -77,5 +80,20 @@ export function substituteKeyPath(
   config: Record<string, unknown>,
   outputs: Record<string, NodeOutput>,
 ): Record<string, unknown> {
-  return substituteValue(config, outputs) as Record<string, unknown>;
+  const missing = new Set<string>();
+  const result = substituteValue(config, outputs, missing) as Record<
+    string,
+    unknown
+  >;
+  if (missing.size > 0) {
+    throw new MissingKeyPathValueError([...missing]);
+  }
+  return result;
+}
+
+export class MissingKeyPathValueError extends Error {
+  constructor(readonly paths: string[]) {
+    super(`No value for key path(s): ${paths.join(', ')}`);
+    this.name = 'MissingKeyPathValueError';
+  }
 }
