@@ -101,6 +101,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/oauth/connections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Lists the OAuth services connected by the authenticated user.
+     *     Tokens are never returned.
+     */
+    get: operations['OauthController_listConnections'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/oauth/{service}/connect': {
     parameters: {
       query?: never;
@@ -132,8 +152,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Compares two OAuth states without using a regular string comparison.
-     *     Both values must have the expected base64url format and length.
+     * Completes an OAuth connection, then sends the browser
+     *     back to the services page of the web client.
      */
     get: operations['OauthController_callback'];
     put?: never;
@@ -284,6 +304,16 @@ export interface components {
       version: number;
       client: components['schemas']['AboutClientDto'];
       server: components['schemas']['AboutServerDto'];
+    };
+    ServiceConnectionDto: {
+      /** @description Name of the connected service as in about.json. */
+      service: string;
+      /** @description True when the user must connect the service again. */
+      reconnectRequired: boolean;
+    };
+    OAuthAuthorizationDto: {
+      /** @description Provider page where the user approves the connection. */
+      authorizationUrl: string;
     };
     WorkflowNodeDto: {
       /** Format: uuid */
@@ -561,6 +591,25 @@ export interface operations {
       };
     };
   };
+  OauthController_listConnections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceConnectionDto'][];
+        };
+      };
+    };
+  };
   OauthController_connect: {
     parameters: {
       query?: never;
@@ -576,7 +625,9 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['OAuthAuthorizationDto'];
+        };
       };
     };
   };
