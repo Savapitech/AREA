@@ -262,6 +262,7 @@ export class OAuthConnectionService {
       }
     }
   }
+
   async listConnections(userId: string): Promise<ServiceConnectionDto[]> {
     const subscriptions = await this.subscriptionsRepository.find({
       where: { userId },
@@ -269,9 +270,21 @@ export class OAuthConnectionService {
       order: { serviceName: 'ASC' },
     });
 
-    return subscriptions.map((subscriptions) => ({
-      service: subscriptions.serviceName,
-      reconnectRequired: subscriptions.reconnectRequired,
-    }));
+    const byService = new Map(
+      subscriptions.map((subscription) => [
+        subscription.serviceName,
+        subscription,
+      ]),
+    );
+
+    return this.providerRegistry.all().map((service) => {
+      const subscription = byService.get(service);
+
+      return {
+        service,
+        connected: subscription !== undefined,
+        reconnectRequired: subscription?.reconnectRequired ?? false,
+      };
+    });
   }
 }

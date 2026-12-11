@@ -47,6 +47,7 @@ export class OauthController {
   /**
    * Lists the OAuth services connected by the authenticated user.
    * Tokens are never returned.
+   * Lists every OAuth service the server offers, and whether the user has connected it.
    */
   @Get('connections')
   @UseGuards(JwtAuthGuard)
