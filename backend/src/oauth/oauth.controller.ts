@@ -11,14 +11,18 @@ import {
   Delete,
   HttpCode,
   HttpStatus,
+  Logger,
+  Redirect,
 } from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
 import { ApiBearerAuth, ApiOkResponse } from '@nestjs/swagger';
-import type { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
+import { ConfigService } from '@nestjs/config';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OauthService } from './oauth.service';
 import { ServiceConnectionDto } from './dto/service-connection.dto';
+import { OAuthAuthorizationDto } from './dto/oauth-authorization.dto';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -34,11 +38,16 @@ const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
  */
 @Controller('oauth')
 export class OauthController {
-  constructor(private readonly oauthService: OauthService) {}
+  constructor(
+    private readonly oauthService: OauthService,
+    private readonly config: ConfigService,
+  ) {}
 
+  private readonly logger = new Logger(OauthController.name);
   /**
    * Lists the OAuth services connected by the authenticated user.
    * Tokens are never returned.
+   * Lists every OAuth service the server offers, and whether the user has connected it.
    */
   @Get('connections')
   @UseGuards(JwtAuthGuard)
@@ -63,11 +72,12 @@ export class OauthController {
   @Get(':service/connect')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @ApiOkResponse({ type: OAuthAuthorizationDto })
   async connect(
     @Param('service') serviceName: string,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ authorizationUrl: string }> {
+  ): Promise<OAuthAuthorizationDto> {
     if (!request.user) {
       throw new UnauthorizedException();
     }
@@ -77,10 +87,10 @@ export class OauthController {
       serviceName,
     );
 
-    const cookieOptions = {
-      HttpOnly: true,
+    const cookieOptions: CookieOptions = {
+      httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
+      sameSite: 'lax',
       path: `/oauth/${serviceName}/callback`,
       maxAge: OAUTH_COOKIE_LIFETIME,
     };
@@ -101,15 +111,12 @@ export class OauthController {
   }
 
   /**
-   * Compares two OAuth states without using a regular string comparison.
-   * Both values must have the expected base64url format and length.
-   *
-   * @param receivedState - State returned by the OAuth provider.
-   * @param cookieState - State stored in the initiating browser.
-   * @returns Whether both states are identical.
+   * Completes an OAuth connection, then sends the browser
+   * back to the services page of the web client.
    */
 
   @Get(':service/callback')
+  @Redirect()
   async callback(
     @Param('service') serviceName: string,
     @Query('code') code: string | undefined,
@@ -117,7 +124,7 @@ export class OauthController {
     @Query('error') providerError: string | undefined,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ) {
+  ): Promise<{ url: string }> {
     const cookiePath = `/oauth/${serviceName}/callback`;
 
     const clearCookies = () => {
@@ -129,6 +136,11 @@ export class OauthController {
         path: cookiePath,
       });
     };
+
+    const redirect = new URL(
+      '/services',
+      this.config.getOrThrow<string>('FRONTEND_URL'),
+    );
 
     try {
       if (providerError) {
@@ -162,15 +174,14 @@ export class OauthController {
         code,
         provider.supportsPkce ? (codeVerifier as string) : null,
       );
-
-      return {
-        message: 'OAuth service connected succesfully',
-        service: pending.serviceName,
-        status: 'connected',
-      };
+      redirect.searchParams.set('connected', pending.serviceName);
+    } catch {
+      this.logger.warn(`OAuth callback failed for "${serviceName}"`);
+      redirect.searchParams.set('error', 'oauth');
     } finally {
       clearCookies();
     }
+    return { url: redirect.toString() };
   }
 
   /**

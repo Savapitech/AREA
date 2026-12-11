@@ -62,7 +62,11 @@
     "loading": "Chargement...",
     "requiredFields": "Tous les champs sont obligatoires."
   },
-  "nav": { "home": "Accueil", "workflows": "Workflows" },
+  "nav": {
+    "home": "Accueil",
+    "workflows": "Workflows",
+    "services": "Services"
+  },
   "home": {
     "welcome": "Bienvenue {{email}}",
     "logout": "Se déconnecter"
@@ -124,5 +128,26 @@
     "name": "Nom du workflow",
     "save": "Enregistrer",
     "saving": "Enregistrement..."
+  },
+  "services": {
+    "title": "Mes services",
+    "connected": "Connecté",
+    "notConnected": "Non connecté",
+    "reconnectRequired": "Reconnexion nécessaire",
+    "noConnection": "Aucune connexion nécessaire",
+    "errors": {
+      "load": "Impossible de charger les services.",
+      "connect": "Impossible de lancer la connexion. Réessayez.",
+      "disconnect": "Impossible de déconnecter le service. Réessayez.",
+      "oauth": "La connexion du service a échoué. Réessayez."
+    },
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "disconnect": "Déconnecter",
+    "connectLabel": "Connecter {{name}}",
+    "reconnectLabel": "Reconnecter {{name}}",
+    "disconnectLabel": "Déconnecter {{name}}",
+    "disconnectConfirm": "Déconnecter {{name}} ? Les workflows qui l'utilisent ne pourront plus s'exécuter.",
+    "connectedMessage": "{{name}} est connecté."
   }
 }

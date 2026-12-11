@@ -32,7 +32,7 @@ The OAuth implementation is divided into independent components.
 
 | Component | Responsibility |
 | --------- | -------------- |
-| `OAuthController` | Exposes connection, callback and disconnection endpoints. |
+| `OAuthController` | Exposes connection, callback, listing and disconnection endpoints. |
 | `OAuthService` | Orchestrates the OAuth authorization flow. |
 | `OAuthProviderRegistry` | Registers and retrieves provider configurations. |
 | `OAuthStateService` | Creates, validates and consumes temporary authorization states. |
@@ -67,6 +67,17 @@ When a user requests a service connection, AREA:
 7. Returns the provider's authorization URL.
 
 The frontend redirects the user to the external provider.
+
+The web client and the API are served from different origins, so the browser
+keeps the temporary cookies only when both sides allow credentials:
+
+- the API enables CORS with `credentials: true`, for the origin of
+  `FRONTEND_URL` only;
+- the web client calls this endpoint with `credentials: 'include'`.
+
+Without either of them, the browser drops the cookies and the callback fails
+with `error=oauth`. The AREA JWT itself is never a cookie: it is sent in the
+`Authorization` header.
 
 ### 3.2 State validation
 
@@ -121,6 +132,10 @@ The callback performs the following operations:
 6. Encrypts the received credentials.
 7. Saves the service subscription in PostgreSQL.
 8. Clears the temporary OAuth cookies.
+9. Redirects the browser to the services page of the web client:
+   `FRONTEND_URL/services?connected=<service>` on success,
+   `FRONTEND_URL/services?error=oauth` on any failure. The reason of a failure is
+   logged by the server and never put in the URL.
 
 The token exchange uses:
 
@@ -132,6 +147,58 @@ The callback only confirms a successful connection after the token storage
 operation has completed.
 
 Authorization codes, PKCE verifiers and tokens must never be logged.
+
+### 3.5 Listing connections
+
+**Endpoint:**
+
+```http
+GET /oauth/connections
+Authorization: Bearer <AREA_JWT>
+```
+
+Returns every OAuth service the server offers, in alphabetical order, with the
+connection state of the authenticated user:
+
+```json
+[
+  { "service": "discord", "connected": false, "reconnectRequired": false },
+  { "service": "github", "connected": true, "reconnectRequired": false }
+]
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `service` | Name of the OAuth service, as in `about.json`. |
+| `connected` | The user has a stored connection for this service. |
+| `reconnectRequired` | The stored authorization can no longer be refreshed (see section 5). The user must connect the service again. |
+
+The list comes from `OAuthProviderRegistry.all()`, not from the database:
+
+- a service of `about.json` that is missing from the list (`debug`, `logic`)
+  needs no connection;
+- a provider disabled at startup, because its client identifiers are not set or
+  one of its URLs is not secure, is not listed, so the clients never offer a
+  connection that would fail.
+
+Only `serviceName` and `reconnectRequired` are read from `service_subscriptions`,
+and only the user's own rows. Tokens, even encrypted, are never loaded nor
+returned.
+
+### 3.6 Web client
+
+The services page of the web client (`/services`) is built on these endpoints:
+
+| State | Shown |
+| ----- | ----- |
+| Service missing from `GET /oauth/connections` | No connection needed. |
+| `connected: false` | **Connect**: calls `GET /oauth/:service/connect`, then opens the returned URL. |
+| `reconnectRequired: true` | **Reconnect**: same flow, the stored connection is updated. |
+| `connected: true` | **Disconnect**: asks for confirmation, then calls `DELETE /oauth/:service`. |
+
+After the provider, the callback redirects back to this page (section 3.4),
+which shows a confirmation for `?connected=<service>` and an error for
+`?error=oauth`.
 
 ## 4. Token storage
 
@@ -442,8 +509,10 @@ The implementation uses several security mechanisms.
 | OAuth state | Protects authorization callbacks. |
 | SHA-256 state hashing | Prevents persistence of raw OAuth states. |
 | PKCE S256 | Protects authorization code exchanges. |
-| HttpOnly cookies | Prevents browser JavaScript from directly reading temporary OAuth secrets. |
+| HttpOnly cookies | Prevents browser JavaScript from directly reading temporary OAuth secrets. The options are typed with Express `CookieOptions`, so a misspelled option such as `HttpOnly` is a compile error instead of being silently ignored. |
+| CORS with credentials, one origin | Lets the web client receive the temporary cookies, and no other site. |
 | SameSite=Lax | Provides additional cross-site request protection. |
+| Generic callback errors | The callback redirects with `error=oauth` only. The reason is logged, never put in a URL. |
 | AES-256-GCM | Encrypts stored OAuth credentials. |
 | Single-use states | Prevents authorization state replay. |
 | State expiration | Limits the lifetime of pending authorization attempts. |
@@ -471,8 +540,8 @@ and persistence operations are simulated through Jest mocks.
 | `oauth.service.spec.ts` | Authorization URL generation, state handling and connection orchestration. |
 | `oauth.state.service.spec.ts` | State creation, validation, expiration and single-use behavior. |
 | `oauth-token.service.spec.ts` | Token exchange, refresh, PKCE validation, invalid grants and revocation. |
-| `oauth-connection.service.spec.ts` | Encrypted storage, refresh, reconnection state and disconnection. |
-| `oauth.controller.spec.ts` | Connection endpoints, callback handling, cookies and disconnection. |
+| `oauth-connection.service.spec.ts` | Encrypted storage, refresh, reconnection state, disconnection and listing of connections without tokens. |
+| `oauth.controller.spec.ts` | Connection endpoints, callback handling and redirects, cookies, listing and disconnection. |
 | `oauth-crypto.spec.ts` | Random state generation, hashing and PKCE utilities. |
 
 ### 9.2 Running tests
