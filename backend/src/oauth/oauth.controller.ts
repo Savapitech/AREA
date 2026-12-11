@@ -19,6 +19,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OauthService } from './oauth.service';
 import { ServiceConnectionDto } from './dto/service-connection.dto';
+import { OAuthAuthorizationDto } from './dto/oauth-authorization.dto';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -63,11 +64,12 @@ export class OauthController {
   @Get(':service/connect')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @ApiOkResponse({ type: OAuthAuthorizationDto })
   async connect(
     @Param('service') serviceName: string,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ authorizationUrl: string }> {
+  ): Promise<OAuthAuthorizationDto> {
     if (!request.user) {
       throw new UnauthorizedException();
     }

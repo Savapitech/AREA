@@ -106,7 +106,7 @@ describe('OAuthController', () => {
       'area_oauth_state',
       STATE,
       expect.objectContaining({
-        HttpOnly: true,
+        httpOnly: true,
         sameSite: 'lax',
         path: '/oauth/mock/callback',
       }),
@@ -116,7 +116,7 @@ describe('OAuthController', () => {
       'area_oauth_pkce',
       VERIFIER,
       expect.objectContaining({
-        HttpOnly: true,
+        httpOnly: true,
       }),
     );
   });
