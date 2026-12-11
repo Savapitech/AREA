@@ -5,7 +5,9 @@ import { typeOrmOptions } from '../database/typeorm-options';
 import { NodesModule } from '../nodes/nodes.module';
 import { QueueModule } from '../queue/queue.module';
 import { DebugModule } from '../services/debug/debug.module';
+import { LogicModule } from '../services/logic/logic.module';
 import { Run } from '../workflows/entities/run.entity';
+import { RunExecutor } from './run-executor';
 import { RunProcessor } from './run.processor';
 import { DiscordModule } from '../services/discord/discord.module';
 import { GithubModule } from '../services/github/github.module';
@@ -21,9 +23,10 @@ import { GithubModule } from '../services/github/github.module';
     QueueModule,
     NodesModule,
     DebugModule,
+    LogicModule,
     DiscordModule,
     GithubModule,
   ],
-  providers: [RunProcessor],
+  providers: [RunProcessor, RunExecutor],
 })
 export class RunnerModule {}

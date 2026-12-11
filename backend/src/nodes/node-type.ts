@@ -58,7 +58,8 @@ export interface NodeType {
 
   /**
    * Runs the node. An Action turns its event into its declared keys, a
-   * REAction performs its effect, a condition publishes its result.
+   * REAction performs its effect, a condition publishes the boolean `result`,
+   * which chooses the branch.
    */
   execute(input: NodeInput): Promise<NodeOutput>;
 

@@ -6,6 +6,7 @@ import type { Job } from 'bullmq';
 import { In, Repository } from 'typeorm';
 import { RUNS_QUEUE, type RunJob } from '../queue/runs-queue';
 import { Run, type RunStatus } from '../workflows/entities/run.entity';
+import { RunExecutor } from './run-executor';
 import { runnerConcurrency } from './runner-concurrency';
 
 /**
@@ -19,6 +20,7 @@ export class RunProcessor extends WorkerHost implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(Run) private readonly runs: Repository<Run>,
     private readonly config: ConfigService,
+    private readonly executor: RunExecutor,
   ) {
     super();
   }
@@ -38,7 +40,13 @@ export class RunProcessor extends WorkerHost implements OnApplicationBootstrap {
       this.logger.log(`Run ${runId} skipped: already finished or deleted`);
       return;
     }
-    // The nodes of the workflow are walked here (#68).
+    try {
+      await this.executor.execute(runId);
+    } catch (error) {
+      this.logger.warn(`Run ${runId} failed: ${(error as Error).message}`);
+      await this.finish(runId, 'failed');
+      return;
+    }
     await this.finish(runId, 'succeeded');
   }
 
