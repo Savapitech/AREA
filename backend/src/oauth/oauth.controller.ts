@@ -13,11 +13,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OauthService } from './oauth.service';
+import { ServiceConnectionDto } from './dto/service-connection.dto';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -34,6 +35,23 @@ const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
 @Controller('oauth')
 export class OauthController {
   constructor(private readonly oauthService: OauthService) {}
+
+  /**
+   * Lists the OAuth services connected by the authenticated user.
+   * Tokens are never returned.
+   */
+  @Get('connections')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: [ServiceConnectionDto] })
+  async listConnections(
+    @Req() request: AuthenticatedRequest,
+  ): Promise<ServiceConnectionDto[]> {
+    if (!request.user) {
+      throw new UnauthorizedException();
+    }
+    return this.oauthService.listConnections(request.user.id);
+  }
 
   /**
    * Starts an OAuth authorization request for a registered service.

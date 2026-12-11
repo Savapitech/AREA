@@ -139,6 +139,11 @@ export class OauthService {
     await this.connectionService.disconnect(userId, serviceName);
   }
 
+  /**
+   * Lists the services connected by a user, without their tokens.
+   *
+   * @param userId - Authenticated AREA user identifier.
+   */
   async listConnections(userId: string): Promise<ServiceConnectionDto[]> {
     return this.connectionService.listConnections(userId);
   }
