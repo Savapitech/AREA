@@ -1,3 +1,4 @@
+import { validateModuleKeys } from '@nestjs/common/utils/validate-module-keys.util.js';
 import type { NodeOutput } from '../../nodes/node-type';
 
 const REFERENCE = /\{\{([\s\S]*?)\}\}/g;
@@ -43,9 +44,30 @@ function substituteString(
   });
 }
 
+function substituteValue(
+  value: unknown,
+  outputs: Record<string, NodeOutput>,
+): unknown {
+  if (typeof value === 'string') {
+    return substituteString(value, outputs);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => substituteValue(item, outputs));
+  }
+
+  if (typeof value === 'object' && value) {
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      result[key] = substituteValue(item, outputs);
+    }
+    return result;
+  }
+  return value;
+}
+
 export function substituteKeyPath(
   config: Record<string, unknown>,
   outputs: Record<string, NodeOutput>,
 ): Record<string, unknown> {
-  return config;
+  return substituteValue(config, outputs) as Record<string, unknown>;
 }
