@@ -10,6 +10,7 @@ import {
 import { OAuthTokenService } from './oauth-token.service';
 import type { OAuthTokens } from './interfaces/oauth-provider.inteface';
 import { OAuthConnectionService } from './oauth-connection.service';
+import { ServiceConnectionDto } from './dto/service-connection.dto';
 
 /**
  * Data required to complete an OAuth authorization request.
@@ -136,5 +137,9 @@ export class OauthService {
    */
   async disconnectService(userId: string, serviceName: string): Promise<void> {
     await this.connectionService.disconnect(userId, serviceName);
+  }
+
+  async listConnections(userId: string): Promise<ServiceConnectionDto[]> {
+    return this.connectionService.listConnections(userId);
   }
 }
