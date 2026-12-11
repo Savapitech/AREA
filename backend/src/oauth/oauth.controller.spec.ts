@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { OauthController } from './oauth.controller';
 import { OauthService } from './oauth.service';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +21,7 @@ describe('OAuthController', () => {
     consumeState: jest.fn(),
     completeConnection: jest.fn(),
     disconnectService: jest.fn(),
+    listConnections: jest.fn(),
   };
 
   const response = {
@@ -260,5 +262,31 @@ describe('OAuthController', () => {
       message: 'OAuth service disconnected',
       service: 'mock',
     });
+  });
+
+  /**
+   * Lists the OAuth services of the user identified by the AREA JWT.
+   */
+  it('lists the connections of the current user', async () => {
+    const connections = [
+      { service: 'github', connected: true, reconnectRequired: false },
+    ];
+    oauthService.listConnections.mockResolvedValue(connections);
+
+    const result = await controller.listConnections(authenticatedRequest());
+
+    expect(oauthService.listConnections).toHaveBeenCalledWith(USER_ID);
+    expect(result).toEqual(connections);
+  });
+
+  /**
+   * Refuses to list connections without an authenticated user.
+   */
+  it('rejects a connections request without an authenticated user', async () => {
+    await expect(controller.listConnections({} as Request)).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    expect(oauthService.listConnections).not.toHaveBeenCalled();
   });
 });

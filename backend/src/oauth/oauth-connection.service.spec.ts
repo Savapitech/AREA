@@ -16,6 +16,7 @@ describe('OAuthConnectionService', () => {
   let service: OAuthConnectionService;
 
   const repository = {
+    find: jest.fn(),
     findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
@@ -36,6 +37,7 @@ describe('OAuthConnectionService', () => {
 
   const providerRegistry = {
     get: jest.fn(),
+    all: jest.fn(),
   };
 
   const manager = {
@@ -51,7 +53,9 @@ describe('OAuthConnectionService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
+    repository.find.mockResolvedValue([]);
     repository.findOne.mockResolvedValue(null);
+    providerRegistry.all.mockReturnValue(['discord', 'github']);
     repository.create.mockImplementation((value) => value);
     repository.save.mockImplementation(async (value) => value);
 
@@ -517,5 +521,98 @@ describe('OAuthConnectionService', () => {
 
     expect(manager.update).not.toHaveBeenCalled();
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Lists every registered provider with the state of the user's connection.
+   */
+  it('lists every OAuth service with its connection state', async () => {
+    repository.find.mockResolvedValue([
+      { serviceName: 'github', reconnectRequired: false },
+    ]);
+
+    await expect(service.listConnections(USER_ID)).resolves.toEqual([
+      { service: 'discord', connected: false, reconnectRequired: false },
+      { service: 'github', connected: true, reconnectRequired: false },
+    ]);
+  });
+
+  /**
+   * Reads only the user's own rows, without their tokens.
+   */
+  it('reads only the connections of the user, without tokens', async () => {
+    await service.listConnections(USER_ID);
+
+    expect(repository.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: USER_ID },
+        select: { serviceName: true, reconnectRequired: true },
+      }),
+    );
+  });
+
+  /**
+   * Never returns tokens, even if the database row contains them.
+   */
+  it('never returns tokens', async () => {
+    repository.find.mockResolvedValue([
+      {
+        serviceName: 'github',
+        reconnectRequired: false,
+        accessToken: 'encrypted:access-token',
+        refreshToken: 'encrypted:refresh-token',
+      },
+    ]);
+
+    const connections = await service.listConnections(USER_ID);
+
+    expect(connections).toEqual([
+      { service: 'discord', connected: false, reconnectRequired: false },
+      { service: 'github', connected: true, reconnectRequired: false },
+    ]);
+    expect(JSON.stringify(connections)).not.toContain('token');
+  });
+
+  /**
+   * Reports a connection whose authorization can no longer be refreshed.
+   */
+  it('reports a connection that must be reconnected', async () => {
+    repository.find.mockResolvedValue([
+      { serviceName: 'discord', reconnectRequired: true },
+    ]);
+
+    const connections = await service.listConnections(USER_ID);
+
+    expect(connections[0]).toEqual({
+      service: 'discord',
+      connected: true,
+      reconnectRequired: true,
+    });
+  });
+
+  /**
+   * Leaves out a stored connection whose provider is no longer registered.
+   */
+  it('ignores connections of providers that are not registered', async () => {
+    providerRegistry.all.mockReturnValue(['github']);
+    repository.find.mockResolvedValue([
+      { serviceName: 'discord', reconnectRequired: false },
+    ]);
+
+    await expect(service.listConnections(USER_ID)).resolves.toEqual([
+      { service: 'github', connected: false, reconnectRequired: false },
+    ]);
+  });
+
+  /**
+   * Returns an empty list when the server offers no OAuth service.
+   */
+  it('returns an empty list when no provider is registered', async () => {
+    providerRegistry.all.mockReturnValue([]);
+    repository.find.mockResolvedValue([
+      { serviceName: 'github', reconnectRequired: false },
+    ]);
+
+    await expect(service.listConnections(USER_ID)).resolves.toEqual([]);
   });
 });

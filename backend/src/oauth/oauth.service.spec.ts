@@ -42,6 +42,7 @@ describe('OAuthService', () => {
   const connectionService = {
     saveTokens: jest.fn(),
     disconnect: jest.fn(),
+    listConnections: jest.fn(),
   };
 
   beforeEach(() => {
@@ -166,5 +167,20 @@ describe('OAuthService', () => {
     await service.disconnectService(USER_ID, 'mock');
 
     expect(connectionService.disconnect).toHaveBeenCalledWith(USER_ID, 'mock');
+  });
+
+  /**
+   * Delegates the list of connections to the connection manager.
+   */
+  it('lists the connections of a user', async () => {
+    const connections = [
+      { service: 'mock', connected: true, reconnectRequired: false },
+    ];
+    connectionService.listConnections.mockResolvedValue(connections);
+
+    await expect(service.listConnections(USER_ID)).resolves.toEqual(
+      connections,
+    );
+    expect(connectionService.listConnections).toHaveBeenCalledWith(USER_ID);
   });
 });
