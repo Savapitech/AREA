@@ -10,6 +10,7 @@ import { WorkflowStructureValidator } from './validators/workflow-structure.vali
 import type { WorkflowGraphDto } from './dto/workflow-graph.dto';
 import { NodeRegistry } from '../nodes/node-registry.service';
 import { WorkflowKeyPathValidator } from './validators/workflow-key-path.validator';
+import { WorkflowConfigValidator } from './validators/workflow-config.validator';
 import {DebugManualAction, DebugEchoReaction,} from '../services/debug/debug.nodes';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -87,6 +88,7 @@ describe('WorkflowsService - issue #57', () => {
       validator,
       dataSource as unknown as DataSource,
       keyPathValidator,
+      new WorkflowConfigValidator(registry),
     );
 
     dataSource.transaction.mockImplementation(
@@ -299,6 +301,44 @@ describe('WorkflowsService - issue #57', () => {
     await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('rejects a node with a missing parameter, on save and on enable', async () => {
+    const graph = validGraph();
+    graph.nodes[1].config = {};
+    const errors = {
+      response: { message: [`Node ${REACTION_ID}: text is required`] },
+    };
+
+    await expect(
+      service.create(USER_ID, { name: 'No text', graph }),
+    ).rejects.toMatchObject(errors);
+    await expect(
+      service.update(USER_ID, WORKFLOW_ID, { graph }),
+    ).rejects.toMatchObject(errors);
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+
+    manager.findOne.mockResolvedValue({ id: WORKFLOW_ID, enabled: false });
+    manager.find.mockImplementation(async (entity) =>
+      entity === Node ? graph.nodes : graph.edges,
+    );
+    await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toMatchObject(
+      errors,
+    );
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects an operation that does not exist', async () => {
+    const graph = validGraph();
+    graph.nodes[1].operation = 'shout';
+
+    await expect(
+      service.create(USER_ID, { name: 'Unknown', graph }),
+    ).rejects.toMatchObject({
+      response: {
+        message: [`Node ${REACTION_ID}: unknown reaction debug.shout`],
+      },
+    });
   });
 
   it('rejects invalid key paths before creating a workflow', async () => {
