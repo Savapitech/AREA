@@ -59,7 +59,7 @@
     "loading": "Loading...",
     "requiredFields": "All fields are required."
   },
-  "nav": { "home": "Home", "workflows": "Workflows" },
+  "nav": { "home": "Home", "workflows": "Workflows", "services": "Services" },
   "home": {
     "welcome": "Welcome {{email}}",
     "logout": "Log out"
@@ -121,5 +121,26 @@
     "name": "Workflow name",
     "save": "Save",
     "saving": "Saving..."
+  },
+  "services": {
+    "title": "My services",
+    "connected": "Connected",
+    "notConnected": "Not Connected",
+    "reconnectRequired": "Reconnection required",
+    "noConnection": "No connection needed",
+    "errors": {
+      "load": "Unable to load the services.",
+      "connect": "Could not start the connection. Try again.",
+      "disconnect": "Could not disconnect the service. Try again.",
+      "oauth": "The service connection failed. Try again."
+    },
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "connectLabel": "Connect {{name}}",
+    "reconnectLabel": "Reconnect {{name}}",
+    "disconnectLabel": "Disconnect {{name}}",
+    "disconnectConfirm": "Disconnect {{name}}? Workflows that use it will no longer run.",
+    "connectedMessage": "{{name}} is connected."
   }
 }

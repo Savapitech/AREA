@@ -111,6 +111,7 @@ export interface paths {
     /**
      * Lists the OAuth services connected by the authenticated user.
      *     Tokens are never returned.
+     *     Lists every OAuth service the server offers, and whether the user has connected it.
      */
     get: operations['OauthController_listConnections'];
     put?: never;
@@ -310,6 +311,8 @@ export interface components {
       service: string;
       /** @description True when the user must connect the service again. */
       reconnectRequired: boolean;
+      /** @description True when the user has connected the service. */
+      connected: boolean;
     };
     OAuthAuthorizationDto: {
       /** @description Provider page where the user approves the connection. */
