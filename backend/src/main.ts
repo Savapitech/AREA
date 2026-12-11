@@ -11,6 +11,7 @@ async function bootstrap() {
   const config = app.get(ConfigService);
   app.enableCors({
     origin: new URL(config.getOrThrow<string>('FRONTEND_URL')).origin,
+    credentials: true,
   });
 
   const openApiService = app.get(OpenApiService);
