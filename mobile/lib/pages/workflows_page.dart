@@ -34,7 +34,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
-    _controller = widget.controller ?? WorkflowsController(api: widget.api);
+    _controller = widget.controller ?? WorkflowsController(widget.api);
     _pageController = PageController(viewportFraction: 0.85);
     _controller.loadWorkflows();
   }

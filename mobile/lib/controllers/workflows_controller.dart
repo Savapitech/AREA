@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-import '../../api/api_client.dart';
-import '../../api/models.dart';
+import '../api/api_client.dart';
+import '../api/models.dart';
 
 enum WorkflowsViewMode { list, carousel }
 
 class WorkflowsController extends ChangeNotifier {
-  WorkflowsController({required ApiClient api}) : _api = api;
+  WorkflowsController(this._api);
 
   final ApiClient _api;
 

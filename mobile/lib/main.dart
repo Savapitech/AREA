@@ -157,8 +157,37 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
+    const colorScheme = ColorScheme(
+      brightness: Brightness.light,
+      primary: Color(0xFF000000),
+      onPrimary: Color(0xFFFFFFFF),
+      secondary: Color(0xFF333333),
+      onSecondary: Color(0xFFFFFFFF),
+      error: Color(0xFFB00020),
+      onError: Color(0xFFFFFFFF),
+      errorContainer: Color(0xFFFDF2F2),
+      onErrorContainer: Color(0xFFB00020),
+      surface: Color(0xFFFFFFFF),
+      onSurface: Color(0xFF000000),
+      onSurfaceVariant: Color(0xFF4A4A4A),
+      surfaceContainerHighest: Color(0xFFF5F5F5),
+      outline: Color(0xFF767676),
+      outlineVariant: Color(0xFFE5E5E5),
+    );
     final baseTheme = ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: colorScheme.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: const Color(0xFFF5F5F5),
+      ),
     );
     final theme = widget.useGoogleFonts
         ? baseTheme.copyWith(

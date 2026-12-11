@@ -148,6 +148,9 @@ void main() {
         }
         return http.Response('Unauthorized', 401);
       }
+      if (request.url.path == '/workflows' && request.method == 'GET') {
+        return http.Response('[]', 200);
+      }
       return http.Response('Not Found', 404);
     });
 
@@ -168,6 +171,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await storage.readToken(), 'jwt-test-token');
+    await tester.tap(find.text('Compte'));
+    await tester.pumpAndSettle();
     expect(find.text('Connecté en tant que arthur@area.dev'), findsOneWidget);
 
     await tester.tap(find.text('Se déconnecter'));
