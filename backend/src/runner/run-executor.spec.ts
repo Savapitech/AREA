@@ -107,7 +107,15 @@ function setup(title: string, saved: Partial<NodeResult>[] = []) {
     registry,
   );
   const sent = () => send.mock.calls.map(([input]) => input.config.text);
-  return { executor, opened, send, sent, nodes, results: results.byName };
+  return {
+    executor,
+    opened,
+    send,
+    sent,
+    nodes,
+    edges,
+    results: results.byName,
+  };
 }
 
 describe('RunExecutor', () => {
@@ -220,6 +228,50 @@ describe('RunExecutor', () => {
       status: 'succeeded',
       input: { text: '7' },
     });
+  });
+
+  it('ends the run when the branch taken has no node', async () => {
+    const { executor, edges, sent, results } = setup('Add a dark mode');
+    edges.splice(
+      edges.findIndex((e) => e.branch === 'false'),
+      1,
+    );
+
+    await expect(executor.execute('r1')).resolves.toBeUndefined();
+    expect(sent()).toEqual(['first']);
+    expect(results().check).toMatchObject({
+      status: 'succeeded',
+      output: { result: false },
+    });
+  });
+
+  it('fails a condition whose key path has no value, before any branch', async () => {
+    const { executor, nodes, sent, results } = setup('bug');
+    nodes.find((n) => n.name === 'check')!.config = {
+      value: '{{ trigger.author }}',
+      expected: 'bug',
+    };
+
+    await expect(executor.execute('r1')).rejects.toThrow(
+      'node check: No value for key path(s): trigger.author',
+    );
+    expect(sent()).toEqual(['first']);
+    expect(results().check).toMatchObject({ status: 'failed', input: null });
+    expect(results().yes).toBeUndefined();
+    expect(results().no).toBeUndefined();
+  });
+
+  it('compares the value of the event, not the key path', async () => {
+    const { executor, nodes, sent } = setup('Fix: {{ trigger.number }} bug');
+    nodes.find((n) => n.name === 'check')!.config = {
+      value: '{{ trigger.title }}',
+      expected: '{{ trigger.number }}',
+    };
+
+    await executor.execute('r1');
+
+    // The title is inserted as it is: its braces are never read as a key path.
+    expect(sent()).toEqual(['first', 'no']);
   });
 
   it('does not execute again a node that failed', async () => {

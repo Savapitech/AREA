@@ -148,5 +148,60 @@
     "disconnectLabel": "Disconnect {{name}}",
     "disconnectConfirm": "Disconnect {{name}}? Workflows that use it will no longer run.",
     "connectedMessage": "{{name}} is connected."
+  },
+  "catalogue": {
+    "params": {
+      "message": {
+        "label": "Message",
+        "description": "Text published with the event."
+      },
+      "text": { "label": "Text", "description": "Text to publish." },
+      "channelId": {
+        "label": "Channel",
+        "description": "ID of the Discord channel."
+      },
+      "keyword": {
+        "label": "Keyword",
+        "description": "Word to look for in messages, upper and lower case are the same."
+      },
+      "content": {
+        "label": "Content",
+        "description": "Text of the message, 2000 characters at most."
+      },
+      "owner": {
+        "label": "Owner",
+        "description": "Owner of the GitHub repository."
+      },
+      "repo": {
+        "label": "Repository",
+        "description": "Name of the GitHub repository."
+      },
+      "number": {
+        "label": "Number",
+        "description": "Number of the issue or pull request."
+      },
+      "reaction": {
+        "label": "Reaction",
+        "description": "Emoji: +1, -1, laugh, confused, heart, hooray, rocket or eyes."
+      },
+      "title": { "label": "Title", "description": "Title of the issue." },
+      "body": {
+        "label": "Text",
+        "description": "Text of the comment, issue or release."
+      },
+      "tagName": {
+        "label": "Tag",
+        "description": "Git tag name of the release, for example v1.0.0."
+      },
+      "name": { "label": "Name", "description": "Title of the release." },
+      "value": {
+        "label": "Value",
+        "description": "Text to check, usually a value of an earlier node."
+      },
+      "expected": {
+        "label": "Expected text",
+        "description": "Text to look for, upper and lower case are the same."
+      }
+    }
   }
 }
