@@ -43,10 +43,12 @@ export async function deleteWorkflow(id: string): Promise<void> {
 export type WorkflowGraph = components['schemas']['WorkflowGraphDto'];
 export class SaveWorkflowError extends Error {
   messages: string[];
+  locked: boolean;
 
-  constructor(messages: string[]) {
+  constructor(messages: string[], locked = false) {
     super('save');
     this.messages = messages;
+    this.locked = locked;
   }
 }
 
@@ -75,5 +77,42 @@ export async function createWorkflow(
 
   if (!response.ok) {
     throw new SaveWorkflowError(serverMessages(error));
+  }
+}
+
+export type StoredWorkflow = components['schemas']['Workflow'];
+
+export async function fetchWorkflow(id: string): Promise<StoredWorkflow> {
+  const { data, response } = await api.GET('/workflows/{id}', {
+    params: { path: { id } },
+  });
+
+  if (!response.ok || !data)
+    throw new Error(response.status === 404 ? 'notFound' : 'workflow');
+  return data;
+}
+
+const LOCKED_MESSAGES = [
+  'Disable the workflow before modifying its graph',
+  'Cannot replace the graph of a workflow with execution history',
+];
+
+export async function updateWorkflow(
+  id: string,
+  name: string,
+  graph: WorkflowGraph,
+): Promise<void> {
+  const { error, response } = await api.PATCH('/workflows/{id}', {
+    params: { path: { id } },
+    body: { name, graph },
+  });
+
+  if (!response.ok) {
+    const messages = serverMessages(error);
+    const locked = messages.some((message) =>
+      LOCKED_MESSAGES.includes(message),
+    );
+
+    throw new SaveWorkflowError(messages, locked);
   }
 }

@@ -100,6 +100,10 @@
     "branchTrue": "Then",
     "branchFalse": "Else",
     "notConfigured": "Not configured",
+    "editTitle": "Edit workflow",
+    "locked": "This workflow is enabled or has already run: it can no longer be changed. You can save your changes as a new workflow.",
+    "saveCopy": "Save as a new workflow",
+    "copyName": "{{name}} (copy)",
     "panel": {
       "empty": "Select a node to configure it.",
       "operation": "Operation",
@@ -116,7 +120,9 @@
     "errors": {
       "catalogue": "Could not load the list of services. Try again.",
       "save": "Could not save the workflow. Try again.",
-      "saveTitle": "The workflow could not be saved:"
+      "saveTitle": "The workflow could not be saved:",
+      "notFound": "This workflow cannot be found.",
+      "load": "Could not load the workflow. Try again."
     },
     "name": "Workflow name",
     "save": "Save",

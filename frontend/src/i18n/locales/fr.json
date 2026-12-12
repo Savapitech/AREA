@@ -107,6 +107,10 @@
     "branchTrue": "Si",
     "branchFalse": "Sinon",
     "notConfigured": "À configurer",
+    "editTitle": "Modifier le workflow",
+    "locked": "Ce workflow est actif ou a déjà été exécuté : il ne peut plus être modifié. Vous pouvez enregistrer vos changements dans un nouveau workflow.",
+    "saveCopy": "Enregistrer comme nouveau workflow",
+    "copyName": "{{name}} (copie)",
     "panel": {
       "empty": "Sélectionnez un nœud pour le configurer.",
       "operation": "Opération",
@@ -123,7 +127,9 @@
     "errors": {
       "catalogue": "Impossible de charger la liste des services. Réessayez.",
       "save": "Impossible d'enregistrer le workflow. Réessayez.",
-      "saveTitle": "Le workflow n'a pas pu être enregistré :"
+      "saveTitle": "Le workflow n'a pas pu être enregistré :",
+      "notFound": "Ce workflow est introuvable.",
+      "load": "Impossible de charger le workflow. Réessayez."
     },
     "name": "Nom du workflow",
     "save": "Enregistrer",
