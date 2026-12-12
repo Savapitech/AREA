@@ -3,6 +3,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Post,
   Query,
   Req,
   UseGuards,
@@ -31,6 +32,18 @@ export class RunsController {
     @Query() query: ListRunsQueryDto,
   ): Promise<RunSummaryDto[]> {
     return this.history.list(request.user.id, workflowId, query);
+  }
+
+  /**
+   * Starts a run now. Only for a workflow whose Action is debug.manual, at
+   * most 10 runs waiting at once.
+   */
+  @Post()
+  start(
+    @Req() request: AuthenticatedRequest,
+    @Param('workflowId', ParseUUIDPipe) workflowId: string,
+  ): Promise<RunSummaryDto> {
+    return this.history.startByHand(request.user.id, workflowId);
   }
 
   /** Shows a run, with what each of its nodes received and returned. */

@@ -196,7 +196,11 @@ export interface paths {
         /** Lists the runs of a workflow, newest first. */
         get: operations["RunsController_list"];
         put?: never;
-        post?: never;
+        /**
+         * Starts a run now. Only for a workflow whose Action is debug.manual, at
+         *     most 10 runs waiting at once.
+         */
+        post: operations["RunsController_start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -806,6 +810,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummaryDto"][];
+                };
+            };
+        };
+    };
+    RunsController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummaryDto"];
                 };
             };
         };

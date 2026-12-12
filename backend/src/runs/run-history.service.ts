@@ -1,6 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Node } from '../workflows/entities/node.entity';
 import { Run } from '../workflows/entities/run.entity';
 import { Workflow } from '../workflows/entities/workflow.entity';
 import type {
@@ -8,8 +15,11 @@ import type {
   RunDetailDto,
   RunSummaryDto,
 } from './dto/run.dto';
+import { RunsService } from './runs.service';
 
 const DEFAULT_LIMIT = 20;
+/** Runs of one workflow that may wait in the queue after being started by hand. */
+export const MAX_QUEUED_BY_HAND = 10;
 
 /**
  * What the runs of a workflow did, for its owner. A workflow of another user
@@ -21,6 +31,8 @@ export class RunHistoryService {
     @InjectRepository(Run) private readonly runs: Repository<Run>,
     @InjectRepository(Workflow)
     private readonly workflows: Repository<Workflow>,
+    @InjectRepository(Node) private readonly nodes: Repository<Node>,
+    private readonly runsService: RunsService,
   ) {}
 
   /** The runs of a workflow, newest first, a page at a time. */
@@ -76,6 +88,39 @@ export class RunHistoryService {
         finishedAt: result.finishedAt,
       })),
     });
+  }
+
+  /**
+   * Starts a run of a workflow whose Action is debug.manual, the only Action
+   * no hook detects.
+   */
+  async startByHand(
+    userId: string,
+    workflowId: string,
+  ): Promise<RunSummaryDto> {
+    await this.ownedWorkflow(userId, workflowId);
+    const action = await this.nodes.findOne({
+      where: { workflowId, type: 'action' },
+    });
+    if (action?.service !== 'debug' || action.operation !== 'manual') {
+      throw new BadRequestException(
+        'Only a workflow started by debug.manual can be started by hand',
+      );
+    }
+    // Its REActions may post on third parties: no unbounded burst of runs.
+    const queued = await this.runs.count({
+      where: { workflowId, status: 'queued' },
+    });
+    if (queued >= MAX_QUEUED_BY_HAND) {
+      throw new HttpException(
+        `${MAX_QUEUED_BY_HAND} runs of this workflow are already waiting`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const run = await this.runsService.enqueue(workflowId, {
+      firedAt: new Date().toISOString(),
+    });
+    return summary(run);
   }
 
   private async ownedWorkflow(userId: string, workflowId: string) {

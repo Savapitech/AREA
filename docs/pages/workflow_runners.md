@@ -77,7 +77,9 @@ which ENG-RETRY addresses.
 
 The owner of a workflow reads its runs with `GET /workflows/{id}/runs`, newest
 first, a page at a time, and one run with what each node received and returned
-with `GET /workflows/{id}/runs/{runId}`.
+with `GET /workflows/{id}/runs/{runId}`. A workflow whose Action is
+`debug.manual` is started with `POST /workflows/{id}/runs`, at most 10 runs
+waiting at once.
 
 ## 3. Scaling
 
