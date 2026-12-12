@@ -239,6 +239,7 @@ jobs:
         run: |
             git config --global user.email "savinien.petitjean@epitech.eu"
             git config --global user.name "savalet"
+            git remote remove target 2>/dev/null || true
             git remote add target "${{ vars.GH_TARGET_REPO }}"
 
       - name: Create the verbatim branch
