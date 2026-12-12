@@ -155,5 +155,57 @@
     "disconnectLabel": "Déconnecter {{name}}",
     "disconnectConfirm": "Déconnecter {{name}} ? Les workflows qui l'utilisent ne pourront plus s'exécuter.",
     "connectedMessage": "{{name}} est connecté."
+  },
+  "catalogue": {
+    "params": {
+      "message": {
+        "label": "Message",
+        "description": "Texte publié avec l'événement."
+      },
+      "text": { "label": "Texte", "description": "Texte à publier." },
+      "channelId": {
+        "label": "Salon",
+        "description": "Identifiant du salon Discord."
+      },
+      "keyword": {
+        "label": "Mot-clé",
+        "description": "Mot à chercher dans les messages, sans tenir compte des majuscules."
+      },
+      "content": {
+        "label": "Contenu",
+        "description": "Texte du message, 2000 caractères au plus."
+      },
+      "owner": {
+        "label": "Propriétaire",
+        "description": "Propriétaire du dépôt GitHub."
+      },
+      "repo": { "label": "Dépôt", "description": "Nom du dépôt GitHub." },
+      "number": {
+        "label": "Numéro",
+        "description": "Numéro de l'issue ou de la pull request."
+      },
+      "reaction": {
+        "label": "Réaction",
+        "description": "Emoji : +1, -1, laugh, confused, heart, hooray, rocket ou eyes."
+      },
+      "title": { "label": "Titre", "description": "Titre de l'issue." },
+      "body": {
+        "label": "Texte",
+        "description": "Texte du commentaire, de l'issue ou de la release."
+      },
+      "tagName": {
+        "label": "Tag",
+        "description": "Nom du tag Git de la release, par exemple v1.0.0."
+      },
+      "name": { "label": "Nom", "description": "Titre de la release." },
+      "value": {
+        "label": "Valeur",
+        "description": "Texte à vérifier, en général une valeur d'un nœud précédent."
+      },
+      "expected": {
+        "label": "Texte attendu",
+        "description": "Texte à chercher, sans tenir compte des majuscules."
+      }
+    }
   }
 }
