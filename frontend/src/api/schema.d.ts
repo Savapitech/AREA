@@ -186,6 +186,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflows/{workflowId}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the runs of a workflow, newest first. */
+        get: operations["RunsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{workflowId}/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shows a run, with what each of its nodes received and returned. */
+        get: operations["RunsController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflows": {
         parameters: {
             query?: never;
@@ -318,6 +352,68 @@ export interface components {
             /** @description Provider page where the user approves the connection. */
             authorizationUrl: string;
         };
+        RunSummaryDto: {
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /**
+             * Format: date-time
+             * @description When the run was recorded and put in the queue.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When a runner took it, null while it waits in the queue.
+             */
+            startedAt: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        NodeResultDto: {
+            nodeId: string;
+            /** @description Name of the node in the workflow, as in its key paths. */
+            name: string;
+            type: string;
+            service: string;
+            operation: string;
+            /** @enum {string} */
+            status: "running" | "succeeded" | "failed";
+            /** @description The configuration the node ran with, key paths replaced. */
+            input: {
+                [key: string]: unknown;
+            } | null;
+            output: {
+                [key: string]: unknown;
+            } | null;
+            error: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        RunDetailDto: {
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /**
+             * Format: date-time
+             * @description When the run was recorded and put in the queue.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When a runner took it, null while it waits in the queue.
+             */
+            startedAt: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** @description What the Action detected. */
+            event: {
+                [key: string]: unknown;
+            };
+            /** @description The executed nodes. A node of the branch not taken is absent. */
+            nodes: components["schemas"]["NodeResultDto"][];
+        };
         WorkflowNodeDto: {
             /** Format: uuid */
             id: string;
@@ -399,13 +495,25 @@ export interface components {
             id: string;
             runId: string;
             nodeId: string;
-            status: string;
+            /** @enum {string} */
+            status: "running" | "succeeded" | "failed";
+            /** @description The configuration the node ran with, key paths replaced. */
+            input: {
+                [key: string]: unknown;
+            } | null;
             output: {
                 [key: string]: unknown;
             } | null;
             error: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the node started, again if a runner died while it ran.
+             */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
             run: components["schemas"]["Run"];
             node: components["schemas"]["Node"];
         };
@@ -475,221 +583,6 @@ export interface components {
     requestBodies: never;
     headers: never;
     pathItems: never;
-  schemas: {
-    RegisterDto: {
-      /** Format: email */
-      email: string;
-      password: string;
-    };
-    LoginDto: {
-      /** Format: email */
-      email: string;
-      password: string;
-    };
-    AboutClientDto: {
-      host: string;
-    };
-    AboutParamDto: {
-      name: string;
-      /** @enum {string} */
-      type: 'string' | 'number' | 'boolean';
-      required: boolean;
-      description: string;
-    };
-    AboutNodeDto: {
-      /** @description Operation name, unique inside its service. */
-      name: string;
-      description: string;
-      params: components['schemas']['AboutParamDto'][];
-      /** @description Keys later nodes may reference with `{{ node.key }}`. */
-      outputKeys: string[];
-    };
-    AboutServiceDto: {
-      name: string;
-      actions: components['schemas']['AboutNodeDto'][];
-      reactions: components['schemas']['AboutNodeDto'][];
-      conditions: components['schemas']['AboutNodeDto'][];
-    };
-    AboutServerDto: {
-      /** @description Unix time in seconds. */
-      current_time: number;
-      services: components['schemas']['AboutServiceDto'][];
-    };
-    AboutDto: {
-      /** @description Version of this format. */
-      version: number;
-      client: components['schemas']['AboutClientDto'];
-      server: components['schemas']['AboutServerDto'];
-    };
-    WorkflowNodeDto: {
-      /** Format: uuid */
-      id: string;
-      name: string;
-      /** @enum {string} */
-      type: 'action' | 'condition' | 'reaction';
-      service: string;
-      operation: string;
-      config?: {
-        [key: string]: unknown;
-      };
-      position?: number;
-    };
-    WorkflowEdgeDto: {
-      /** Format: uuid */
-      sourceNodeId: string;
-      /** Format: uuid */
-      targetNodeId: string;
-      /** @enum {string|null} */
-      branch?: 'true' | 'false' | null;
-    };
-    WorkflowGraphDto: {
-      nodes: components['schemas']['WorkflowNodeDto'][];
-      edges: components['schemas']['WorkflowEdgeDto'][];
-    };
-    CreateWorkflowDto: {
-      name: string;
-      graph: components['schemas']['WorkflowGraphDto'];
-    };
-    ExternalIdentity: {
-      id: string;
-      userId: string;
-      provider: string;
-      providerUserId: string;
-      /** Format: date-time */
-      createdAt: string;
-      user: components['schemas']['User'];
-    };
-    ServiceSubscription: {
-      id: string;
-      userId: string;
-      serviceName: string;
-      accessToken: string | null;
-      refreshToken: string | null;
-      reconnectRequired: boolean;
-      /** Format: date-time */
-      expiresAt: string | null;
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      updatedAt: string;
-      user: components['schemas']['User'];
-    };
-    User: {
-      id: string;
-      email: string;
-      passwordHash: string | null;
-      /** Format: date-time */
-      emailVerifiedAt: string | null;
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      updatedAt: string;
-      externalIdentities: components['schemas']['ExternalIdentity'][];
-      serviceSubscriptions: components['schemas']['ServiceSubscription'][];
-    };
-    Edge: {
-      id: string;
-      workflowId: string;
-      sourceNodeId: string;
-      targetNodeId: string;
-      /** @enum {string|null} */
-      branch: 'true' | 'false' | null;
-      workflow: components['schemas']['Workflow'];
-      sourceNode: components['schemas']['Node'];
-      targetNode: components['schemas']['Node'];
-    };
-    NodeResult: {
-      id: string;
-      runId: string;
-      nodeId: string;
-      /** @enum {string} */
-      status: 'running' | 'succeeded' | 'failed';
-      /** @description The configuration the node ran with, key paths replaced. */
-      input: {
-        [key: string]: unknown;
-      } | null;
-      output: {
-        [key: string]: unknown;
-      } | null;
-      error: string | null;
-      /** Format: date-time */
-      createdAt: string;
-      /**
-       * Format: date-time
-       * @description When the node started, again if a runner died while it ran.
-       */
-      startedAt: string;
-      /** Format: date-time */
-      finishedAt: string | null;
-      run: components['schemas']['Run'];
-      node: components['schemas']['Node'];
-    };
-    Run: {
-      id: string;
-      workflowId: string;
-      /** @enum {string} */
-      status: 'queued' | 'running' | 'succeeded' | 'failed';
-      /** @description What the Action detected, turned by the trigger node into its declared keys. */
-      event: {
-        [key: string]: unknown;
-      };
-      /**
-       * Format: date-time
-       * @description When the API recorded the run and put it in the queue.
-       */
-      createdAt: string;
-      /**
-       * Format: date-time
-       * @description When a runner took it, null while it waits in the queue.
-       */
-      startedAt: string | null;
-      /** Format: date-time */
-      finishedAt: string | null;
-      workflow: components['schemas']['Workflow'];
-      nodeResults: components['schemas']['NodeResult'][];
-    };
-    Workflow: {
-      id: string;
-      userId: string;
-      name: string;
-      enabled: boolean;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-      user: components['schemas']['User'];
-      nodes: components['schemas']['Node'][];
-      edges: components['schemas']['Edge'][];
-      runs: components['schemas']['Run'][];
-    };
-    Node: {
-      id: string;
-      workflowId: string;
-      name: string;
-      type: string;
-      service: string;
-      operation: string;
-      config: {
-        [key: string]: unknown;
-      };
-      position: number;
-      /** Format: date-time */
-      createdAt: string;
-      workflow: components['schemas']['Workflow'];
-      outgoingEdges: components['schemas']['Edge'][];
-      incommingEdges: components['schemas']['Edge'][];
-      results: components['schemas']['NodeResult'][];
-    };
-    UpdateWorkflowDto: {
-      name?: string;
-      graph?: components['schemas']['WorkflowGraphDto'];
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
@@ -888,6 +781,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RunsController_list: {
+        parameters: {
+            query?: {
+                /** @description Runs to return, 20 by default. */
+                limit?: number;
+                /** @description Id of the last run of the previous page: returns the runs older than it. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummaryDto"][];
+                };
+            };
+        };
+    };
+    RunsController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflowId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailDto"];
+                };
             };
         };
     };

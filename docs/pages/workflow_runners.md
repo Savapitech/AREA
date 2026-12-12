@@ -75,6 +75,10 @@ recorded outputs are used. The node that was running is executed again, as
 nothing tells whether its effect happened: this node may have its effect twice,
 which ENG-RETRY addresses.
 
+The owner of a workflow reads its runs with `GET /workflows/{id}/runs`, newest
+first, a page at a time, and one run with what each node received and returned
+with `GET /workflows/{id}/runs/{runId}`.
+
 ## 3. Scaling
 
 Runners hold no state of their own: everything is in the queue and in
