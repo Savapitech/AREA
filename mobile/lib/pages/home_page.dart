@@ -1,10 +1,69 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/api_client.dart';
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import 'workflows_page.dart';
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.user, required this.onLogout});
+class HomePage extends StatefulWidget {
+  const HomePage({
+    super.key,
+    required this.user,
+    required this.api,
+    required this.onLogout,
+  });
+
+  final User user;
+  final ApiClient api;
+  final Future<void> Function() onLogout;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+
+    return Column(
+      children: [
+        Expanded(
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              WorkflowsScreen(api: widget.api),
+              _AccountView(user: widget.user, onLogout: widget.onLogout),
+            ],
+          ),
+        ),
+        NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedIndex = index);
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.account_tree_outlined),
+              selectedIcon: const Icon(Icons.account_tree),
+              label: t.workflowsTitle,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: t.accountTab,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _AccountView extends StatelessWidget {
+  const _AccountView({required this.user, required this.onLogout});
 
   final User user;
   final Future<void> Function() onLogout;
