@@ -120,9 +120,9 @@ had never blocked a contribution. Both were fixed or demonstrated on
 | Points at the MVP | 7 | 10 |
 | Tasks of the final product already done | | 6: SYS-HEALTH, SYS-BACKUP and its documentation, the README, the contribution guide, the mobile list of the workflows |
 
-**What changed and why** is in @ref plan_changes: the queue (BullMQ), the
-dependency scanner (Trivy), the machines of the continuous integration, the
-Android and iOS builds, and the two features delivered early.
+**What changed and why**: the queue (BullMQ), the dependency scanner
+(Trivy), the machines of the continuous integration, the Android and iOS
+builds, and the two features delivered early. See @ref plan_changes.
 
 ## 5. Known limits at the MVP
 
