@@ -69,5 +69,28 @@
     }
   },
   "delete": "Supprimer",
-  "workflowDeleteError": "Impossible de supprimer le workflow."
+  "workflowDeleteError": "Impossible de supprimer le workflow.",
+
+  "servicesTab": "Services",
+  "servicesLoadError": "Impossible de charger les services.",
+  "servicesEmptyTitle": "Aucun service disponible",
+  "servicesEmptySubtitle": "Les services OAuth configurés sur le serveur apparaîtront ici.",
+  "serviceStatusConnected": "Connecté",
+  "serviceStatusDisconnected": "Non connecté",
+  "serviceStatusReconnectRequired": "Reconnexion requise",
+  "serviceStatusUnavailable": "Indisponible",
+  "serviceConnect": "Connecter",
+  "serviceReconnect": "Reconnecter",
+  "serviceDisconnect": "Déconnecter",
+  "serviceDisconnectTitle": "Déconnecter le service ?",
+  "serviceDisconnectConfirm": "Voulez-vous déconnecter {service} ? Les workflows utilisant ce service ne fonctionneront plus.",
+  "@serviceDisconnectConfirm": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDisconnectError": "Impossible de déconnecter le service.",
+  "serviceConnectNotReady": "Connexion OAuth mobile en cours de branchement."
 }

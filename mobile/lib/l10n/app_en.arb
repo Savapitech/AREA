@@ -83,5 +83,28 @@
     }
   },
   "delete": "Delete",
-  "workflowDeleteError": "Unable to delete the workflow."
+  "workflowDeleteError": "Unable to delete the workflow.",
+
+  "servicesTab": "Services",
+  "servicesLoadError": "Could not load services.",
+  "servicesEmptyTitle": "No services available",
+  "servicesEmptySubtitle": "OAuth services configured on the server will appear here.",
+  "serviceStatusConnected": "Connected",
+  "serviceStatusDisconnected": "Not connected",
+  "serviceStatusReconnectRequired": "Reconnect required",
+  "serviceStatusUnavailable": "Unavailable",
+  "serviceConnect": "Connect",
+  "serviceReconnect": "Reconnect",
+  "serviceDisconnect": "Disconnect",
+  "serviceDisconnectTitle": "Disconnect service?",
+  "serviceDisconnectConfirm": "Do you want to disconnect {service}? Workflows using this service will stop working.",
+  "@serviceDisconnectConfirm": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDisconnectError": "Could not disconnect the service.",
+  "serviceConnectNotReady": "Mobile OAuth connection is being wired up."
 }
