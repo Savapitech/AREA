@@ -47,9 +47,10 @@ is 15 minutes.
 
 What is not in the dumps:
 
-- **the queue in Redis**: runs waiting to be executed when the dump was
-  taken. Redis keeps them on its own volume (`appendonly`), but a run
-  recorded as queued in a dump may no longer have its job in the queue;
+- **the queue in Redis**, which keeps its own volume (`appendonly`). A run
+  recorded as `queued` in the restored dump is put back in the queue by the
+  server one minute later (`RunsService.requeueStale`) and executed: its
+  REActions run, even if they had already run before the incident;
 - **the secrets of `backend/.env`**, in particular
   `OAUTH_TOKEN_ENCRYPTION_KEY` (next section).
 
