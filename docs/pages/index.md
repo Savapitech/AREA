@@ -41,6 +41,8 @@ they rely on.
 | Know how the project is organized | @ref project_organization |
 | See every task, its owner and its sprint | @ref task_breakdown |
 | Know what changed since the Plan, and why | @ref plan_changes |
+| See the state of the project at the MVP | @ref mvp_status |
+| Know the licenses we depend on and the personal data we hold | @ref legal |
 
 ## Project at a glance
 
@@ -88,3 +90,5 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage project_organization
 - @subpage task_breakdown
 - @subpage plan_changes
+- @subpage mvp_status
+- @subpage legal
