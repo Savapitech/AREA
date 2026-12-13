@@ -66,8 +66,8 @@ class WorkflowListItem extends StatelessWidget {
                     workflow.services.isNotEmpty
                         ? workflow.services.join(' • ')
                         : (workflow.description?.isNotEmpty == true
-                            ? workflow.description!
-                            : t.workflowNoServices),
+                              ? workflow.description!
+                              : t.workflowNoServices),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -98,16 +98,10 @@ class WorkflowListItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Switch(
-              value: workflow.enabled,
-              onChanged: onToggle,
-            ),
+            Switch(value: workflow.enabled, onChanged: onToggle),
             if (onDelete != null)
               IconButton(
-                icon: Icon(
-                  Icons.delete_outline,
-                  color: colorScheme.error,
-                ),
+                icon: Icon(Icons.delete_outline, color: colorScheme.error),
                 tooltip: t.delete,
                 onPressed: onDelete,
               ),

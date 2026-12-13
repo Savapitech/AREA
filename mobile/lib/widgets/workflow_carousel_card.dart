@@ -23,9 +23,7 @@ class WorkflowCarouselCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final accent = workflow.enabled
-        ? colorScheme.primary
-        : colorScheme.outline;
+    final accent = workflow.enabled ? colorScheme.primary : colorScheme.outline;
 
     return Card(
       elevation: isFocused ? 6 : 1,
@@ -83,10 +81,7 @@ class WorkflowCarouselCard extends StatelessWidget {
                 const Spacer(),
                 if (onDelete != null)
                   IconButton(
-                    icon: Icon(
-                      Icons.delete_outline,
-                      color: colorScheme.error,
-                    ),
+                    icon: Icon(Icons.delete_outline, color: colorScheme.error),
                     tooltip: t.delete,
                     onPressed: onDelete,
                   ),
@@ -149,10 +144,7 @@ class WorkflowCarouselCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Switch(
-                  value: workflow.enabled,
-                  onChanged: onToggle,
-                ),
+                Switch(value: workflow.enabled, onChanged: onToggle),
               ],
             ),
           ],

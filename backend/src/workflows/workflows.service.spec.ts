@@ -11,7 +11,10 @@ import type { WorkflowGraphDto } from './dto/workflow-graph.dto';
 import { NodeRegistry } from '../nodes/node-registry.service';
 import { WorkflowKeyPathValidator } from './validators/workflow-key-path.validator';
 import { WorkflowConfigValidator } from './validators/workflow-config.validator';
-import {DebugManualAction, DebugEchoReaction,} from '../services/debug/debug.nodes';
+import {
+  DebugManualAction,
+  DebugEchoReaction,
+} from '../services/debug/debug.nodes';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
 const WORKFLOW_ID = '550e8400-e29b-41d4-a716-446655440001';
@@ -394,9 +397,9 @@ describe('WorkflowsService - issue #57', () => {
       return [];
     });
 
-    await expect(
-      service.enable(USER_ID, WORKFLOW_ID),
-    ).rejects.toThrow('Unknown output key');
+    await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toThrow(
+      'Unknown output key',
+    );
 
     expect(manager.save).not.toHaveBeenCalled();
   });

@@ -50,7 +50,7 @@ export class OAuthTokenCipherService {
   decrypt(value: string): string {
     try {
       const parts = value.split('.');
-      
+
       if (parts.length !== 4 || parts[0] !== 'v1') {
         throw new Error('Invalid encrypted OAuth token');
       }
@@ -69,15 +69,15 @@ export class OAuthTokenCipherService {
 
       decipher.setAuthTag(tag);
       return Buffer.concat([
-      decipher.update(encrypted),
-      decipher.final(),
+        decipher.update(encrypted),
+        decipher.final(),
       ]).toString('utf8');
     } catch {
       throw new Error('OAuth token decryption failed');
     }
   }
 
- /**
+  /**
    * Decodes a canonical base64url component.
    *
    * Rejects malformed or non-canonical encodings.

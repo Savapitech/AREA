@@ -69,23 +69,14 @@ describe('Workflow Validation', () => {
       message: 'Hello AREA',
     });
 
-    const reactions = Array.from({length: 5}, (_, index) => {
-      const previousName = index === 0
-        ? 'start'
-        : `reaction_${index}`;
+    const reactions = Array.from({ length: 5 }, (_, index) => {
+      const previousName = index === 0 ? 'start' : `reaction_${index}`;
 
-      const previousKey = index === 0
-        ? 'message'
-        : 'text';
+      const previousKey = index === 0 ? 'message' : 'text';
 
-      return createNode(
-        `reaction_${index + 1}`,
-        'reaction',
-        'echo',
-        {
-          text: `{{ ${previousName}.${previousKey} }}`,
-        },
-      );
+      return createNode(`reaction_${index + 1}`, 'reaction', 'echo', {
+        text: `{{ ${previousName}.${previousKey} }}`,
+      });
     });
 
     const nodes = [action, ...reactions];
@@ -109,56 +100,27 @@ describe('Workflow Validation', () => {
       message: 'Hello AREA',
     });
 
-    const condition = createNode(
-      'check',
-      'condition',
-      'condition',
-    );
+    const condition = createNode('check', 'condition', 'condition');
 
-    const firstTrue = createNode(
-      'true_first',
-      'reaction',
-      'echo',
-      {
-        text: '{{ start.message }}',
-      },
-    );
+    const firstTrue = createNode('true_first', 'reaction', 'echo', {
+      text: '{{ start.message }}',
+    });
 
-    const secondTrue = createNode(
-      'true_second',
-      'reaction',
-      'echo',
-      {
-        text: '{{ true_first.text }}',
-      },
-    );
+    const secondTrue = createNode('true_second', 'reaction', 'echo', {
+      text: '{{ true_first.text }}',
+    });
 
-    const thirdTrue = createNode(
-      'true_third',
-      'reaction',
-      'echo',
-      {
-        text: '{{ true_second.text }}',
-      },
-    );
+    const thirdTrue = createNode('true_third', 'reaction', 'echo', {
+      text: '{{ true_second.text }}',
+    });
 
-    const firstFalse = createNode(
-      'false_first',
-      'reaction',
-      'echo',
-      {
-        text: '{{ start.message }}',
-      },
-    );
+    const firstFalse = createNode('false_first', 'reaction', 'echo', {
+      text: '{{ start.message }}',
+    });
 
-    const secondFalse = createNode(
-      'false_second',
-      'reaction',
-      'echo',
-      {
-        text: '{{ false_first.text }}',
-      },
-    );
+    const secondFalse = createNode('false_second', 'reaction', 'echo', {
+      text: '{{ false_first.text }}',
+    });
 
     return {
       nodes: [
@@ -204,10 +166,7 @@ describe('Workflow Validation', () => {
   /**
    * Retrieves a node from a test graph by its name.
    */
-  function getNode(
-    graph: KeyPathGraph,
-    name: string,
-  ): KeyPathNode {
+  function getNode(graph: KeyPathGraph, name: string): KeyPathNode {
     const node = graph.nodes.find((item) => item.name === name);
 
     if (!node) {
@@ -247,19 +206,16 @@ describe('Workflow Validation', () => {
       'condition',
     );
 
-    const nestedFalse = createNode(
-      'nested_false',
-      'reaction',
-      'echo',
-    );
+    const nestedFalse = createNode('nested_false', 'reaction', 'echo');
 
     graph.nodes.push(nestedCondition, nestedFalse);
 
     graph.edges = graph.edges.filter(
-      (edge) => !(
-        edge.sourceNodeId === firstTrue.id &&
-        edge.targetNodeId === secondTrue.id
-      ),
+      (edge) =>
+        !(
+          edge.sourceNodeId === firstTrue.id &&
+          edge.targetNodeId === secondTrue.id
+        ),
     );
 
     graph.edges.push(
@@ -283,9 +239,7 @@ describe('Workflow Validation', () => {
       BadRequestException,
     );
 
-    expect(() => validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects merged condition branches', () => {
@@ -303,9 +257,7 @@ describe('Workflow Validation', () => {
       BadRequestException,
     );
 
-    expect(() => validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects unknown output keys in a structurally valid workflow', () => {
@@ -317,9 +269,7 @@ describe('Workflow Validation', () => {
 
     expect(() => structureValidator.validate(graph)).not.toThrow();
 
-    expect(() => validate(graph)).toThrow(
-      'Unknown output key',
-    );
+    expect(() => validate(graph)).toThrow('Unknown output key');
   });
 
   it('rejects unknown node names in a structurally valid workflow', () => {
@@ -345,29 +295,19 @@ describe('Workflow Validation', () => {
 
     expect(() => structureValidator.validate(graph)).not.toThrow();
 
-    expect(() => validate(graph)).toThrow(
-      'is not accessible',
-    );
+    expect(() => validate(graph)).toThrow('is not accessible');
   });
 
   it('accepts multiple instances of the same operation', () => {
     const graph = createLinearGraph();
 
-    const reactions = graph.nodes.filter(
-      (node) => node.type === 'reaction',
-    );
+    const reactions = graph.nodes.filter((node) => node.type === 'reaction');
 
     expect(reactions).toHaveLength(5);
 
-    expect(
-      reactions.every(
-        (node) => node.operation === 'echo',
-      ),
-    ).toBe(true);
+    expect(reactions.every((node) => node.operation === 'echo')).toBe(true);
 
-    expect(
-      new Set(reactions.map((node) => node.name)).size,
-    ).toBe(5);
+    expect(new Set(reactions.map((node) => node.name)).size).toBe(5);
 
     expect(() => validate(graph)).not.toThrow();
   });
@@ -400,8 +340,6 @@ describe('Workflow Validation', () => {
 
     expect(() => structureValidator.validate(graph)).not.toThrow();
 
-    expect(() => validate(graph)).toThrow(
-      'Duplicate node name',
-    );
+    expect(() => validate(graph)).toThrow('Duplicate node name');
   });
 });

@@ -1,4 +1,3 @@
-import { validateModuleKeys } from '@nestjs/common/utils/validate-module-keys.util.js';
 import type { NodeOutput } from '../../nodes/node-type';
 
 const REFERENCE = /\{\{([\s\S]*?)\}\}/g;

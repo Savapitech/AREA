@@ -139,9 +139,7 @@ describe('WorkflowKeyPathValidator', () => {
 
     graph.nodes[0].name = 'Invalid.Name';
 
-    expect(() => validator.validate(graph)).toThrow(
-      'Invalid node name',
-    );
+    expect(() => validator.validate(graph)).toThrow('Invalid node name');
   });
 
   it('rejects empty node names', () => {
@@ -149,9 +147,7 @@ describe('WorkflowKeyPathValidator', () => {
 
     graph.nodes[0].name = '';
 
-    expect(() => validator.validate(graph)).toThrow(
-      'Invalid node name',
-    );
+    expect(() => validator.validate(graph)).toThrow('Invalid node name');
   });
 
   it('accepts references to non-direct ancestors', () => {
@@ -239,9 +235,7 @@ describe('WorkflowKeyPathValidator', () => {
       text: '{{ id-1.message }}',
     };
 
-    expect(() => validator.validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects unknown source operations', () => {
@@ -271,9 +265,7 @@ describe('WorkflowKeyPathValidator', () => {
       text: '{{ start }}',
     };
 
-    expect(() => validator.validate(graph)).toThrow(
-      BadRequestException,
-    );
+    expect(() => validator.validate(graph)).toThrow(BadRequestException);
   });
 
   it('rejects unclosed key paths', () => {
@@ -283,9 +275,7 @@ describe('WorkflowKeyPathValidator', () => {
       text: '{{ start.message',
     };
 
-    expect(() => validator.validate(graph)).toThrow(
-      'Unclosed key path',
-    );
+    expect(() => validator.validate(graph)).toThrow('Unclosed key path');
   });
 
   it('accepts valid references inside nested configuration values', () => {
@@ -293,10 +283,7 @@ describe('WorkflowKeyPathValidator', () => {
 
     graph.nodes[1].config = {
       nested: {
-        values: [
-          '{{ start.message }}',
-          '{{ start.firedAt }}',
-        ],
+        values: ['{{ start.message }}', '{{ start.firedAt }}'],
       },
     };
 
@@ -308,10 +295,7 @@ describe('WorkflowKeyPathValidator', () => {
 
     graph.nodes[1].config = {
       nested: {
-        values: [
-          '{{ start.message }}',
-          '{{ start.unknown }}',
-        ],
+        values: ['{{ start.message }}', '{{ start.unknown }}'],
       },
     };
 

@@ -125,8 +125,7 @@ export class DiscordMessageKeywordAction implements NodeType {
 
     return messages
       .filter(
-        (msg) =>
-          !msg.authorBot && msg.content.toLowerCase().includes(keyword),
+        (msg) => !msg.authorBot && msg.content.toLowerCase().includes(keyword),
       )
       .map((msg) => ({
         id: msg.id,

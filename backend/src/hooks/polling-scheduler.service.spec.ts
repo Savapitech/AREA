@@ -22,11 +22,7 @@ function makeNode(overrides: Partial<Node> = {}): Node {
   } as Node;
 }
 
-function makeWorkflow(
-  id: string,
-  nodes: Node[],
-  enabled = true,
-): Workflow {
+function makeWorkflow(id: string, nodes: Node[], enabled = true): Workflow {
   return {
     id,
     userId: 'user-1',

@@ -5,5 +5,4 @@ import { OpenApiService } from './openapi.service';
   providers: [OpenApiService],
   exports: [OpenApiService],
 })
-
 export class OpenApiModule {}

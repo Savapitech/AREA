@@ -18,7 +18,13 @@ import { WorkflowConfigValidator } from './validators/workflow-config.validator'
 @Module({
   imports: [AuthModule, TypeOrmModule.forFeature([Workflow, User, Node, Edge])],
   controllers: [WorkflowsController],
-  providers: [WorkflowsService, JwtAuthGuard, WorkflowStructureValidator, WorkflowKeyPathValidator, WorkflowConfigValidator],
+  providers: [
+    WorkflowsService,
+    JwtAuthGuard,
+    WorkflowStructureValidator,
+    WorkflowKeyPathValidator,
+    WorkflowConfigValidator,
+  ],
   exports: [WorkflowsService],
 })
 export class WorkflowsModule {}
