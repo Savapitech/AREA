@@ -1,6 +1,7 @@
 import { OauthService } from './oauth.service';
 
 import { OauthStateService } from './oauth-state.service';
+import { OauthTicketService } from './oauth-ticket.service';
 import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthConnectionService } from './oauth-connection.service';
@@ -45,10 +46,16 @@ describe('OAuthService', () => {
     listConnections: jest.fn(),
   };
 
+  const ticketService = {
+    create: jest.fn(),
+    consume: jest.fn(),
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
 
     stateService.create.mockResolvedValue('test-state');
+    ticketService.create.mockResolvedValue('test-ticket');
     providerRegistry.get.mockReturnValue(provider);
 
     service = new OauthService(
@@ -56,6 +63,7 @@ describe('OAuthService', () => {
       providerRegistry as unknown as OAuthProviderRegistry,
       tokenService as unknown as OAuthTokenService,
       connectionService as unknown as OAuthConnectionService,
+      ticketService as unknown as OauthTicketService,
     );
   });
 
@@ -78,7 +86,40 @@ describe('OAuthService', () => {
   it('stores the authorization state for the correct user', async () => {
     await service.connect(USER_ID, 'mock');
 
-    expect(stateService.create).toHaveBeenCalledWith(USER_ID, 'mock', null);
+    expect(stateService.create).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
+      null,
+      'web',
+    );
+  });
+
+  it('creates a mobile start ticket after verifying the provider', async () => {
+    const ticket = await service.createMobileStartTicket(USER_ID, 'mock');
+
+    expect(providerRegistry.get).toHaveBeenCalledWith('mock');
+    expect(ticketService.create).toHaveBeenCalledWith(USER_ID, 'mock');
+    expect(ticket).toBe('test-ticket');
+  });
+
+  it('redeems a mobile start ticket and starts a mobile OAuth state', async () => {
+    ticketService.consume.mockResolvedValue({
+      userId: USER_ID,
+      serviceName: 'mock',
+    });
+
+    const result = await service.startMobileConnection('test-ticket', 'mock');
+
+    expect(ticketService.consume).toHaveBeenCalledWith('test-ticket', 'mock');
+    expect(stateService.create).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
+      null,
+      'mobile',
+    );
+    expect(new URL(result.authorizationUrl).origin).toBe(
+      'https://mock.example',
+    );
   });
 
   it('generates PKCE parameters when supported', async () => {

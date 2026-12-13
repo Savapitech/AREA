@@ -9,6 +9,11 @@ import {
 import { User } from '../../users/entities/user.entity';
 
 /**
+ * Client surface initiating an OAuth authorization flow.
+ */
+export type OAuthClient = 'web' | 'mobile';
+
+/**
  * Stores a pending OAuth authorization request.
  * Each state belongs to an AREA user and expires after a short period.
  */
@@ -32,6 +37,9 @@ export class OAuthState {
   @Index()
   @Column({ name: 'code_verifier', type: 'text', nullable: true })
   codeVerifier!: string | null;
+
+  @Column({ name: 'client', type: 'varchar', length: 16, default: 'web' })
+  client!: OAuthClient;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;
