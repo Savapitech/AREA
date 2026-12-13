@@ -23,9 +23,11 @@ they rely on.
 | Know why the mobile client uses Flutter | @ref mobile_selection |
 | Reproduce the mobile measures | @ref mobile_selection_evidence |
 | Know which services, Actions and REActions the product offers | @ref services |
+| Understand the core architecture, the workflow model and its failures | @ref architecture |
 | Know why workflows run in separate runners | @ref workflow_runners |
 | Know why the runners take their runs from BullMQ | @ref queue_selection |
 | Know how a node uses the output of a previous node | @ref key_paths |
+| Know how the Actions are detected without a client | @ref hooks |
 | Know how long the server waits for a third party | @ref outgoing_calls |
 | Know which dependency is failing | @ref health_checks |
 | Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
@@ -33,6 +35,8 @@ they rely on.
 | Back up the database and restore it | @ref backups |
 | Know why dependencies are scanned with Trivy | @ref dependency_scanning_selection |
 | Know which additional features we selected and who owns them | @ref additional_features |
+| See the evidence of the security features | @ref security_evidence |
+| Know where the secrets live and how they are scanned | @ref secrets |
 | Know the architecture question of each member | @ref architecture_questions |
 | Know how the project is organized | @ref project_organization |
 | See every task, its owner and its sprint | @ref task_breakdown |
@@ -66,9 +70,11 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage web_selection
 - @subpage mobile_selection
 - @subpage services
+- @subpage architecture
 - @subpage workflow_runners
 - @subpage queue_selection
 - @subpage key_paths
+- @subpage hooks
 - @subpage outgoing_calls
 - @subpage health_checks
 - @subpage oauth_lifecycle
@@ -76,6 +82,8 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage backups
 - @subpage dependency_scanning_selection
 - @subpage additional_features
+- @subpage security_evidence
+- @subpage secrets
 - @subpage architecture_questions
 - @subpage project_organization
 - @subpage task_breakdown

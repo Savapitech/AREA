@@ -102,19 +102,30 @@ queue in PostgreSQL, in @ref queue_selection.
 ## 5. Plan by milestone
 
 The MVP must show observable progress on at least a third of the selected
-points, 7 of 20.
+points, 7 of 20. We deliver 10: SYS-HEALTH and SYS-BACKUP came earlier than
+planned (see @ref plan_changes, section 8).
 
 | Milestone | Features delivered or observable | Points |
 | --------- | -------------------------------- | -----: |
-| MVP, 2026-12-14 | ENG-ASYNC, SEC-CRYPTO, SYS-SECRETS, SEC-DEPS | 7 |
-| Final, 2027-01-19 | SYS-HEALTH, ENG-RETRY, SYS-BACKUP, SYS-K8S, SYS-OBS, SYS-RELEASE | 13 |
+| MVP, 2026-12-14 | ENG-ASYNC, SEC-CRYPTO, SYS-SECRETS, SEC-DEPS, SYS-HEALTH, SYS-BACKUP | 10 |
+| Final, 2027-01-19 | ENG-RETRY, SYS-K8S, SYS-OBS, SYS-RELEASE | 10 |
 
 The tasks of each feature, with their dates and dependencies, are in the task
 breakdown of the project.
 
-## 6. Where the criteria will be observed
+## 6. Where the criteria are observed
 
-Each feature will get an evidence section in this documentation, listing every
-acceptance criterion of the catalogue and the command, test or screen that
-shows it. The security features follow the evidence template given with the
-subject (`area-security_evidence.pdf`).
+Each delivered feature has an evidence section listing every acceptance
+criterion of the catalogue and the command, test or screen that shows it.
+The security features follow the evidence template given with the subject
+(`area-security_evidence.pdf`).
+
+| Feature | Evidence |
+| ------- | -------- |
+| ENG-ASYNC | @ref workflow_runners_evidence, broker choice in @ref queue_selection |
+| SEC-CRYPTO | @ref security_evidence, section 1, and @ref token_encryption |
+| SEC-DEPS | @ref security_evidence, section 2, and @ref dependency_scanning_selection |
+| SYS-SECRETS | @ref secrets |
+| SYS-HEALTH | @ref health_checks |
+| SYS-BACKUP | @ref backups |
+| ENG-RETRY, SYS-K8S, SYS-OBS, SYS-RELEASE | Final product |

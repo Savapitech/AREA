@@ -17,6 +17,7 @@ days of work of the first sprint ended at the start of the second one.
 | Continuous integration | Machines of GitHub | Our own machine, except for iOS |
 | Android APK | Built by Docker Compose and by the continuous integration | Built by the continuous integration only, for now |
 | iOS build | Bonus, in sprint 6 | Built on every contribution since sprint 2 |
+| SYS-HEALTH and SYS-BACKUP | Sprints 3 and 4 | Delivered at the MVP: 10 points observable instead of 7 |
 
 ## 1. The queue is BullMQ
 
@@ -116,7 +117,7 @@ points:
 - **The MVP needs 7 points in progress.** The tasks of SEC-CRYPTO, SYS-SECRETS
   and SEC-DEPS, 4 points, are finished. ENG-ASYNC, 3 points, is in progress: the
   queue and the runners work, and the execution of the nodes remains to be
-  written.
+  written. It was finished on 2026-12-11, see section 8.
 - **The rule we had set does not apply.** The Plan says that SYS-K8S, SYS-OBS or
   SYS-RELEASE is dropped if it is late at the MVP. They are planned from sprint
   4 on, so none of them is late.
@@ -125,3 +126,26 @@ points:
 most of it: it comes in sprint 6 and needs SYS-RELEASE, which leaves little time
 if one of them is late. If it is not finished, its 3 points are lost and 17
 remain, for a minimum of 8.
+
+## 8. Two features delivered before their sprint
+
+On 2026-12-13, the last day before the MVP, SYS-HEALTH (1 point, planned in
+sprint 3) and SYS-BACKUP (2 points, planned in sprint 4) were delivered with
+their evidence: @ref health_checks and @ref backups.
+
+**Evidence that caused it.** The execution of the workflows, the last part
+of ENG-ASYNC, was finished on 2026-12-11, two days before the MVP. Both
+features are small additions next to it: SYS-HEALTH reads the state of the
+database, the queue, the runners and the hooks, which now all exist, and
+SYS-BACKUP is a container and two scripts.
+
+**Cost.** About one day of work moved from sprints 3 and 4 to sprint 2, done
+by Savinien on the tasks of Titouan, who stays their owner. Sprints 3 and 4
+get that day back for the Google login and the Gmail connector. The MVP
+shows 10 of the 20 points, half of the selection, instead of the 7 required.
+
+While gathering the evidence, two problems of the continuous integration
+were found and fixed the same day: the Gitleaks job reported no leak without
+scanning anything (see @ref secrets), and Trivy had never blocked a
+contribution in the history, so its threshold is now shown by a script that
+provokes it (see @ref security_evidence).
