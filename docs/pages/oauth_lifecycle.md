@@ -157,13 +157,14 @@ GET /oauth/connections
 Authorization: Bearer <AREA_JWT>
 ```
 
-Returns every OAuth service the server offers, in alphabetical order, with the
-connection state of the authenticated user:
+Returns every OAuth service of the server with the connection state of the
+authenticated user. The services that can be connected come first, in
+alphabetical order, then the ones that are not configured:
 
 ```json
 [
-  { "service": "discord", "connected": false, "reconnectRequired": false },
-  { "service": "github", "connected": true, "reconnectRequired": false }
+  { "service": "github", "connected": true, "reconnectRequired": false, "available": true },
+  { "service": "discord", "connected": false, "reconnectRequired": false, "available": false }
 ]
 ```
 
@@ -172,14 +173,17 @@ connection state of the authenticated user:
 | `service` | Name of the OAuth service, as in `about.json`. |
 | `connected` | The user has a stored connection for this service. |
 | `reconnectRequired` | The stored authorization can no longer be refreshed (see section 5). The user must connect the service again. |
+| `available` | `false` when the server cannot offer the connection: its client identifiers are not set or one of its URLs is not secure. |
 
-The list comes from `OAuthProviderRegistry.all()`, not from the database:
+The list comes from `OAuthProviderRegistry`, not from the database:
 
 - a service of `about.json` that is missing from the list (`debug`, `logic`)
   needs no connection;
 - a provider disabled at startup, because its client identifiers are not set or
-  one of its URLs is not secure, is not listed, so the clients never offer a
-  connection that would fail.
+  one of its URLs is not secure, is listed with `available: false`
+  (`OAuthProviderRegistry.allUnavailable()`). The clients show it as not
+  configured and never offer a connection that would fail. Without this, an
+  unconfigured GitHub looked like a service that needs no connection.
 
 Only `serviceName` and `reconnectRequired` are read from `service_subscriptions`,
 and only the user's own rows. Tokens, even encrypted, are never loaded nor
@@ -192,6 +196,7 @@ The services page of the web client (`/services`) is built on these endpoints:
 | State | Shown |
 | ----- | ----- |
 | Service missing from `GET /oauth/connections` | No connection needed. |
+| `available: false` | Not configured on the server, no button. |
 | `connected: false` | **Connect**: calls `GET /oauth/:service/connect`, then opens the returned URL. |
 | `reconnectRequired: true` | **Reconnect**: same flow, the stored connection is updated. |
 | `connected: true` | **Disconnect**: asks for confirmation, then calls `DELETE /oauth/:service`. |

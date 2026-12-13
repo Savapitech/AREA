@@ -277,14 +277,25 @@ export class OAuthConnectionService {
       ]),
     );
 
-    return this.providerRegistry.all().map((service) => {
+    const available = this.providerRegistry.all().map((service) => {
       const subscription = byService.get(service);
 
       return {
         service,
         connected: subscription !== undefined,
         reconnectRequired: subscription?.reconnectRequired ?? false,
+        available: true,
       };
     });
+    const unavailable = this.providerRegistry
+      .allUnavailable()
+      .map((service) => ({
+        service,
+        connected: false,
+        reconnectRequired: false,
+        available: false,
+      }));
+
+    return [...available, ...unavailable];
   }
 }

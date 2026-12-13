@@ -389,7 +389,10 @@ describe('GitHub Action nodes', () => {
 
   const issueOpened = new GithubIssueOpenedAction(dummyClient, dummyOAuth);
   const prOpened = new GithubPullRequestOpenedAction(dummyClient, dummyOAuth);
-  const releasePublished = new GithubReleasePublishedAction(dummyClient, dummyOAuth);
+  const releasePublished = new GithubReleasePublishedAction(
+    dummyClient,
+    dummyOAuth,
+  );
   const nodes = [issueOpened, prOpened, releasePublished] as const;
 
   it.each(nodes)(
@@ -946,6 +949,7 @@ describe('GithubModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).not.toContain('github');
+    expect(oauthRegistry.allUnavailable()).toContain('github');
 
     await moduleRef.close();
   });
@@ -959,6 +963,7 @@ describe('GithubModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).toContain('github');
+    expect(oauthRegistry.allUnavailable()).not.toContain('github');
     expect(oauthRegistry.get('github')).toEqual({
       name: 'github',
       authorizationUrl: 'https://github.com/login/oauth/authorize',
@@ -987,6 +992,7 @@ describe('GithubModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).not.toContain('github');
+    expect(oauthRegistry.allUnavailable()).toContain('github');
 
     await moduleRef.close();
   });

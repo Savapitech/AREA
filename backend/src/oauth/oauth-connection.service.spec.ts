@@ -38,6 +38,7 @@ describe('OAuthConnectionService', () => {
   const providerRegistry = {
     get: jest.fn(),
     all: jest.fn(),
+    allUnavailable: jest.fn(),
   };
 
   const manager = {
@@ -56,6 +57,7 @@ describe('OAuthConnectionService', () => {
     repository.find.mockResolvedValue([]);
     repository.findOne.mockResolvedValue(null);
     providerRegistry.all.mockReturnValue(['discord', 'github']);
+    providerRegistry.allUnavailable.mockReturnValue([]);
     repository.create.mockImplementation((value) => value);
     repository.save.mockImplementation(async (value) => value);
 
@@ -532,8 +534,18 @@ describe('OAuthConnectionService', () => {
     ]);
 
     await expect(service.listConnections(USER_ID)).resolves.toEqual([
-      { service: 'discord', connected: false, reconnectRequired: false },
-      { service: 'github', connected: true, reconnectRequired: false },
+      {
+        service: 'discord',
+        connected: false,
+        reconnectRequired: false,
+        available: true,
+      },
+      {
+        service: 'github',
+        connected: true,
+        reconnectRequired: false,
+        available: true,
+      },
     ]);
   });
 
@@ -567,8 +579,18 @@ describe('OAuthConnectionService', () => {
     const connections = await service.listConnections(USER_ID);
 
     expect(connections).toEqual([
-      { service: 'discord', connected: false, reconnectRequired: false },
-      { service: 'github', connected: true, reconnectRequired: false },
+      {
+        service: 'discord',
+        connected: false,
+        reconnectRequired: false,
+        available: true,
+      },
+      {
+        service: 'github',
+        connected: true,
+        reconnectRequired: false,
+        available: true,
+      },
     ]);
     expect(JSON.stringify(connections)).not.toContain('token');
   });
@@ -587,6 +609,7 @@ describe('OAuthConnectionService', () => {
       service: 'discord',
       connected: true,
       reconnectRequired: true,
+      available: true,
     });
   });
 
@@ -600,7 +623,37 @@ describe('OAuthConnectionService', () => {
     ]);
 
     await expect(service.listConnections(USER_ID)).resolves.toEqual([
-      { service: 'github', connected: false, reconnectRequired: false },
+      {
+        service: 'github',
+        connected: false,
+        reconnectRequired: false,
+        available: true,
+      },
+    ]);
+  });
+
+  /**
+   * Lists a service the server has no credentials for, so the clients
+   * can tell it apart from a service that needs no connection.
+   */
+  it('lists the services that are not configured as unavailable', async () => {
+    providerRegistry.all.mockReturnValue(['github']);
+    providerRegistry.allUnavailable.mockReturnValue(['discord']);
+    repository.find.mockResolvedValue([]);
+
+    await expect(service.listConnections(USER_ID)).resolves.toEqual([
+      {
+        service: 'github',
+        connected: false,
+        reconnectRequired: false,
+        available: true,
+      },
+      {
+        service: 'discord',
+        connected: false,
+        reconnectRequired: false,
+        available: false,
+      },
     ]);
   });
 

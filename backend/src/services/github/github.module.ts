@@ -56,6 +56,8 @@ export class GithubModule implements OnModuleInit {
     const oauthProvider = buildGithubOAuthProvider(this.config);
     if (oauthProvider) {
       this.oauthProviderRegistry.register(oauthProvider);
+    } else {
+      this.oauthProviderRegistry.markUnavailable('github');
     }
   }
 }

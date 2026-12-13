@@ -274,7 +274,9 @@ describe('Discord Action nodes', () => {
     ]);
 
     const node = new DiscordMessageKeywordAction(
-      { getChannelMessages: getChannelMessagesMock } as unknown as DiscordClient,
+      {
+        getChannelMessages: getChannelMessagesMock,
+      } as unknown as DiscordClient,
       new ConfigService({ DISCORD_BOT_TOKEN: 'bot-token' }),
     );
 
@@ -556,6 +558,7 @@ describe('DiscordModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).not.toContain('discord');
+    expect(oauthRegistry.allUnavailable()).toContain('discord');
 
     await moduleRef.close();
   });
@@ -569,6 +572,7 @@ describe('DiscordModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).toContain('discord');
+    expect(oauthRegistry.allUnavailable()).not.toContain('discord');
     expect(oauthRegistry.get('discord')).toEqual({
       name: 'discord',
       authorizationUrl: 'https://discord.com/oauth2/authorize',
@@ -597,6 +601,7 @@ describe('DiscordModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).not.toContain('discord');
+    expect(oauthRegistry.allUnavailable()).toContain('discord');
 
     await moduleRef.close();
   });

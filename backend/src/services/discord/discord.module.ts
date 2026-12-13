@@ -36,6 +36,8 @@ export class DiscordModule implements OnModuleInit {
     const oauthProvider = buildDiscordOAuthProvider(this.config);
     if (oauthProvider) {
       this.oauthProviderRegistry.register(oauthProvider);
+    } else {
+      this.oauthProviderRegistry.markUnavailable('discord');
     }
   }
 }
