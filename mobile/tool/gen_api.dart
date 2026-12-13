@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Fetches the OpenAPI specification from the backend (default: http://localhost:4242/api/docs-json)
+/// Fetches the OpenAPI specification from the backend (default: http://localhost:3000/api/docs-json)
 /// and regenerates DTO classes in lib/api/schema_dtos.dart.
 ///
 /// Usage: dart run tool/gen_api.dart [url]
 Future<void> main(List<String> args) async {
   final url = args.isNotEmpty
       ? args.first
-      : 'http://localhost:4242/api/docs-json';
+      : 'http://localhost:3000/api/docs-json';
   final client = HttpClient();
 
   try {
