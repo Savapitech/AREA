@@ -15,8 +15,8 @@ repository, not from memory.
   publish our code under a given license. Their only obligation is to keep
   their copyright notices.
 - One package of the server had no license at all; it was removed (section 3).
-- **AREA itself has no license yet.** It is a decision of the team, to take
-  before the final delivery (section 2).
+- **AREA is under the GNU GPL version 3** (section 2), compatible with every
+  license we reuse.
 - The product holds personal data: emails, password hashes, OAuth tokens and
   the content of the runs. It is protected, but a user cannot yet delete
   their account (section 6).
@@ -39,25 +39,27 @@ The check can be run again with
 
 ## 2. The license of AREA
 
-The repository has no `LICENSE` file, `backend/package.json` says
-`UNLICENSED`, and GitHub shows no license.
+AREA is free software under the **GNU General Public License, version 3 only**
+(`GPL-3.0-only`), chosen by the team on 2026-12-13. The text is in `LICENSE`
+at the root of the repository, and `backend/package.json` and
+`frontend/package.json` declare it.
 
-**What it means today.** Without a license, the code is under the default
-copyright: its authors keep every right. The repository is public, so
-anyone can read it, and the terms of GitHub allow anyone to fork it on
-GitHub, but nobody may reuse, modify or redistribute it.
+**What it allows.** Anyone may use, study, modify and redistribute AREA.
 
-**What remains to decide.** The team chooses a license before the final
-delivery, after checking what the rules of Epitech say about the code of
-school projects. The choice is free: no dependency forces one, because none
-is copyleft.
+**What it requires.** Whoever distributes AREA, modified or not, as source or
+as a built program such as the APK or the Docker images, must give it under
+the same license, with its complete source code. A modified AREA stays free.
 
-| Option | What others can do | Fits if |
-| ------ | ------------------ | ------- |
-| None, as today | Read only | We do not want the code to be reused |
-| MIT | Anything, as long as they keep our notice | We want it reused, as most of our dependencies are |
-| Apache 2.0 | Same as MIT, with an explicit grant on patents | Same, with more legal text |
-| AGPL 3.0 | Anything, but a modified version offered as a service must publish its code | We want improvements to stay open |
+**What it does not cover.** Running a modified AREA as a website or an API,
+without distributing it, does not oblige to publish the changes: that is the
+difference with the AGPL.
+
+**Compatibility with what we reuse.** Every license of section 3 lets its
+code be part of a program under the GPL v3: MIT, MIT-0, ISC, BSD, 0BSD and
+PSF 2.0, and Apache 2.0, which is compatible with version 3 of the GPL (not
+with version 2). PostgreSQL, Redis and Mailpit run as separate programs, so
+their licenses do not mix with ours. The Montserrat font, under the SIL Open
+Font License, may be shipped with a program under any license.
 
 ## 3. What the product ships
 

@@ -133,7 +133,7 @@ Android and iOS builds, and the two features delivered early.
 | No retry of a failed node | A transient error of GitHub or Discord fails the run | ENG-RETRY, sprint 4 |
 | Only two real services | | Google, Gmail, Notion, Todoist, Telegram and Reachy Mini in sprint 3, Google Calendar in sprint 4, Spotify in sprint 5 |
 | The mobile client has no services page and no run history yet | Services are connected on the web | Services in sprint 3, run history in sprint 4. Creating a workflow stays on the web in the plan. |
-| No account deletion or data export, no license for AREA | See @ref legal | Before the final product |
+| No account deletion and no data export | See @ref legal | Before the final product |
 
 ## 6. Conclusion
 
