@@ -25,7 +25,7 @@ function makeActionNode(): Node {
     operation: 'issue_opened',
     config: { owner: 'octocat', repo: 'hello-world' },
     position: 0,
-  } as unknown as Node;;
+  } as unknown as Node;
 }
 
 describe('PollingService', () => {

@@ -73,9 +73,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
     if (!success && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(t.workflowToggleError)),
-        );
+        ..showSnackBar(SnackBar(content: Text(t.workflowToggleError)));
     }
   }
 
@@ -110,9 +108,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
     if (!success && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(t.workflowDeleteError)),
-        );
+        ..showSnackBar(SnackBar(content: Text(t.workflowDeleteError)));
     }
   }
 
@@ -279,10 +275,11 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
                       return AnimatedBuilder(
                         animation: _pageController,
                         builder: (context, child) {
-                          final page = _pageController.hasClients &&
+                          final page =
+                              _pageController.hasClients &&
                                   _pageController.position.haveDimensions
                               ? (_pageController.page ??
-                                  _currentPage.toDouble())
+                                    _currentPage.toDouble())
                               : _currentPage.toDouble();
                           final distance = (page - index).abs().clamp(0.0, 1.0);
                           final scale = 1.0 - (distance * 0.08);
@@ -327,9 +324,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
           height: 8,
           width: active ? 24 : 8,
           decoration: BoxDecoration(
-            color: active
-                ? colorScheme.primary
-                : colorScheme.outlineVariant,
+            color: active ? colorScheme.primary : colorScheme.outlineVariant,
             borderRadius: BorderRadius.circular(999),
           ),
         );
@@ -378,10 +373,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
                         ),
                       ),
                     ],
-                    if (action != null) ...[
-                      const SizedBox(height: 20),
-                      action,
-                    ],
+                    if (action != null) ...[const SizedBox(height: 20), action],
                   ],
                 ),
               ),

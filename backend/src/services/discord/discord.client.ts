@@ -66,7 +66,8 @@ export class DiscordClient {
       channelId:
         typeof msg.channel_id === 'string' ? msg.channel_id : channelId,
       content: typeof msg.content === 'string' ? msg.content : '',
-      author: typeof msg.author?.username === 'string' ? msg.author.username : '',
+      author:
+        typeof msg.author?.username === 'string' ? msg.author.username : '',
       authorId: typeof msg.author?.id === 'string' ? msg.author.id : '',
       authorBot: Boolean(msg.author?.bot),
       timestamp: typeof msg.timestamp === 'string' ? msg.timestamp : '',

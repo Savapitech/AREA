@@ -35,20 +35,17 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { NodeRegistry } from '../nodes/node-registry.service';
 import { RUNS_QUEUE } from '../queue/runs-queue';
 import { User } from '../users/entities/user.entity';
-import { EXAMPLE_EDGES, EXAMPLE_NODES } from '../workflows/dto/workflow-graph.example';
+import {
+  EXAMPLE_EDGES,
+  EXAMPLE_NODES,
+} from '../workflows/dto/workflow-graph.example';
 import { WorkflowKeyPathValidator } from '../workflows/validators/workflow-key-path.validator';
 import { WorkflowStructureValidator } from '../workflows/validators/workflow-structure.validator';
 import { OpenApiModule } from './openapi.module';
 import { OpenApiService } from './openapi.service';
 
 type HttpMethod =
-  | 'get'
-  | 'post'
-  | 'put'
-  | 'delete'
-  | 'patch'
-  | 'options'
-  | 'head';
+  'get' | 'post' | 'put' | 'delete' | 'patch' | 'options' | 'head';
 
 const HTTP_METHODS: Record<number, HttpMethod> = {
   [RequestMethod.GET]: 'get',
@@ -66,13 +63,11 @@ function loadTestEnv(): void {
     for (const line of fs.readFileSync(envExamplePath, 'utf8').split('\n')) {
       const trimmed = line.trim();
 
-      if (!trimmed || trimmed.startsWith('#'))
-          continue;
+      if (!trimmed || trimmed.startsWith('#')) continue;
 
       const eqIndex = trimmed.indexOf('=');
 
-      if (eqIndex <= 0)
-          continue;
+      if (eqIndex <= 0) continue;
 
       const key = trimmed.slice(0, eqIndex).trim();
       const val = trimmed.slice(eqIndex + 1).trim();
@@ -110,16 +105,13 @@ function extractExpressRoutes(expressApp: any): string[] {
 
   const discovered = new Set<string>();
   for (const layer of router.stack) {
-    if (!layer.route)
-        continue;
+    if (!layer.route) continue;
     const openApiPath = layer.route.path.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
 
-    if (openApiPath.startsWith('/api/docs'))
-        continue;
+    if (openApiPath.startsWith('/api/docs')) continue;
 
     for (const [method, enabled] of Object.entries(layer.route.methods)) {
-      if (!enabled || method === '_all')
-          continue;
+      if (!enabled || method === '_all') continue;
       discovered.add(`${method.toLowerCase()} ${openApiPath}`);
     }
   }
@@ -127,24 +119,22 @@ function extractExpressRoutes(expressApp: any): string[] {
 }
 
 const HTTP_METHODS_AS_STRING = [
-      'get',
-      'post',
-      'put',
-      'delete',
-      'patch',
-      'options',
-      'head',
-]
+  'get',
+  'post',
+  'put',
+  'delete',
+  'patch',
+  'options',
+  'head',
+];
 
 function extractOpenApiOperations(doc: OpenAPIObject) {
-  const operations: Array<
-  {
+  const operations: Array<{
     key: string;
     method: HttpMethod;
     path: string;
     spec: any;
-  }
-  > = [];
+  }> = [];
 
   for (const [pathKey, pathItem] of Object.entries(doc.paths ?? {})) {
     for (const method of HTTP_METHODS_AS_STRING as HttpMethod[]) {
@@ -167,34 +157,32 @@ function collectControllerRoutes(modulesContainer: ModulesContainer) {
   for (const moduleRef of modulesContainer.values()) {
     for (const controllerWrapper of moduleRef.controllers.values()) {
       const { metatype, instance } = controllerWrapper;
-      if (!metatype || !instance)
-          continue;
+      if (!metatype || !instance) continue;
 
       const controllerPath = Reflect.getMetadata(PATH_METADATA, metatype) ?? '';
       const classGuards = Reflect.getMetadata(GUARDS_METADATA, metatype) ?? [];
       const proto = Object.getPrototypeOf(instance);
 
       for (const propName of Object.getOwnPropertyNames(proto)) {
-        if (propName === 'constructor')
-            continue;
+        if (propName === 'constructor') continue;
 
         const handler = proto[propName];
-        if (typeof handler !== 'function')
-            continue;
+        if (typeof handler !== 'function') continue;
 
         const methodEnum = Reflect.getMetadata(METHOD_METADATA, handler);
-        if (methodEnum === undefined)
-            continue;
+        if (methodEnum === undefined) continue;
 
         const routePath = Reflect.getMetadata(PATH_METADATA, handler) ?? '';
-        const methodGuards = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+        const methodGuards =
+          Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
         const httpMethod = HTTP_METHODS[methodEnum];
-        if (!httpMethod)
-            continue;
+        if (!httpMethod) continue;
 
         const fullPath = normalizePath(controllerPath, routePath);
         const allGuards = [...classGuards, ...methodGuards];
-        const hasJwtGuard = allGuards.some((g) => g === JwtAuthGuard || g?.name === 'JwtAuthGuard');
+        const hasJwtGuard = allGuards.some(
+          (g) => g === JwtAuthGuard || g?.name === 'JwtAuthGuard',
+        );
 
         routes.set(`${httpMethod} ${fullPath}`, { hasJwtGuard });
       }
@@ -247,12 +235,16 @@ async function verifyOpenApiContract(
   doc: OpenAPIObject,
   modulesContainer: ModulesContainer,
 ): Promise<void> {
-  const expressRoutes = extractExpressRoutes(app.getHttpAdapter().getInstance());
+  const expressRoutes = extractExpressRoutes(
+    app.getHttpAdapter().getInstance(),
+  );
   const openApiOps = extractOpenApiOperations(doc);
   const openApiRouteKeys = openApiOps.map((op) => op.key).sort();
 
   if (JSON.stringify(openApiRouteKeys) !== JSON.stringify(expressRoutes)) {
-    throw new Error('Registered NestJS/Express routes and OpenAPI paths must match 1-to-1');
+    throw new Error(
+      'Registered NestJS/Express routes and OpenAPI paths must match 1-to-1',
+    );
   }
 
   const controllerRoutes = collectControllerRoutes(modulesContainer);
@@ -266,12 +258,16 @@ async function verifyOpenApiContract(
     const declaresBearer = securityList.some((sec: any) => 'bearer' in sec);
 
     if (declaresBearer !== meta!.hasJwtGuard) {
-      throw new Error(`Security mismatch on "${op.key}": JwtAuthGuard=${meta!.hasJwtGuard} vs OpenAPI bearer=${declaresBearer}`);
+      throw new Error(
+        `Security mismatch on "${op.key}": JwtAuthGuard=${meta!.hasJwtGuard} vs OpenAPI bearer=${declaresBearer}`,
+      );
     }
 
     if (meta!.hasJwtGuard) {
       expect(doc.components?.securitySchemes?.bearer).toBeDefined();
-      const res = await request[op.method](op.path.replace(/\{[^}]+\}/g, 'test'));
+      const res = await request[op.method](
+        op.path.replace(/\{[^}]+\}/g, 'test'),
+      );
       expect(res.status).toBe(401);
     }
   }
@@ -279,8 +275,7 @@ async function verifyOpenApiContract(
   for (const op of openApiOps) {
     const jsonSchema =
       op.spec.requestBody?.content?.['application/json']?.schema;
-    if (!jsonSchema)
-      continue;
+    if (!jsonSchema) continue;
 
     const resolvedSchema: any = jsonSchema.$ref
       ? doc.components?.schemas?.[

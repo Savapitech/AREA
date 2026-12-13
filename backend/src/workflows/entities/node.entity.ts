@@ -15,7 +15,7 @@ import { NodeResult } from './node-result.entity';
 
 @Entity('nodes')
 @Index(['workflowId'])
-@Index('UQ_nodes_workflow_name', ['workflowId', 'name'], {unique: true})
+@Index('UQ_nodes_workflow_name', ['workflowId', 'name'], { unique: true })
 export class Node {
   /**
    * Identifier of the node.
@@ -35,7 +35,7 @@ export class Node {
    * Name of the node, unique in the workflow.
    * @example "new_issue"
    */
-  @Column({type: 'varchar', length: 100})
+  @Column({ type: 'varchar', length: 100 })
   name!: string;
 
   /** Role of the node. */

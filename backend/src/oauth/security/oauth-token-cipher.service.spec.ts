@@ -131,9 +131,7 @@ describe('OAuthTokenCipherService', () => {
   it('rejects tokens encrypted with another key', () => {
     const encrypted = cipher.encrypt('example-token');
 
-    const otherCipher = createCipher(
-      randomBytes(32).toString('hex'),
-    );
+    const otherCipher = createCipher(randomBytes(32).toString('hex'));
 
     expect(() => otherCipher.decrypt(encrypted)).toThrow(
       'OAuth token decryption failed',
@@ -194,8 +192,6 @@ describe('OAuthTokenCipherService', () => {
   });
 
   it('rejects an empty encryption key', () => {
-    expect(() => createCipher('')).toThrow(
-      'OAUTH_TOKEN_ENCRYPTION_KEY',
-    );
+    expect(() => createCipher('')).toThrow('OAUTH_TOKEN_ENCRYPTION_KEY');
   });
 });
