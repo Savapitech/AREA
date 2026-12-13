@@ -300,6 +300,24 @@ describe('WorkflowsService - issue #57', () => {
     expect(manager.save).not.toHaveBeenCalled();
   });
 
+  it('rejects enabling a workflow without any REAction', async () => {
+    manager.findOne.mockResolvedValue({
+      id: WORKFLOW_ID,
+      userId: USER_ID,
+      enabled: false,
+    });
+
+    manager.find.mockImplementation(async (entity) =>
+      entity === Node ? [validGraph().nodes[0]] : [],
+    );
+
+    await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toThrow(
+      'A workflow needs at least one REAction to be enabled',
+    );
+
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+
   it('returns 404 for a workflow not owned by the user', async () => {
     await expect(service.enable(USER_ID, WORKFLOW_ID)).rejects.toThrow(
       NotFoundException,
