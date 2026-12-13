@@ -14,4 +14,10 @@ export class ServiceConnectionDto {
    * @example true
    */
   connected!: boolean;
+  /**
+   * False when the server has no OAuth credentials for this service,
+   * so it cannot be connected.
+   * @example true
+   */
+  available!: boolean;
 }

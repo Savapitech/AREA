@@ -14,6 +14,8 @@ export class OAuthProviderRegistry {
 
   private readonly providers = new Map<string, OAuthProvider>();
 
+  private readonly unavailable = new Set<string>();
+
   /**
    * Registers an OAuth provider.
    * Throws if the provider name is invalid or already registered.
@@ -43,11 +45,22 @@ export class OAuthProviderRegistry {
         this.logger.warn(
           `${provider.name}: OAuth provider disabled due to insecure OAuth URL (${url.origin}). Use HTTPS or localhost`,
         );
+        this.unavailable.add(provider.name);
         return;
       }
     }
 
     this.providers.set(provider.name, provider);
+  }
+
+  /**
+   * Records a service whose provider could not be built, for example
+   * because its credentials are not set, so the clients can show it.
+   */
+  markUnavailable(serviceName: string): void {
+    if (!this.providers.has(serviceName)) {
+      this.unavailable.add(serviceName);
+    }
   }
 
   /**
@@ -68,5 +81,12 @@ export class OAuthProviderRegistry {
    */
   all(): string[] {
     return [...this.providers.keys()].sort();
+  }
+
+  /**
+   * Returns the names of the OAuth services that are not configured.
+   */
+  allUnavailable(): string[] {
+    return [...this.unavailable].sort();
   }
 }

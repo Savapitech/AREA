@@ -134,6 +134,7 @@
     "notConnected": "Not Connected",
     "reconnectRequired": "Reconnection required",
     "noConnection": "No connection needed",
+    "unavailable": "Not configured on the server",
     "errors": {
       "load": "Unable to load the services.",
       "connect": "Could not start the connection. Try again.",

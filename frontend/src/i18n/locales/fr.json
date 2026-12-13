@@ -141,6 +141,7 @@
     "notConnected": "Non connecté",
     "reconnectRequired": "Reconnexion nécessaire",
     "noConnection": "Aucune connexion nécessaire",
+    "unavailable": "Non configuré sur le serveur",
     "errors": {
       "load": "Impossible de charger les services.",
       "connect": "Impossible de lancer la connexion. Réessayez.",

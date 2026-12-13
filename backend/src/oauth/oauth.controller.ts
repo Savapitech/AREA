@@ -47,15 +47,17 @@ type AuthenticatedRequest = Request & {
 
 const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
 
+const ApiServiceParam = () =>
+  ApiParam({
+    name: 'service',
+    description: 'Name of the OAuth service.',
+    example: 'github',
+  });
+
 /**
  * Exposes generic OAuth 2.0 authorization endpoints.
  */
 @ApiTags('OAuth')
-@ApiParam({
-  name: 'service',
-  description: 'Name of the OAuth service.',
-  example: 'github',
-})
 @Controller('oauth')
 export class OauthController {
   constructor(
@@ -95,6 +97,7 @@ export class OauthController {
    * 10 minutes, bind the callback to the browser that sent this request.
    */
   @Get(':service/connect')
+  @ApiServiceParam()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -154,6 +157,7 @@ export class OauthController {
    * back to the services page of the web client.
    */
   @Get(':service/callback')
+  @ApiServiceParam()
   @ApiQuery({
     name: 'code',
     required: false,
@@ -274,6 +278,7 @@ export class OauthController {
    * service is disconnected even if the provider refuses the revocation.
    */
   @Delete(':service')
+  @ApiServiceParam()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({
