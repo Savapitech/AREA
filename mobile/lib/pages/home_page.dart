@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
 import 'workflows_page.dart';
+import 'services_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -35,6 +36,7 @@ class _HomePageState extends State<HomePage> {
             index: _selectedIndex,
             children: [
               WorkflowsScreen(api: widget.api),
+              ServicesScreen(api: widget.api),
               _AccountView(user: widget.user, onLogout: widget.onLogout),
             ],
           ),
@@ -49,6 +51,11 @@ class _HomePageState extends State<HomePage> {
               icon: const Icon(Icons.account_tree_outlined),
               selectedIcon: const Icon(Icons.account_tree),
               label: t.workflowsTitle,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.extension_outlined),
+              selectedIcon: const Icon(Icons.extension),
+              label: t.servicesTab,
             ),
             NavigationDestination(
               icon: const Icon(Icons.person_outline),
