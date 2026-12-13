@@ -36,10 +36,12 @@ The OAuth implementation is divided into independent components.
 | `OAuthService` | Orchestrates the OAuth authorization flow. |
 | `OAuthProviderRegistry` | Registers and retrieves provider configurations. |
 | `OAuthStateService` | Creates, validates and consumes temporary authorization states. |
+| `OAuthTicketService` | Creates and consumes short-lived single-use tickets for mobile browser handoff. |
 | `OAuthTokenService` | Exchanges authorization codes, refreshes tokens and handles revocation. |
 | `OAuthConnectionService` | Manages persistent connections, token expiration and disconnection. |
 | `OAuthTokenCipherService` | Encrypts and decrypts OAuth credentials. |
-| `OAuthState` | Stores temporary authorization attempts. |
+| `OAuthState` | Stores temporary authorization attempts and their originating client surface. |
+| `OAuthTicket` | Stores single-use 60-second mobile browser handoff tickets. |
 | `ServiceSubscription` | Stores persistent OAuth connections. |
 
 The separation between these components keeps OAuth protocol operations,
@@ -204,6 +206,37 @@ The services page of the web client (`/services`) is built on these endpoints:
 After the provider, the callback redirects back to this page (section 3.4),
 which shows a confirmation for `?connected=<service>` and an error for
 `?error=oauth`.
+
+### 3.7 Mobile client (issue #164)
+
+Native mobile apps authenticate API calls with a `Bearer` JWT via HTTP clients
+that do not share cookies with the system browser (`Chrome Custom Tabs` on
+Android, `ASWebAuthenticationSession` on iOS), while embedded WebViews are
+rejected by providers such as Google (RFC 8252).
+
+To preserve the exact same `HttpOnly` cookie state and PKCE binding in the
+system browser without exposing the AREA JWT in a URL:
+
+1. The mobile app calls `GET /oauth/:service/connect?client=mobile` with its
+   `Authorization: Bearer <AREA_JWT>` header.
+2. The server verifies that the provider exists, creates a 60-second single-use
+   ticket (stored only as a SHA-256 hash in `oauth_tickets`), and returns
+   `{ "authorizationUrl": "<API_URL>/oauth/:service/start?ticket=<TICKET>" }`.
+3. The mobile app opens this URL in the system browser and listens for the
+   `area://` callback scheme.
+4. `GET /oauth/:service/start?ticket=<TICKET>` atomically consumes the ticket
+   under a pessimistic write lock, creates an `OAuthState` marked with
+   `client = 'mobile'`, sets the `HttpOnly` `area_oauth_state`,
+   `area_oauth_pkce` and `area_oauth_client` cookies directly in the system
+   browser, and redirects (`302`) to the external provider.
+5. `GET /oauth/:service/callback` validates the state and PKCE cookies in the
+   system browser, exchanges the authorization code, clears the temporary
+   cookies, and redirects to `MOBILE_OAUTH_REDIRECT_URL`
+   (by default `area://oauth/callback`) with `connected` set to the service
+   name, or `error=oauth` on failure.
+
+`MOBILE_OAUTH_REDIRECT_URL` is configured solely on the server so client
+requests can never supply an arbitrary redirect target.
 
 ## 4. Token storage
 
@@ -543,7 +576,8 @@ and persistence operations are simulated through Jest mocks.
 | File | Tested functionality |
 | ---- | -------------------- |
 | `oauth.service.spec.ts` | Authorization URL generation, state handling and connection orchestration. |
-| `oauth.state.service.spec.ts` | State creation, validation, expiration and single-use behavior. |
+| `oauth.state.service.spec.ts` | State creation, client surface persistence, validation, expiration and single-use behavior. |
+| `oauth-ticket.service.spec.ts` | Single-use mobile handoff ticket creation, hashing, 60-second expiry and locked consumption. |
 | `oauth-token.service.spec.ts` | Token exchange, refresh, PKCE validation, invalid grants and revocation. |
 | `oauth-connection.service.spec.ts` | Encrypted storage, refresh, reconnection state, disconnection and listing of connections without tokens. |
 | `oauth.controller.spec.ts` | Connection endpoints, callback handling and redirects, cookies, listing and disconnection. |
