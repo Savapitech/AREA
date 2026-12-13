@@ -28,6 +28,7 @@ make up      # builds and starts the whole product
 | API and its OpenAPI description | <http://localhost:3000/api/docs> |
 | Services offered by the server | <http://localhost:3000/about.json> |
 | Emails sent by the server (Mailpit) | <http://localhost:8025> |
+| Android application, once built with `make apk` | <http://localhost:3001/client.apk> |
 
 Create an account in the web client, then open the link of the email caught
 by Mailpit to verify it. `make down` stops everything, the data stays in the
@@ -71,11 +72,12 @@ HTTPS, not through a bare IP address in HTTP.
 | --------- | ---- |
 | `backend` | HTTP API, hooks that detect the Actions, database migrations at start |
 | `runner` | Executes the workflow runs taken from the queue |
-| `frontend` | Web client |
+| `frontend` | Web client, and the APK at `/client.apk` |
 | `postgres` | Users, workflows, connections, runs |
 | `redis` | Queue of the runs |
 | `mailpit` | Catches the emails in development |
 | `backup` | Dumps the database into `backups/` every hour |
+| `client_mobile` | Builds the APK into the `apk` volume, then stops. Only with `make apk`. |
 
 - **Logs:** `docker compose logs -f backend runner`.
 - **More runners:** `RUNNER_REPLICAS=3` in `.env`, then `make up`. The runs
@@ -94,10 +96,21 @@ HTTPS, not through a bare IP address in HTTP.
 
 ## Mobile client
 
-The continuous integration builds the Android application on every
-contribution: the APK is the `release-apk` artifact of the
+Docker Compose builds the Android application and the web client serves it
+at <http://localhost:3001/client.apk>:
+
+```sh
+make apk
+```
+
+It is not part of `make up`: the Android build tools exist for x86_64 Linux
+only, so the build needs an x86_64 machine. On another machine Docker
+emulates it, much more slowly. Until it is built, `/client.apk` answers 404.
+
+The continuous integration also builds the APK on every contribution: it is
+the `release-apk` artifact of the
 [CI runs](https://github.com/Savapitech/area/actions/workflows/ci.yml). To
-build it yourself, with Flutter installed:
+build it without Docker, with Flutter installed:
 
 ```sh
 cd mobile && flutter build apk --release

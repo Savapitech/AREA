@@ -134,6 +134,9 @@ problems were found on the way, and they are not specific to one candidate:
   Gradle build stayed blocked for more than ten minutes with `aapt2` at zero
   CPU. The three Dockerfiles call the same Gradle and `aapt2`, so the APK has to
   be built on an x86_64 machine or by the continuous integration.
+  **Update of 2026-12-13:** with OrbStack, which emulates amd64 through
+  Rosetta, the Dockerfile of `mobile/` builds the APK on the same Apple M4 Pro
+  in about 10 minutes without cache, 6 min 47 s of them in Gradle.
 
 Kotlin is the fastest because it has nothing else to prepare: no Flutter SDK to
 fetch, no `npm ci` and no `expo prebuild` generating the native project.

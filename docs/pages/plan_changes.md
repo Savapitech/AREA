@@ -15,7 +15,7 @@ days of work of the first sprint ended at the start of the second one.
 | Queue of the runs | BullMQ or pg-boss, to be measured | BullMQ on Redis |
 | Dependency scanning | OSV-Scanner | Trivy |
 | Continuous integration | Machines of GitHub | Our own machine, except for iOS |
-| Android APK | Built by Docker Compose and by the continuous integration | Built by the continuous integration only, for now |
+| Android APK | Built by Docker Compose and by the continuous integration | Built by both since 2026-12-13, by Docker Compose on demand (`make apk`) |
 | iOS build | Bonus, in sprint 6 | Built on every contribution since sprint 2 |
 | SYS-HEALTH and SYS-BACKUP | Sprints 3 and 4 | Delivered at the MVP: 10 points observable instead of 7 |
 
@@ -75,8 +75,15 @@ exist for x86_64 Linux only, and hang under emulation on the Apple Silicon
 machines of the team (see @ref mobile_selection). The continuous integration
 builds it on an x86_64 machine and keeps it with each run.
 
-**Cost.** The Docker Compose stack does not produce the APK yet. The subject
-asks for it, so it remains to be done for the Final.
+**Cost.** The Docker Compose stack did not produce the APK until 2026-12-13.
+
+**Since 2026-12-13.** The service `client_mobile` of Docker Compose builds the
+APK into the volume `apk`, and the web client serves it at `/client.apk`. It
+is behind the profile `mobile` and started by `make apk`, not by `make up`:
+on a machine that is not x86_64 the build is emulated and takes about 10
+minutes (Apple M4 Pro with OrbStack, without cache), so the rest of the
+product does not wait for it. The image installs Flutter 3.50.2 and the
+Android SDK at pinned versions, checked by their checksums.
 
 ## 5. The iOS build came earlier
 
