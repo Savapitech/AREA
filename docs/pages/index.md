@@ -29,6 +29,7 @@ they rely on.
 | Know how long the server waits for a third party | @ref outgoing_calls |
 | Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
 | Know how third party tokens are encrypted and how encryption keys are managed | @ref token_encryption |
+| Back up the database and restore it | @ref backups |
 | Know why dependencies are scanned with Trivy | @ref dependency_scanning_selection |
 | Know which additional features we selected and who owns them | @ref additional_features |
 | Know the architecture question of each member | @ref architecture_questions |
@@ -70,6 +71,7 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage outgoing_calls
 - @subpage oauth_lifecycle
 - @subpage token_encryption
+- @subpage backups
 - @subpage dependency_scanning_selection
 - @subpage additional_features
 - @subpage architecture_questions
