@@ -53,7 +53,7 @@ Run on 2026-12-13, every check passed:
 | Check | Result |
 | ----- | ------ |
 | Tokens readable in the dump without encryption | `'area_demo_access_token'`, `'area_demo_refresh_token'` |
-| Tokens in the dump with encryption | `v1.EU1J….c56L….7sN0…`, `v1.izWt….mLGv….TkSL…` (version, IV, tag, ciphertext) |
+| Tokens in the dump with encryption | `v1.EU1J....c56L....7sN0...`, `v1.izWt....mLGv....TkSL...` (version, IV, tag, ciphertext) |
 | Clear tokens in the encrypted dump | none |
 | One byte of the ciphertext altered in PostgreSQL | the token is refused: `OAuth token decryption failed` |
 

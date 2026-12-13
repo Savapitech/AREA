@@ -167,7 +167,7 @@ restart the runner.
 | The execution continues outside the request that triggered it, which answers before the work is finished | `POST /workflows/:id/runs` answered **201 in 11 ms**. The run was `running` 2 s later and `succeeded` 6 s later, long after the answer. |
 | An existing broker carries the pending work, and the choice is justified | BullMQ on Redis, measured against pg-boss in @ref queue_selection. |
 | A worker separate from the server can be stopped, work queued, then restarted without losing it | Runner stopped (SIGTERM), 4 runs started: all `queued` 8 s later, and `GET /health` said `4 runs waiting`, `no runner is connected`. Runner started again: the 4 runs `succeeded` in 12 s, each with exactly 2 node results, so each executed once. |
-| Third party waits are bounded by documented timeouts | @ref outgoing_calls: 10 s for every HTTP call, 5 s to put a run in Redis, 10 s to get a database connection. |
+| Third party waits are bounded by documented timeouts | 10 s for every HTTP call, 5 s to put a run in Redis, 10 s to get a database connection (see @ref outgoing_calls). |
 | Worker capacity changes through configuration | 4 runs of 5 s: done in **10 s** with `RUNNER_CONCURRENCY=2`, in **5 s** with `RUNNER_CONCURRENCY=4`, same code. `RUNNER_REPLICAS` in `.env` sets the number of runners (section 3). |
 
 Two more behaviors, observed while building the runners:
