@@ -20,6 +20,8 @@ export class PollingSchedulerService
   private readonly logger = new Logger(PollingSchedulerService.name);
   private readonly inFlight = new Set<string>();
   private clock: NodeJS.Timeout | null = null;
+  private startedAt: Date | null = null;
+  private lastTickAt: Date | null = null;
 
   constructor(
     @InjectRepository(Workflow)
@@ -34,6 +36,21 @@ export class PollingSchedulerService
 
   onApplicationShutdown(): void {
     this.stop();
+  }
+
+  /** Whether the hooks run, and when they last checked the Actions. */
+  state(): {
+    running: boolean;
+    startedAt: Date | null;
+    lastTickAt: Date | null;
+    intervalMs: number;
+  } {
+    return {
+      running: this.clock !== null,
+      startedAt: this.startedAt,
+      lastTickAt: this.lastTickAt,
+      intervalMs: this.getPollIntervalMs(),
+    };
   }
 
   private getPollIntervalMs(): number {
@@ -57,6 +74,7 @@ export class PollingSchedulerService
       });
     };
 
+    this.startedAt = new Date();
     this.clock = setInterval(runTick, this.getPollIntervalMs());
   }
 
@@ -105,6 +123,7 @@ export class PollingSchedulerService
     }
 
     await Promise.allSettled(tasks);
+    this.lastTickAt = new Date();
     return tasks.length;
   }
 
