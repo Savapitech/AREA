@@ -3,12 +3,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 String defaultServerUrl() {
   if (kIsWeb) {
-    return 'http://localhost:4242';
+    return 'http://localhost:3000';
   }
   if (defaultTargetPlatform == TargetPlatform.android) {
-    return 'http://10.0.2.2:4242';
+    return 'http://10.0.2.2:3000';
   }
-  return 'http://localhost:4242';
+  return 'http://localhost:3000';
 }
 
 abstract class AppStorage {

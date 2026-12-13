@@ -5,6 +5,16 @@ DOCS_THEME_TAG	= v2.3.4
 
 all: docs
 
+setup:
+	@ ./tools/setup.sh
+
+up:
+	@ docker compose up --build -d
+	@ $(LOG_TIME) "$(C_BLUE) OK $(C_GREEN) web client on http://localhost:$${FRONTEND_PORT:-3001} $(C_RESET)"
+
+down:
+	@ docker compose down
+
 $(DOCS_THEME_DIR):
 	@ git -c advice.detachedHead=false clone --quiet --depth 1 --branch $(DOCS_THEME_TAG) \
 		https://github.com/jothepro/doxygen-awesome-css.git $(DOCS_THEME_DIR)
@@ -31,4 +41,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all docs backend-bench orm-bench persistence-bench clean fclean re
+.PHONY: all setup up down docs backend-bench orm-bench persistence-bench clean fclean re

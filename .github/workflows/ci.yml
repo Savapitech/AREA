@@ -158,13 +158,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Prepare environment configuration
-        run: |
-          cp backend/.env.example backend/.env
-          cp frontend/.env.example frontend/.env
-
-          key=$(openssl rand -hex 32)
-          echo "::add-mask::$key"
-          sed -i "s/^OAUTH_TOKEN_ENCRYPTION_KEY=.*/OAUTH_TOKEN_ENCRYPTION_KEY=$key/" backend/.env
+        run: ./tools/setup.sh
 
       - name: Start services with Docker Compose
         run: docker compose up --build -d

@@ -29,7 +29,7 @@ class TopBarActions extends StatelessWidget {
             autocorrect: false,
             decoration: InputDecoration(
               labelText: t.serverUrlLabel,
-              hintText: 'http://10.0.2.2:4242',
+              hintText: 'http://10.0.2.2:3000',
               border: const OutlineInputBorder(),
             ),
           ),
