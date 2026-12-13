@@ -321,11 +321,14 @@ async function createTestApp(extraControllers: Type<unknown>[] = []) {
   const fakeQueue = {
     add: jest.fn().mockResolvedValue(undefined),
     close: jest.fn().mockResolvedValue(undefined),
+    getJobCounts: jest.fn().mockResolvedValue({ waiting: 0 }),
+    getWorkersCount: jest.fn().mockResolvedValue(1),
   };
 
   const fakeDataSource = {
     options: { type: 'postgres' },
     entityMetadatas: [],
+    query: jest.fn().mockResolvedValue([]),
     getRepository: () => fakeRepository,
     getTreeRepository: () => fakeRepository,
     transaction: async (cb: any) =>

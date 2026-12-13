@@ -15,6 +15,6 @@ import { PollingService } from './polling.service';
     RunsModule,
   ],
   providers: [PollingStateService, PollingService, PollingSchedulerService],
-  exports: [PollingService, PollingStateService],
+  exports: [PollingService, PollingStateService, PollingSchedulerService],
 })
 export class HooksModule {}
