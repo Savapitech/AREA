@@ -10,7 +10,8 @@ setup:
 
 up:
 	@ docker compose up --build -d
-	@ $(LOG_TIME) "$(C_BLUE) OK $(C_GREEN) web client on http://localhost:$${FRONTEND_PORT:-3001} $(C_RESET)"
+	@ port=$$(grep -E '^FRONTEND_PORT=' .env 2>/dev/null | cut -d= -f2); \
+		$(LOG_TIME) "$(C_BLUE) OK $(C_GREEN) web client on http://localhost:$${port:-3001} $(C_RESET)"
 
 down:
 	@ docker compose down
