@@ -1,0 +1,6 @@
+# Findings of the secret scan that are not secrets. Each line is the
+# fingerprint printed by Gitleaks, after a comment saying why.
+
+# Key signing the tokens of a unit test of the JWT guard: it only exists in
+# the test, which creates and checks its own tokens.
+16cfc83e44a8af44323875b26a36b44918af25d6:backend/src/auth/guards/jwt-auth.guard.spec.ts:generic-api-key:6

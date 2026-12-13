@@ -20,8 +20,9 @@ product is in the [README](README.md).
 
    `.github/scripts/check-commit-msg.sh "<message>"` checks a message as the
    continuous integration does.
-4. Open a pull request to `main`. It is merged once its checks are green
-   and a teammate reviewed it.
+4. Open a pull request to `main`. The ruleset of `main` requires every
+   check of the continuous integration to pass and two approvals before it
+   can be merged.
 
 The continuous integration runs on every pull request: commit messages,
 lint, tests and build of the server, the web client and the mobile client,

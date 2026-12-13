@@ -210,6 +210,13 @@ jobs:
 
       - name: Run Gitleaks
         uses: docker://zricethezav/gitleaks:v8.21.2
+        # The workspace belongs to the runner user, not to the user of the
+        # container: without this, git refuses the repository and Gitleaks
+        # reports "no leaks found" without scanning anything.
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: /github/workspace
         with:
           args: detect --source="/github/workspace" --verbose --redact
 

@@ -153,14 +153,34 @@ stopped and restarted without losing work, capacity through configuration) and
 makes ENG-RETRY and SYS-K8S (several replicas, one deleted while the product
 keeps answering) easier to deliver.
 
-## 6. How it will be verified
+## 6. Evidence (ENG-ASYNC) {#workflow_runners_evidence}
 
-These claims are not measured yet. They become evidence at the MVP with:
+Each acceptance criterion of ENG-ASYNC, and how to observe it. The measures
+were taken on 2026-12-13 with the server and one runner, on a workflow
+`debug.manual` → `debug.wait` (5 seconds), which stands for a slow partner.
+The same commands work on the product started with `make up`, with
+`docker compose stop runner` and `docker compose start runner` to stop and
+restart the runner.
 
-- a load of runs whose nodes do CPU work, while the API latency is measured,
-  once with the runs in the server and once in the runners;
-- a runner stopped with runs waiting in the queue, then restarted: every run
-  completes, none is lost;
-- a runner killed in the middle of a run: the run is delivered again and
-  completes once;
-- `docker compose up --scale runner=N`: the throughput of runs grows with N.
+| Criterion | Evidence |
+| --------- | -------- |
+| The execution continues outside the request that triggered it, which answers before the work is finished | `POST /workflows/:id/runs` answered **201 in 11 ms**. The run was `running` 2 s later and `succeeded` 6 s later, long after the answer. |
+| An existing broker carries the pending work, and the choice is justified | BullMQ on Redis, measured against pg-boss in @ref queue_selection. |
+| A worker separate from the server can be stopped, work queued, then restarted without losing it | Runner stopped (SIGTERM), 4 runs started: all `queued` 8 s later, and `GET /health` said `4 runs waiting`, `no runner is connected`. Runner started again: the 4 runs `succeeded` in 12 s, each with exactly 2 node results, so each executed once. |
+| Third party waits are bounded by documented timeouts | 10 s for every HTTP call, 5 s to put a run in Redis, 10 s to get a database connection (see @ref outgoing_calls). |
+| Worker capacity changes through configuration | 4 runs of 5 s: done in **10 s** with `RUNNER_CONCURRENCY=2`, in **5 s** with `RUNNER_CONCURRENCY=4`, same code. `RUNNER_REPLICAS` in `.env` sets the number of runners (section 3). |
+
+Two more behaviors, observed while building the runners:
+
+- **A runner killed in the middle of a run** (`kill -9` during `debug.wait`):
+  BullMQ delivered the run again to another runner about one minute later.
+  The nodes already succeeded were not executed again, the interrupted one
+  was, and the run succeeded with one result per node (see the failure
+  semantics in @ref architecture).
+- **Redis unreachable when a run starts**: the run is recorded as `queued`
+  in PostgreSQL anyway, and the server puts every run still queued after one
+  minute back in the queue (`RunsService.requeueStale`). The answer to the
+  client does not wait for Redis more than 5 s.
+
+Not measured yet: the latency of the API under a load of runs doing CPU work,
+compared with runs executed inside the server.

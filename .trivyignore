@@ -1,0 +1,14 @@
+# Findings of the dependency scan accepted on purpose. Trivy reads this file
+# in the continuous integration and in the daily scan.
+#
+# An entry is added only through a reviewed pull request, and records:
+#   - why the finding does not apply to AREA, or why it cannot be fixed yet;
+#   - the compensating measure that limits it;
+#   - an expiry date, after which the scan blocks again.
+#
+# Example:
+#   # minimist prototype pollution: only reached by a build tool, never with
+#   # user input. Compensating: not shipped in the images (npm prune).
+#   CVE-2021-44906 exp:2027-01-31
+#
+# No finding is accepted today: the scan of 2026-12-13 reports none.
