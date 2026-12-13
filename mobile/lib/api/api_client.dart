@@ -137,4 +137,45 @@ class ApiClient {
       throw ApiException(response.statusCode, response.body);
     }
   }
+
+  Future<List<ServiceConnection>> getServiceConnections() async {
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/oauth/connections'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(ServiceConnection.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<String> getOAuthAuthorizationUrl(String service) async {
+    final encoded = Uri.encodeComponent(service);
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/oauth/$encoded/connect'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return data['authorizationUrl'] as String;
+  }
+
+  Future<void> disconnectService(String service) async {
+    final encoded = Uri.encodeComponent(service);
+    final response = await _http.delete(
+      Uri.parse('$_baseUrl/oauth/$encoded'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+  }
 }
