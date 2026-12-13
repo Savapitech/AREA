@@ -39,6 +39,20 @@ function withTimeout<T>(work: Promise<T>): Promise<T> {
  * "unreachable", never with the error itself, which could name a host or a
  * connection string.
  */
+/**
+ * A provider without credentials on the server: shown, so that its absence
+ * is visible, but not reached.
+ */
+function notConfigured(name: string): HealthCheckDto {
+  return {
+    name: `oauth_${name}`,
+    status: 'down',
+    required: false,
+    durationMs: 0,
+    detail: 'not configured on the server',
+  };
+}
+
 @Injectable()
 export class HealthService {
   private readonly providerCache = new Map<
@@ -72,6 +86,8 @@ export class HealthService {
       this.run('hooks', true, async () => this.checkHooks()),
       ...this.providers.all().map((name) => this.checkProvider(name)),
     ]);
+
+    checks.push(...this.providers.allUnavailable().map(notConfigured));
 
     const requiredDown = checks.some((c) => c.required && c.status === 'down');
     const optionalDown = checks.some((c) => c.status === 'down');

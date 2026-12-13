@@ -61,6 +61,19 @@ from the Action, and a condition has exactly one `true` and one `false`
 edge whose branches never merge. Every other node has at most one next node:
 a run follows one path, from the Action to the end of one branch.
 
+The subject leaves some cases to the group. Our Decision :
+
+| Case | Decision | Answer of the API |
+| ---- | -------- | ----------------- |
+| A branch of a condition without any node | Invalid: a condition needs one node on each branch | 400 `Condition must have exactly two branches` |
+| A workflow with only its Action | Can be saved, to build it in several steps, but cannot be enabled | 400 on enable: `A workflow needs at least one REAction to be enabled` |
+| A workflow without a condition, or with a single REAction | Valid | 201 |
+| Number of REActions | No maximum: a chain or a branch can hold any number. A branch of 4 REActions was run on 2026-12-13. | 201, run `succeeded` |
+| A second condition | Invalid | 400 `Workflow cannot have more than one condition` |
+| A cycle, or two branches meeting again | Invalid: every node except the Action has exactly one incoming edge | 400 |
+| A key path to a key the node does not declare, or to a node not before it | Invalid | 400 |
+| A key path with anything else than node and key names (`{{ a + 1 }}`, `{{ __proto__.x }}`) | Invalid: key paths are never evaluated | 400 `Invalid key path` |
+
 **Data between nodes**: a parameter can contain a key path,
 `{{trigger.title}}`, replaced by the output of an earlier node of the same
 run when the node is reached. Only the keys a node declares in

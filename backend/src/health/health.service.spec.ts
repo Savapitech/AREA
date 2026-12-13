@@ -19,6 +19,7 @@ function setup() {
   };
   const providers = {
     all: jest.fn().mockReturnValue(['github']),
+    allUnavailable: jest.fn().mockReturnValue([] as string[]),
     get: jest.fn().mockReturnValue({ tokenUrl: 'https://provider.test/token' }),
   };
   const fetchMock = jest
@@ -32,7 +33,7 @@ function setup() {
     providers as never,
   );
 
-  return { service, dataSource, queue, scheduler, fetchMock };
+  return { service, dataSource, queue, scheduler, providers, fetchMock };
 }
 
 function find(result: HealthDto, name: string) {
@@ -147,6 +148,23 @@ describe('HealthService', () => {
     await service.check();
     await service.check();
 
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a provider without credentials, without asking it', async () => {
+    const { service, providers, fetchMock } = setup();
+    providers.allUnavailable.mockReturnValue(['discord']);
+
+    const result = await service.check();
+
+    expect(find(result, 'oauth_discord')).toEqual({
+      name: 'oauth_discord',
+      status: 'down',
+      required: false,
+      durationMs: 0,
+      detail: 'not configured on the server',
+    });
+    expect(result.status).toBe('degraded');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

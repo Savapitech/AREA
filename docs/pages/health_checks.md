@@ -15,6 +15,7 @@ call it, and it is described in the OpenAPI document.
 | `hooks` | yes | State of the scheduler that checks the Actions | It is stopped, or did not check the Actions for 3 intervals (`POLL_INTERVAL_MS`) |
 | `runners` | no | Count of the runners connected to the queue | No runner is connected |
 | `oauth_<service>` | no | `HEAD` on the token endpoint of each OAuth identity provider configured | No HTTP answer in 800 ms. Any status, even 404, proves the provider answers |
+| `oauth_<service>` of a provider without credentials | no | Not reached: shown with the detail `not configured on the server` | Always down, so a missing configuration is visible |
 
 The hooks run in the server: they detect the Actions and queue the runs, the
 runners execute them (see @ref workflow_runners). `hooks`, `queue` and

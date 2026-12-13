@@ -178,6 +178,13 @@ export class WorkflowsService {
       this.structureValidator.validate({ nodes, edges });
       this.keyPathValidator.validate({ nodes, edges });
       this.configValidator.validate({ nodes });
+      // An Action alone can be saved while the workflow is being built, but
+      // it would run without doing anything.
+      if (!nodes.some((node) => node.type === 'reaction')) {
+        throw new BadRequestException(
+          'A workflow needs at least one REAction to be enabled',
+        );
+      }
       workflow.enabled = true;
       return manager.save(Workflow, workflow);
     });

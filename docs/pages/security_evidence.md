@@ -169,3 +169,8 @@ There is no open finding to explain, and `.trivyignore` accepts none.
 - `ignore-unfixed` lets a vulnerability without any fix through, by choice;
   it is visible in the report.
 - The daily scan finds a new vulnerability within a day, not at once.
+- `pocs/` is skipped (`skip-dirs`). It holds the prototypes of the technology
+  selections, which are neither built nor shipped. On 2026-12-13 they had 49
+  HIGH or CRITICAL findings: 8 in their npm lockfiles, 41 in the Gradle
+  dependencies of the Kotlin prototype. They are kept as evidence of the
+  selections, not maintained.
