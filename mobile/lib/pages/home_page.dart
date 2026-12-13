@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import '../api/oauth_browser_auth.dart';
 import '../l10n/app_localizations.dart';
 import 'workflows_page.dart';
 import 'services_page.dart';
@@ -12,11 +13,13 @@ class HomePage extends StatefulWidget {
     required this.user,
     required this.api,
     required this.onLogout,
+    this.oauthAuthenticator,
   });
 
   final User user;
   final ApiClient api;
   final Future<void> Function() onLogout;
+  final OAuthBrowserAuthenticator? oauthAuthenticator;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -36,7 +39,10 @@ class _HomePageState extends State<HomePage> {
             index: _selectedIndex,
             children: [
               WorkflowsScreen(api: widget.api),
-              ServicesScreen(api: widget.api),
+              ServicesScreen(
+                api: widget.api,
+                oauthAuthenticator: widget.oauthAuthenticator,
+              ),
               _AccountView(user: widget.user, onLogout: widget.onLogout),
             ],
           ),

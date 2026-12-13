@@ -92,5 +92,14 @@
     }
   },
   "serviceDisconnectError": "Impossible de déconnecter le service.",
-  "serviceConnectNotReady": "Connexion OAuth mobile en cours de branchement."
+  "serviceConnectNotReady": "Connexion OAuth mobile en cours de branchement.",
+  "serviceConnectSuccess": "{service} connecté.",
+  "@serviceConnectSuccess": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceConnectError": "Impossible de connecter le service."
 }

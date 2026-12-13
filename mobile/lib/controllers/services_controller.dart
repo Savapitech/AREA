@@ -1,12 +1,19 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import '../api/oauth_browser_auth.dart';
+
+enum ServiceConnectResult { connected, cancelled, failed }
 
 class ServicesController extends ChangeNotifier {
-  ServicesController(this._api);
+  ServicesController(this._api, {OAuthBrowserAuthenticator? oauthAuthenticator})
+    : _oauthAuthenticator =
+          oauthAuthenticator ?? defaultOAuthBrowserAuthenticator;
 
   final ApiClient _api;
+  final OAuthBrowserAuthenticator _oauthAuthenticator;
 
   List<ServiceConnection> _services = [];
   bool _isLoading = false;
@@ -39,6 +46,46 @@ class ServicesController extends ChangeNotifier {
 
   Future<void> refresh() => loadServices(showLoader: false);
 
+  Future<ServiceConnectResult> connectService(String service) async {
+    if (_pendingServices.contains(service)) {
+      return ServiceConnectResult.cancelled;
+    }
+
+    _pendingServices.add(service);
+    notifyListeners();
+
+    try {
+      final authUrl = await _api.getOAuthAuthorizationUrl(service);
+      final callbackUrl = await _oauthAuthenticator(
+        url: authUrl,
+        callbackUrlScheme: areaOAuthCallbackScheme,
+      );
+
+      final callbackUri = Uri.tryParse(callbackUrl);
+      if (callbackUri == null || callbackUri.queryParameters['error'] != null) {
+        return ServiceConnectResult.failed;
+      }
+
+      final connectedService = callbackUri.queryParameters['connected'];
+      if (connectedService == null || connectedService.isEmpty) {
+        return ServiceConnectResult.failed;
+      }
+
+      await loadServices(showLoader: false);
+      return ServiceConnectResult.connected;
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED') {
+        return ServiceConnectResult.cancelled;
+      }
+      return ServiceConnectResult.failed;
+    } catch (_) {
+      return ServiceConnectResult.failed;
+    } finally {
+      _pendingServices.remove(service);
+      notifyListeners();
+    }
+  }
+
   Future<bool> disconnectService(String service) async {
     if (_pendingServices.contains(service)) return false;
 
@@ -48,10 +95,7 @@ class ServicesController extends ChangeNotifier {
     final previous = _services[index];
     _pendingServices.add(service);
     _services = List<ServiceConnection>.of(_services)
-      ..[index] = previous.copyWith(
-        connected: false,
-        reconnectRequired: false,
-      );
+      ..[index] = previous.copyWith(connected: false, reconnectRequired: false);
     notifyListeners();
 
     try {

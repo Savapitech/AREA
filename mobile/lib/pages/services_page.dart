@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import '../api/oauth_browser_auth.dart';
 import '../controllers/services_controller.dart';
 import '../l10n/app_localizations.dart';
 
@@ -10,10 +11,12 @@ class ServicesScreen extends StatefulWidget {
     super.key,
     required this.api,
     this.onConnectService,
+    this.oauthAuthenticator,
   });
 
   final ApiClient api;
   final Future<void> Function(String service)? onConnectService;
+  final OAuthBrowserAuthenticator? oauthAuthenticator;
 
   @override
   State<ServicesScreen> createState() => _ServicesScreenState();
@@ -25,7 +28,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = ServicesController(widget.api)..loadServices();
+    _controller = ServicesController(
+      widget.api,
+      oauthAuthenticator: widget.oauthAuthenticator,
+    )..loadServices();
   }
 
   @override
@@ -43,11 +49,23 @@ class _ServicesScreenState extends State<ServicesScreen> {
       return;
     }
 
+    final result = await _controller.connectService(service);
     if (!mounted) return;
+
     final t = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(t.serviceConnectNotReady)),
-    );
+    switch (result) {
+      case ServiceConnectResult.connected:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.serviceConnectSuccess(_formatServiceName(service))),
+          ),
+        );
+      case ServiceConnectResult.failed:
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.serviceConnectError)));
+      case ServiceConnectResult.cancelled:
+        break;
+    }
   }
 
   Future<void> _handleDisconnect(ServiceConnection item) async {
@@ -76,9 +94,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
     final ok = await _controller.disconnectService(item.service);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t.serviceDisconnectError)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t.serviceDisconnectError)));
     }
   }
 
@@ -271,10 +288,7 @@ class _ServiceTile extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else if (!item.available)
-              OutlinedButton(
-                onPressed: null,
-                child: Text(t.serviceConnect),
-              )
+              OutlinedButton(onPressed: null, child: Text(t.serviceConnect))
             else if (item.reconnectRequired)
               FilledButton(
                 onPressed: onConnect,
@@ -286,10 +300,7 @@ class _ServiceTile extends StatelessWidget {
                 child: Text(t.serviceDisconnect),
               )
             else
-              FilledButton(
-                onPressed: onConnect,
-                child: Text(t.serviceConnect),
-              ),
+              FilledButton(onPressed: onConnect, child: Text(t.serviceConnect)),
           ],
         ),
       ),

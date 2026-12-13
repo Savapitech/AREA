@@ -155,12 +155,14 @@ class ApiClient {
         .toList(growable: false);
   }
 
-  Future<String> getOAuthAuthorizationUrl(String service) async {
+  Future<String> getOAuthAuthorizationUrl(
+    String service, {
+    String client = 'mobile',
+  }) async {
     final encoded = Uri.encodeComponent(service);
-    final response = await _http.get(
-      Uri.parse('$_baseUrl/oauth/$encoded/connect'),
-      headers: _headers(),
-    );
+    final uri = Uri.parse('$_baseUrl/oauth/$encoded/connect')
+        .replace(queryParameters: {'client': client});
+    final response = await _http.get(uri, headers: _headers());
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(response.statusCode, response.body);
     }

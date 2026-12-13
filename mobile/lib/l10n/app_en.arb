@@ -106,5 +106,14 @@
     }
   },
   "serviceDisconnectError": "Could not disconnect the service.",
-  "serviceConnectNotReady": "Mobile OAuth connection is being wired up."
+  "serviceConnectNotReady": "Mobile OAuth connection is being wired up.",
+  "serviceConnectSuccess": "{service} connected.",
+  "@serviceConnectSuccess": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceConnectError": "Could not connect the service."
 }
