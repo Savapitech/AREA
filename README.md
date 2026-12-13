@@ -148,3 +148,9 @@ their evidence: <http://area.savalet.dev/>. Build it locally with
 Savinien (`savalet`), Titouan (`Titouanhct`), Arthur (`Arthur-gtr`) and Enzo
 (`eiffis`). Who owns what is in the
 [project organization](docs/pages/project_organization.md).
+
+## License
+
+AREA is free software under the [GNU General Public License, version 3](LICENSE).
+The licenses of what it reuses are reviewed in the
+[legal page](docs/pages/legal.md).
