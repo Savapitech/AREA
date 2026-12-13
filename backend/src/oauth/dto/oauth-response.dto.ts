@@ -1,11 +1,3 @@
-export class OauthConnectResponseDto {
-  /**
-   * Provider page where the user authorizes AREA.
-   * @example "https://github.com/login/oauth/authorize?response_type=code&client_id=area"
-   */
-  authorizationUrl!: string;
-}
-
 export class OauthCallbackResponseDto {
   /**
    * Confirmation message.

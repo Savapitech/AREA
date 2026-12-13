@@ -31,6 +31,7 @@ export class OpenApiService {
       .addTag('Auth', 'Accounts, email verification and access tokens')
       .addTag('OAuth', 'Connections between a user and third-party services')
       .addTag('Workflows', 'Graphs linking an Action to its REActions')
+      .addTag('Runs', 'What each run of a workflow did')
       .addTag('Catalogue', 'Services and operations usable in workflows')
       .addTag('Health', 'Server status')
       .build();

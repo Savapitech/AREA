@@ -32,7 +32,6 @@ import {
 } from '../openapi/api-error-response.decorator';
 import {
   OauthCallbackResponseDto,
-  OauthConnectResponseDto,
   OauthDisconnectResponseDto,
 } from './dto/oauth-response.dto';
 import { OauthService } from './oauth.service';
@@ -66,14 +65,19 @@ export class OauthController {
 
   private readonly logger = new Logger(OauthController.name);
   /**
-   * Lists the OAuth services connected by the authenticated user.
-   * Tokens are never returned.
-   * Lists every OAuth service the server offers, and whether the user has connected it.
+   * Lists the OAuth services and whether the user has connected them.
+   *
+   * @remarks
+   * Every OAuth service the server offers is listed. Tokens are never returned.
    */
   @Get('connections')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOkResponse({ type: [ServiceConnectionDto] })
+  @ApiOkResponse({
+    type: [ServiceConnectionDto],
+    description: 'The OAuth services, connected or not.',
+  })
+  @ApiJwtUnauthorizedResponse()
   async listConnections(
     @Req() request: AuthenticatedRequest,
   ): Promise<ServiceConnectionDto[]> {
