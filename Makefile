@@ -24,6 +24,12 @@ docs: $(DOCS_THEME_DIR)
 	@ doxygen docs/Doxyfile
 	@ $(LOG_TIME) "$(C_BLUE) OK $(C_GREEN) docs written to build/docs/html $(C_RESET)"
 
+backup:
+	@ docker compose run --rm backup --once
+
+restore:
+	@ ./tools/backup/restore.sh $(BACKUP)
+
 backend-bench:
 	@ ./pocs/backend/backend-bench/run.sh
 
@@ -41,4 +47,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all setup up down docs backend-bench orm-bench persistence-bench clean fclean re
+.PHONY: all setup up down docs backup restore backend-bench orm-bench persistence-bench clean fclean re

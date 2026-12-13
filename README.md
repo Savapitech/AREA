@@ -75,12 +75,17 @@ HTTPS, not through a bare IP address in HTTP.
 | `postgres` | Users, workflows, connections, runs |
 | `redis` | Queue of the runs |
 | `mailpit` | Catches the emails in development |
+| `backup` | Dumps the database into `backups/` every hour |
 
 - **Logs:** `docker compose logs -f backend runner`.
 - **More runners:** `RUNNER_REPLICAS=3` in `.env`, then `make up`. The runs
   executed at once by each runner are `RUNNER_CONCURRENCY` in `backend/.env`.
 - **Hooks:** the Actions are checked every `POLL_INTERVAL_MS` (one minute by
   default). 10000 makes a demonstration faster.
+- **Backups:** `make backup` dumps the database now, `make restore` puts
+  the most recent dump back (`make restore BACKUP=backups/<file>` for
+  another one). Keep `backend/.env` apart: the dumps need its
+  `OAUTH_TOKEN_ENCRYPTION_KEY` to read the third party tokens.
 - **Health:** `GET /health` answers `OK` when the server runs.
 - **Manual run:** a workflow starting with the `debug.manual` Action is
   started with `POST /workflows/:id/runs`, or from the mobile client.

@@ -9,3 +9,7 @@
 # Documentation
 /External/
 /build/
+
+# Database backups, see docs/pages/backups.md
+/backups/*
+!/backups/.gitkeep
