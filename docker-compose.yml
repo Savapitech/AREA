@@ -48,11 +48,22 @@ services:
     image: area-frontend:latest
     ports:
       - "${FRONTEND_PORT:-3001}:4173"
+    volumes:
+      - apk:/apk:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://0.0.0.0:4173/"]
       interval: 5s
       timeout: 3s
       retries: 3
+
+  client_mobile:
+    build:
+      context: mobile/.
+    image: area-mobile:latest
+    platform: linux/amd64
+    profiles: [mobile]
+    volumes:
+      - apk:/apk
 
   postgres:
     image: postgres:17
@@ -119,6 +130,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  apk:
 
 networks:
   db:

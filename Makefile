@@ -16,6 +16,11 @@ up:
 down:
 	@ docker compose down
 
+apk:
+	@ docker compose --profile mobile up --build client_mobile
+	@ port=$$(grep -E '^FRONTEND_PORT=' .env 2>/dev/null | cut -d= -f2); \
+		$(LOG_TIME) "$(C_BLUE) OK $(C_GREEN) APK on http://localhost:$${port:-3001}/client.apk $(C_RESET)"
+
 $(DOCS_THEME_DIR):
 	@ git -c advice.detachedHead=false clone --quiet --depth 1 --branch $(DOCS_THEME_TAG) \
 		https://github.com/jothepro/doxygen-awesome-css.git $(DOCS_THEME_DIR)
@@ -48,4 +53,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all setup up down docs backup restore backend-bench orm-bench persistence-bench clean fclean re
+.PHONY: all setup up down apk docs backup restore backend-bench orm-bench persistence-bench clean fclean re
