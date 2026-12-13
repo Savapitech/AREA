@@ -72,6 +72,26 @@ services:
       retries: 3
       
 
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: area
+      PGPASSWORD: area_dev
+      PGDATABASE: area
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-3600}
+      BACKUP_KEEP: ${BACKUP_KEEP:-48}
+    volumes:
+      - ./tools/backup/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    networks:
+      - db
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   redis:
     image: redis:8
     restart: unless-stopped
