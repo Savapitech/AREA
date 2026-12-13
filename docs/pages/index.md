@@ -27,6 +27,7 @@ they rely on.
 | Know why the runners take their runs from BullMQ | @ref queue_selection |
 | Know how a node uses the output of a previous node | @ref key_paths |
 | Know how long the server waits for a third party | @ref outgoing_calls |
+| Know which dependency is failing | @ref health_checks |
 | Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
 | Know how third party tokens are encrypted and how encryption keys are managed | @ref token_encryption |
 | Back up the database and restore it | @ref backups |
@@ -69,6 +70,7 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage queue_selection
 - @subpage key_paths
 - @subpage outgoing_calls
+- @subpage health_checks
 - @subpage oauth_lifecycle
 - @subpage token_encryption
 - @subpage backups

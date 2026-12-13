@@ -86,7 +86,9 @@ HTTPS, not through a bare IP address in HTTP.
   the most recent dump back (`make restore BACKUP=backups/<file>` for
   another one). Keep `backend/.env` apart: the dumps need its
   `OAUTH_TOKEN_ENCRYPTION_KEY` to read the third party tokens.
-- **Health:** `GET /health` answers `OK` when the server runs.
+- **Health:** `GET /health` reports the database, the queue, the runners,
+  the hooks and the OAuth providers one by one, with HTTP 503 when a
+  required one is down.
 - **Manual run:** a workflow starting with the `debug.manual` Action is
   started with `POST /workflows/:id/runs`, or from the mobile client.
 
