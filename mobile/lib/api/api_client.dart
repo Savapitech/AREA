@@ -80,4 +80,61 @@ class ApiClient {
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return User.fromJson(data);
   }
+
+  Future<List<Workflow>> getWorkflows() async {
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/workflows'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+
+    final decoded = jsonDecode(response.body);
+    final List<dynamic> rawList;
+    if (decoded is List) {
+      rawList = decoded;
+    } else if (decoded is Map<String, dynamic>) {
+      final nested =
+          decoded['workflows'] ?? decoded['data'] ?? decoded['items'];
+      rawList = nested is List ? nested : const [];
+    } else {
+      rawList = const [];
+    }
+
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(Workflow.fromJson)
+        .toList();
+  }
+
+  Future<void> enableWorkflow(String id) async {
+    final response = await _http.patch(
+      Uri.parse('$_baseUrl/workflows/$id/enable'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+  }
+
+  Future<void> disableWorkflow(String id) async {
+    final response = await _http.patch(
+      Uri.parse('$_baseUrl/workflows/$id/disable'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+  }
+
+  Future<void> deleteWorkflow(String id) async {
+    final response = await _http.delete(
+      Uri.parse('$_baseUrl/workflows/$id'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+  }
 }

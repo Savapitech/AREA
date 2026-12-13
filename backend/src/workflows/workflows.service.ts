@@ -17,6 +17,7 @@ import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { WorkflowGraphDto } from './dto/workflow-graph.dto';
 import { WorkflowStructureValidator } from './validators/workflow-structure.validator';
 import { WorkflowKeyPathValidator } from './validators/workflow-key-path.validator';
+import { WorkflowConfigValidator } from './validators/workflow-config.validator';
 
 /**
  * Manages workflows owned by AREA users.
@@ -33,6 +34,7 @@ export class WorkflowsService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly keyPathValidator: WorkflowKeyPathValidator,
+    private readonly configValidator: WorkflowConfigValidator,
   ) {}
   /**
    * Creates a workflow after validating its graph structure.
@@ -46,6 +48,7 @@ export class WorkflowsService {
   async create(userId: string, dto: CreateWorkflowDto): Promise<Workflow> {
     this.structureValidator.validate(dto.graph);
     this.keyPathValidator.validate(dto.graph);
+    this.configValidator.validate(dto.graph);
 
     return this.dataSource.transaction(async (manager) => {
       const workflow = manager.create(Workflow, {
@@ -111,6 +114,7 @@ export class WorkflowsService {
     if (dto.graph !== undefined) {
       this.structureValidator.validate(dto.graph);
       this.keyPathValidator.validate(dto.graph);
+      this.configValidator.validate(dto.graph);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -173,6 +177,7 @@ export class WorkflowsService {
       const edges = await manager.find(Edge, { where: { workflowId } });
       this.structureValidator.validate({ nodes, edges });
       this.keyPathValidator.validate({ nodes, edges });
+      this.configValidator.validate({ nodes });
       workflow.enabled = true;
       return manager.save(Workflow, workflow);
     });

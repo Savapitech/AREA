@@ -36,6 +36,12 @@ export function ParamField({
   const pickerId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState('');
+  const label = t(`catalogue.params.${param.name}.label`, {
+    defaultValue: param.name,
+  });
+  const description = t(`catalogue.params.${param.name}.description`, {
+    defaultValue: param.description,
+  });
 
   if (param.type === 'boolean') {
     return (
@@ -48,10 +54,10 @@ export function ParamField({
           onChange={(e) => onChange(e.target.checked)}
         />
         <label htmlFor={inputId} className='field_label'>
-          {param.name}
+          {label}
         </label>
         <p id={hintId} className='field_hint'>
-          {param.description}
+          {description}
         </p>
       </div>
     );
@@ -76,7 +82,7 @@ export function ParamField({
   return (
     <div className='field'>
       <label htmlFor={inputId} className='field_label'>
-        {param.name}
+        {label}
         {param.required && <span aria-hidden='true'> *</span>}
       </label>
       <input
@@ -94,7 +100,7 @@ export function ParamField({
         <div className='keypath'>
           <div className='field keypath_field'>
             <label htmlFor={pickerId} className='field_hint'>
-              {t('builder.keyPath.label', { name: param.name })}
+              {t('builder.keyPath.label', { name: label })}
             </label>
             <select
               id={pickerId}
@@ -127,7 +133,7 @@ export function ParamField({
         </div>
       )}
       <p id={hintId} className='field_hint'>
-        {param.description}
+        {description}
       </p>
     </div>
   );

@@ -13,6 +13,7 @@ import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
 import { NodesModule } from './nodes/nodes.module';
 import { DebugModule } from './services/debug/debug.module';
+import { LogicModule } from './services/logic/logic.module';
 import { OauthModule } from './oauth/oauth.module';
 import { GithubModule } from './services/github/github.module';
 import { DiscordModule } from './services/discord/discord.module';
@@ -50,6 +51,7 @@ import { typeOrmOptions } from './database/typeorm-options';
     HealthModule,
     NodesModule,
     DebugModule,
+    LogicModule,
     OauthModule,
     GithubModule,
     DiscordModule,

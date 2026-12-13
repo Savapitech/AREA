@@ -19,6 +19,16 @@ least 5 services, half of them through OAuth 2.0, and 10 Actions and REActions.
 Google also provides the OpenID Connect login of the users: one Google
 connection serves the login, Gmail and Google Calendar.
 
+## Conditions
+
+A workflow has at most one condition. It compares two texts, and its result
+chooses the branch to follow. Upper and lower case are the same.
+
+| Condition | True when |
+| --------- | --------- |
+| `logic.contains` | The value contains the expected text |
+| `logic.equals` | The value is the expected text |
+
 ## Workflows we will demonstrate
 
 | Workflow | Trigger | Condition | Reactions |

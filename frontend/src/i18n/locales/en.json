@@ -59,7 +59,7 @@
     "loading": "Loading...",
     "requiredFields": "All fields are required."
   },
-  "nav": { "home": "Home", "workflows": "Workflows" },
+  "nav": { "home": "Home", "workflows": "Workflows", "services": "Services" },
   "home": {
     "welcome": "Welcome {{email}}",
     "logout": "Log out"
@@ -100,6 +100,10 @@
     "branchTrue": "Then",
     "branchFalse": "Else",
     "notConfigured": "Not configured",
+    "editTitle": "Edit workflow",
+    "locked": "This workflow is enabled or has already run: it can no longer be changed. You can save your changes as a new workflow.",
+    "saveCopy": "Save as a new workflow",
+    "copyName": "{{name}} (copy)",
     "panel": {
       "empty": "Select a node to configure it.",
       "operation": "Operation",
@@ -116,10 +120,88 @@
     "errors": {
       "catalogue": "Could not load the list of services. Try again.",
       "save": "Could not save the workflow. Try again.",
-      "saveTitle": "The workflow could not be saved:"
+      "saveTitle": "The workflow could not be saved:",
+      "notFound": "This workflow cannot be found.",
+      "load": "Could not load the workflow. Try again."
     },
     "name": "Workflow name",
     "save": "Save",
     "saving": "Saving..."
+  },
+  "services": {
+    "title": "My services",
+    "connected": "Connected",
+    "notConnected": "Not Connected",
+    "reconnectRequired": "Reconnection required",
+    "noConnection": "No connection needed",
+    "errors": {
+      "load": "Unable to load the services.",
+      "connect": "Could not start the connection. Try again.",
+      "disconnect": "Could not disconnect the service. Try again.",
+      "oauth": "The service connection failed. Try again."
+    },
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "connectLabel": "Connect {{name}}",
+    "reconnectLabel": "Reconnect {{name}}",
+    "disconnectLabel": "Disconnect {{name}}",
+    "disconnectConfirm": "Disconnect {{name}}? Workflows that use it will no longer run.",
+    "connectedMessage": "{{name}} is connected."
+  },
+  "catalogue": {
+    "params": {
+      "message": {
+        "label": "Message",
+        "description": "Text published with the event."
+      },
+      "text": { "label": "Text", "description": "Text to publish." },
+      "channelId": {
+        "label": "Channel",
+        "description": "ID of the Discord channel."
+      },
+      "keyword": {
+        "label": "Keyword",
+        "description": "Word to look for in messages, upper and lower case are the same."
+      },
+      "content": {
+        "label": "Content",
+        "description": "Text of the message, 2000 characters at most."
+      },
+      "owner": {
+        "label": "Owner",
+        "description": "Owner of the GitHub repository."
+      },
+      "repo": {
+        "label": "Repository",
+        "description": "Name of the GitHub repository."
+      },
+      "number": {
+        "label": "Number",
+        "description": "Number of the issue or pull request."
+      },
+      "reaction": {
+        "label": "Reaction",
+        "description": "Emoji: +1, -1, laugh, confused, heart, hooray, rocket or eyes."
+      },
+      "title": { "label": "Title", "description": "Title of the issue." },
+      "body": {
+        "label": "Text",
+        "description": "Text of the comment, issue or release."
+      },
+      "tagName": {
+        "label": "Tag",
+        "description": "Git tag name of the release, for example v1.0.0."
+      },
+      "name": { "label": "Name", "description": "Title of the release." },
+      "value": {
+        "label": "Value",
+        "description": "Text to check, usually a value of an earlier node."
+      },
+      "expected": {
+        "label": "Expected text",
+        "description": "Text to look for, upper and lower case are the same."
+      }
+    }
   }
 }

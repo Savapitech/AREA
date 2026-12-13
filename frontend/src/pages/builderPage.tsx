@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   useCallback,
@@ -11,8 +11,14 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { canConnect } from '../components/builder/rules.ts';
 import { fetchCatalogue, type CatalogueService } from '../api/catalogue';
 import { NodePanel } from '../components/builder/nodesPanel';
-import { createWorkflow, SaveWorkflowError } from '../api/workflow';
-import { toGraph } from '../components/builder/toGraph';
+import {
+  createWorkflow,
+  fetchWorkflow,
+  SaveWorkflowError,
+  updateWorkflow,
+} from '../api/workflow';
+import { toGraph, withNewIds } from '../components/builder/toGraph';
+import { fromGraph } from '../components/builder/fromGraph';
 import { readServerErrors } from '../components/builder/serverErrors';
 import {
   addEdge,
@@ -42,7 +48,11 @@ export function BuilderPage() {
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveErrors, setSaveErrors] = useState<string[]>([]);
-  useDocumentTitle(t('builder.title'));
+  const { id } = useParams();
+  const [loading, setLoading] = useState(id !== undefined);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  useDocumentTitle(t(id ? 'builder.editTitle' : 'builder.title'));
   const [nodes, setNodes, onNodesChange] = useNodesState<BuilderNode>([
     {
       id: crypto.randomUUID(),
@@ -69,6 +79,27 @@ export function BuilderPage() {
       .then(setCatalogue)
       .catch(() => setCatalogueError(true));
   }, []);
+
+  useEffect(() => {
+    if (!id) {
+      return;
+    }
+    fetchWorkflow(id)
+      .then((workflow) => {
+        const graph = fromGraph(workflow);
+        setName(workflow.name);
+        setNodes(graph.nodes);
+        setEdges(graph.edges);
+      })
+      .catch((err) =>
+        setLoadError(
+          err instanceof Error && err.message === 'notFound'
+            ? 'builder.errors.notFound'
+            : 'builder.errors.load',
+        ),
+      )
+      .finally(() => setLoading(false));
+  }, [id, setNodes, setEdges]);
 
   function addNode(kind: 'condition' | 'reaction') {
     setNodes((current) => [
@@ -105,35 +136,79 @@ export function BuilderPage() {
       ),
     [nodes, failingNodeIds],
   );
+
+  function showSaveError(err: unknown) {
+    const { messages, nodeIds } = readServerErrors(
+      err instanceof SaveWorkflowError ? err.messages : [],
+      nodes,
+    );
+
+    setSaveErrors(messages.length > 0 ? messages : [t('builder.errors.save')]);
+    setFailingNodeIds(nodeIds);
+  }
+
   async function handleSave(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     setSaveErrors([]);
     setFailingNodeIds(new Set());
+    setLocked(false);
 
     try {
-      await createWorkflow(name.trim(), toGraph(nodes, edges));
+      const graph = toGraph(nodes, edges);
+      if (id) {
+        await updateWorkflow(id, name.trim(), graph);
+      } else {
+        await createWorkflow(name.trim(), graph);
+      }
       navigate('/workflows');
     } catch (err) {
-      const { messages, nodeIds } = readServerErrors(
-        err instanceof SaveWorkflowError ? err.messages : [],
-        nodes,
-      );
-
-      setSaveErrors(
-        messages.length > 0 ? messages : [t('builder.errors.save')],
-      );
-      setFailingNodeIds(nodeIds);
+      if (err instanceof SaveWorkflowError && err.locked) {
+        setLocked(true);
+      } else {
+        showSaveError(err);
+      }
     } finally {
       setSaving(false);
     }
   }
 
+  async function handleSaveCopy() {
+    setSaving(true);
+    setSaveErrors([]);
+    setFailingNodeIds(new Set());
+
+    try {
+      await createWorkflow(
+        t('builder.copyName', { name: name.trim() }),
+        withNewIds(toGraph(nodes, edges)),
+      );
+      navigate('/workflows');
+    } catch (err) {
+      showSaveError(err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <p>{t('common.loading')}</p>;
+  }
+  if (loadError) {
+    return (
+      <div>
+        <p className='alert' role='alert'>
+          {t(loadError)}
+        </p>
+        <Link to='/workflows'>{t('builder.back')}</Link>
+      </div>
+    );
+  }
   return (
     <div>
       <header className='page-header'>
         <div className='page-header_title'>
-          <h1>{t('builder.title')}</h1>
+          <h1>{t(id ? 'builder.editTitle' : 'builder.title')}</h1>
           <p>
             <Link to='/workflows'>{t('builder.back')}</Link>
           </p>
@@ -165,6 +240,19 @@ export function BuilderPage() {
               <li key={message}>{message}</li>
             ))}
           </ul>
+        </div>
+      )}
+      {locked && (
+        <div className='alert' role='alert'>
+          <p>{t('builder.locked')}</p>
+          <button
+            type='button'
+            className='btn btn-primary'
+            disabled={saving}
+            onClick={handleSaveCopy}
+          >
+            {t('builder.saveCopy')}
+          </button>
         </div>
       )}
       {catalogueError && (

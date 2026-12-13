@@ -5,7 +5,10 @@ import { typeOrmOptions } from '../database/typeorm-options';
 import { NodesModule } from '../nodes/nodes.module';
 import { QueueModule } from '../queue/queue.module';
 import { DebugModule } from '../services/debug/debug.module';
+import { LogicModule } from '../services/logic/logic.module';
+import { NodeResult } from '../workflows/entities/node-result.entity';
 import { Run } from '../workflows/entities/run.entity';
+import { RunExecutor } from './run-executor';
 import { RunProcessor } from './run.processor';
 import { DiscordModule } from '../services/discord/discord.module';
 import { GithubModule } from '../services/github/github.module';
@@ -17,13 +20,14 @@ import { GithubModule } from '../services/github/github.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => typeOrmOptions(config, false),
     }),
-    TypeOrmModule.forFeature([Run]),
+    TypeOrmModule.forFeature([Run, NodeResult]),
     QueueModule,
     NodesModule,
     DebugModule,
+    LogicModule,
     DiscordModule,
     GithubModule,
   ],
-  providers: [RunProcessor],
+  providers: [RunProcessor, RunExecutor],
 })
 export class RunnerModule {}

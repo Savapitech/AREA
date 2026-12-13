@@ -62,7 +62,11 @@
     "loading": "Chargement...",
     "requiredFields": "Tous les champs sont obligatoires."
   },
-  "nav": { "home": "Accueil", "workflows": "Workflows" },
+  "nav": {
+    "home": "Accueil",
+    "workflows": "Workflows",
+    "services": "Services"
+  },
   "home": {
     "welcome": "Bienvenue {{email}}",
     "logout": "Se déconnecter"
@@ -103,6 +107,10 @@
     "branchTrue": "Si",
     "branchFalse": "Sinon",
     "notConfigured": "À configurer",
+    "editTitle": "Modifier le workflow",
+    "locked": "Ce workflow est actif ou a déjà été exécuté : il ne peut plus être modifié. Vous pouvez enregistrer vos changements dans un nouveau workflow.",
+    "saveCopy": "Enregistrer comme nouveau workflow",
+    "copyName": "{{name}} (copie)",
     "panel": {
       "empty": "Sélectionnez un nœud pour le configurer.",
       "operation": "Opération",
@@ -119,10 +127,85 @@
     "errors": {
       "catalogue": "Impossible de charger la liste des services. Réessayez.",
       "save": "Impossible d'enregistrer le workflow. Réessayez.",
-      "saveTitle": "Le workflow n'a pas pu être enregistré :"
+      "saveTitle": "Le workflow n'a pas pu être enregistré :",
+      "notFound": "Ce workflow est introuvable.",
+      "load": "Impossible de charger le workflow. Réessayez."
     },
     "name": "Nom du workflow",
     "save": "Enregistrer",
     "saving": "Enregistrement..."
+  },
+  "services": {
+    "title": "Mes services",
+    "connected": "Connecté",
+    "notConnected": "Non connecté",
+    "reconnectRequired": "Reconnexion nécessaire",
+    "noConnection": "Aucune connexion nécessaire",
+    "errors": {
+      "load": "Impossible de charger les services.",
+      "connect": "Impossible de lancer la connexion. Réessayez.",
+      "disconnect": "Impossible de déconnecter le service. Réessayez.",
+      "oauth": "La connexion du service a échoué. Réessayez."
+    },
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "disconnect": "Déconnecter",
+    "connectLabel": "Connecter {{name}}",
+    "reconnectLabel": "Reconnecter {{name}}",
+    "disconnectLabel": "Déconnecter {{name}}",
+    "disconnectConfirm": "Déconnecter {{name}} ? Les workflows qui l'utilisent ne pourront plus s'exécuter.",
+    "connectedMessage": "{{name}} est connecté."
+  },
+  "catalogue": {
+    "params": {
+      "message": {
+        "label": "Message",
+        "description": "Texte publié avec l'événement."
+      },
+      "text": { "label": "Texte", "description": "Texte à publier." },
+      "channelId": {
+        "label": "Salon",
+        "description": "Identifiant du salon Discord."
+      },
+      "keyword": {
+        "label": "Mot-clé",
+        "description": "Mot à chercher dans les messages, sans tenir compte des majuscules."
+      },
+      "content": {
+        "label": "Contenu",
+        "description": "Texte du message, 2000 caractères au plus."
+      },
+      "owner": {
+        "label": "Propriétaire",
+        "description": "Propriétaire du dépôt GitHub."
+      },
+      "repo": { "label": "Dépôt", "description": "Nom du dépôt GitHub." },
+      "number": {
+        "label": "Numéro",
+        "description": "Numéro de l'issue ou de la pull request."
+      },
+      "reaction": {
+        "label": "Réaction",
+        "description": "Emoji : +1, -1, laugh, confused, heart, hooray, rocket ou eyes."
+      },
+      "title": { "label": "Titre", "description": "Titre de l'issue." },
+      "body": {
+        "label": "Texte",
+        "description": "Texte du commentaire, de l'issue ou de la release."
+      },
+      "tagName": {
+        "label": "Tag",
+        "description": "Nom du tag Git de la release, par exemple v1.0.0."
+      },
+      "name": { "label": "Nom", "description": "Titre de la release." },
+      "value": {
+        "label": "Valeur",
+        "description": "Texte à vérifier, en général une valeur d'un nœud précédent."
+      },
+      "expected": {
+        "label": "Texte attendu",
+        "description": "Texte à chercher, sans tenir compte des majuscules."
+      }
+    }
   }
 }

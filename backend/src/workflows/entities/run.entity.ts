@@ -15,7 +15,7 @@ import { NodeResult } from './node-result.entity';
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
 @Entity('runs')
-@Index(['workflowId'])
+@Index(['workflowId', 'createdAt', 'id'])
 @Index(['status', 'createdAt'])
 export class Run {
   @PrimaryGeneratedColumn('uuid')

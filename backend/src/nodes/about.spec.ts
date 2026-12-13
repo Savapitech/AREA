@@ -83,6 +83,7 @@ describe('GET /about.json', () => {
     ]);
     expect(debug.reactions.map((r: { name: string }) => r.name)).toEqual([
       'echo',
+      'wait',
     ]);
   });
 });

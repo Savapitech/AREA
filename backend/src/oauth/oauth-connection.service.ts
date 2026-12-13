@@ -14,6 +14,7 @@ import { Logger } from '@nestjs/common';
 import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-required.exception';
 import { DataSource } from 'typeorm';
 import { OAuthProvider } from './interfaces/oauth-provider.inteface';
+import { ServiceConnectionDto } from './dto/service-connection.dto';
 
 /**
  * Persists delegated OAuth credentials for AREA users.
@@ -260,5 +261,30 @@ export class OAuthConnectionService {
         this.logger.warn(`Remote OAuth revocation failed for "${serviceName}"`);
       }
     }
+  }
+
+  async listConnections(userId: string): Promise<ServiceConnectionDto[]> {
+    const subscriptions = await this.subscriptionsRepository.find({
+      where: { userId },
+      select: { serviceName: true, reconnectRequired: true },
+      order: { serviceName: 'ASC' },
+    });
+
+    const byService = new Map(
+      subscriptions.map((subscription) => [
+        subscription.serviceName,
+        subscription,
+      ]),
+    );
+
+    return this.providerRegistry.all().map((service) => {
+      const subscription = byService.get(service);
+
+      return {
+        service,
+        connected: subscription !== undefined,
+        reconnectRequired: subscription?.reconnectRequired ?? false,
+      };
+    });
   }
 }

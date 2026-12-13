@@ -11,6 +11,8 @@ import {
   Delete,
   HttpCode,
   HttpStatus,
+  Logger,
+  Redirect,
 } from '@nestjs/common';
 import { isValidOAuthState } from './utils/oauth-state-validation';
 import {
@@ -20,7 +22,8 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
+import { ConfigService } from '@nestjs/config';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
@@ -33,6 +36,8 @@ import {
   OauthDisconnectResponseDto,
 } from './dto/oauth-response.dto';
 import { OauthService } from './oauth.service';
+import { ServiceConnectionDto } from './dto/service-connection.dto';
+import { OAuthAuthorizationDto } from './dto/oauth-authorization.dto';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -54,7 +59,29 @@ const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
 })
 @Controller('oauth')
 export class OauthController {
-  constructor(private readonly oauthService: OauthService) {}
+  constructor(
+    private readonly oauthService: OauthService,
+    private readonly config: ConfigService,
+  ) {}
+
+  private readonly logger = new Logger(OauthController.name);
+  /**
+   * Lists the OAuth services connected by the authenticated user.
+   * Tokens are never returned.
+   * Lists every OAuth service the server offers, and whether the user has connected it.
+   */
+  @Get('connections')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: [ServiceConnectionDto] })
+  async listConnections(
+    @Req() request: AuthenticatedRequest,
+  ): Promise<ServiceConnectionDto[]> {
+    if (!request.user) {
+      throw new UnauthorizedException();
+    }
+    return this.oauthService.listConnections(request.user.id);
+  }
 
   /**
    * Starts the connection of a service to the authenticated user.
@@ -67,7 +94,7 @@ export class OauthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({
-    type: OauthConnectResponseDto,
+    type: OAuthAuthorizationDto,
     description: 'The authorization can start.',
   })
   @ApiJwtUnauthorizedResponse()
@@ -80,7 +107,7 @@ export class OauthController {
     @Param('service') serviceName: string,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<OauthConnectResponseDto> {
+  ): Promise<OAuthAuthorizationDto> {
     if (!request.user) {
       throw new UnauthorizedException();
     }
@@ -90,10 +117,10 @@ export class OauthController {
       serviceName,
     );
 
-    const cookieOptions = {
-      HttpOnly: true,
+    const cookieOptions: CookieOptions = {
+      httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
+      sameSite: 'lax',
       path: `/oauth/${serviceName}/callback`,
       maxAge: OAUTH_COOKIE_LIFETIME,
     };
@@ -119,6 +146,8 @@ export class OauthController {
    * @remarks
    * The provider redirects the browser here, do not call this route directly.
    * It needs the cookies set by `GET /oauth/:service/connect`.
+   * Completes an OAuth connection, then sends the browser
+   * back to the services page of the web client.
    */
   @Get(':service/callback')
   @ApiQuery({
@@ -165,6 +194,7 @@ export class OauthController {
     'Invalid OAuth token response',
     'Missing OAuth access token',
   )
+  @Redirect()
   async callback(
     @Param('service') serviceName: string,
     @Query('code') code: string | undefined,
@@ -172,7 +202,7 @@ export class OauthController {
     @Query('error') providerError: string | undefined,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<OauthCallbackResponseDto> {
+  ): Promise<{ url: string }> {
     const cookiePath = `/oauth/${serviceName}/callback`;
 
     const clearCookies = () => {
@@ -184,6 +214,11 @@ export class OauthController {
         path: cookiePath,
       });
     };
+
+    const redirect = new URL(
+      '/services',
+      this.config.getOrThrow<string>('FRONTEND_URL'),
+    );
 
     try {
       if (providerError) {
@@ -217,15 +252,14 @@ export class OauthController {
         code,
         provider.supportsPkce ? (codeVerifier as string) : null,
       );
-
-      return {
-        message: 'OAuth service connected succesfully',
-        service: pending.serviceName,
-        status: 'connected',
-      };
+      redirect.searchParams.set('connected', pending.serviceName);
+    } catch {
+      this.logger.warn(`OAuth callback failed for "${serviceName}"`);
+      redirect.searchParams.set('error', 'oauth');
     } finally {
       clearCookies();
     }
+    return { url: redirect.toString() };
   }
 
   /**

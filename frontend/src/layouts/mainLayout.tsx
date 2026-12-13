@@ -11,6 +11,7 @@ export function MainLayout() {
         <nav className='main-layout_nav'>
           <Link to='/'>{t('nav.home')}</Link>
           <Link to='/workflows'>{t('nav.workflows')}</Link>
+          <Link to='/services'>{t('nav.services')}</Link>
         </nav>
         <LanguageSwitcher />
       </header>

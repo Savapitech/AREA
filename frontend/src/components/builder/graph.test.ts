@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import type { BuilderNode } from './nodesTypes';
 import { readServerErrors } from './serverErrors';
 import { toGraph } from './toGraph';
+import { fromGraph } from './fromGraph';
+import type { StoredWorkflow } from '../../api/workflow';
 
 const nodes: BuilderNode[] = [
   {
@@ -55,4 +57,19 @@ test('readServerErrors names the nodes in error', () => {
     'node trigger is not linked',
   ]);
   expect(nodeIds).toEqual(new Set(['id-1', 'id-2']));
+});
+
+test('fromGraph gives back what toGraph sent', () => {
+  const graph = toGraph(nodes, [{ id: 'e1', source: 'id-1', target: 'id-2' }]);
+  const stored = {
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      position: node.position ?? 0,
+    })),
+    edges: graph.edges.map((edge, index) => ({ ...edge, id: `e${index}` })),
+  } as unknown as Pick<StoredWorkflow, 'nodes' | 'edges'>;
+
+  const loaded = fromGraph(stored);
+
+  expect(toGraph(loaded.nodes, loaded.edges)).toEqual(graph);
 });

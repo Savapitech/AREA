@@ -23,3 +23,21 @@ export function toGraph(nodes: BuilderNode[], edges: Edge[]): WorkflowGraph {
     })),
   };
 }
+
+export function withNewIds(graph: WorkflowGraph): WorkflowGraph {
+  const ids = new Map(
+    graph.nodes.map((node) => [node.id, crypto.randomUUID()]),
+  );
+
+  return {
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      id: ids.get(node.id) as string,
+    })),
+    edges: graph.edges.map((edge) => ({
+      ...edge,
+      sourceNodeId: ids.get(edge.sourceNodeId) as string,
+      targetNodeId: ids.get(edge.targetNodeId) as string,
+    })),
+  };
+}
