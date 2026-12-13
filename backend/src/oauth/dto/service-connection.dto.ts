@@ -1,8 +1,17 @@
 export class ServiceConnectionDto {
-  /** Name of the OAuth service as in about.json. */
+  /**
+   * Name of the OAuth service as in about.json.
+   * @example "github"
+   */
   service!: string;
-  /** True when the user must connect the service again. */
+  /**
+   * True when the user must connect the service again.
+   * @example false
+   */
   reconnectRequired!: boolean;
-  /** True when the user has connected the service. */
+  /**
+   * True when the user has connected the service.
+   * @example true
+   */
   connected!: boolean;
 }
