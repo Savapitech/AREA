@@ -13,6 +13,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Creates an account.
+         * @description Sends an email with a verification link valid for 30 minutes. The account
+         *     cannot log in until its address is verified.
+         */
         post: operations["AuthController_register"];
         delete?: never;
         options?: never;
@@ -29,6 +34,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Logs in with an email address and a password.
+         * @description Returns an access token valid for one hour.
+         */
         post: operations["AuthController_login"];
         delete?: never;
         options?: never;
@@ -43,6 +52,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Verifies the email address of an account. */
         get: operations["AuthController_verifyEmail"];
         put?: never;
         post?: never;
@@ -59,6 +69,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Returns the authenticated user. */
         get: operations["AuthController_me"];
         put?: never;
         post?: never;
@@ -75,6 +86,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Checks that the server is running. */
         get: operations["HealthController_health"];
         put?: never;
         post?: never;
@@ -91,7 +103,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Services, Actions, REActions and conditions the server offers. Public. */
+        /**
+         * Lists the services, Actions, REActions and conditions the server offers.
+         * @description Use it to know which `service`, `operation` and `config` a workflow node
+         *     accepts.
+         */
         get: operations["AboutController_about"];
         put?: never;
         post?: never;
@@ -109,9 +125,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lists the OAuth services connected by the authenticated user.
-         *     Tokens are never returned.
-         *     Lists every OAuth service the server offers, and whether the user has connected it.
+         * Lists the OAuth services and whether the user has connected them.
+         * @description Every OAuth service the server offers is listed. Tokens are never returned.
          */
         get: operations["OauthController_listConnections"];
         put?: never;
@@ -130,11 +145,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Starts an OAuth authorization request for a registered service.
-         *     The AREA JWT identifies the user starting the connection.
-         *
-         *     Temporary HttpOnly cookies bind the authorization callback
-         *     to the browser that initiated the request.
+         * Starts the connection of a service to the authenticated user.
+         * @description Open the returned URL in the same browser: temporary cookies, valid for
+         *     10 minutes, bind the callback to the browser that sent this request.
          */
         get: operations["OauthController_connect"];
         put?: never;
@@ -153,7 +166,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Completes an OAuth connection, then sends the browser
+         * Completes the connection of a service.
+         * @description The provider redirects the browser here, do not call this route directly.
+         *     It needs the cookies set by `GET /oauth/:service/connect`.
+         *     Completes an OAuth connection, then sends the browser
          *     back to the services page of the web client.
          */
         get: operations["OauthController_callback"];
@@ -176,9 +192,9 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Disconnects a delegated OAuth service for the authenticated user.
-         *
-         *     Provider-side revocation is attempted before local token deletion.
+         * Disconnects a service from the authenticated user.
+         * @description Deletes the stored tokens, then tries to revoke them at the provider. The
+         *     service is disconnected even if the provider refuses the revocation.
          */
         delete: operations["OauthController_disconnect"];
         options?: never;
@@ -193,12 +209,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the runs of a workflow, newest first. */
+        /**
+         * Lists the runs of a workflow, newest first.
+         * @description To get the next page, send the id of the last run received as `before`.
+         *     An empty list means there is no older run.
+         */
         get: operations["RunsController_list"];
         put?: never;
         /**
-         * Starts a run now. Only for a workflow whose Action is debug.manual, at
-         *     most 10 runs waiting at once.
+         * Starts a run of a workflow now.
+         * @description Only for an enabled workflow whose Action is `debug.manual`, the only
+         *     Action no hook detects. At most 10 runs of a workflow may wait at once.
          */
         post: operations["RunsController_start"];
         delete?: never;
@@ -214,7 +235,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Shows a run, with what each of its nodes received and returned. */
+        /**
+         * Shows a run, with what each of its nodes received and returned.
+         * @description The nodes are in the order they ran. A node of the branch not taken is
+         *     absent, and a run still running shows the nodes run so far.
+         */
         get: operations["RunsController_detail"];
         put?: never;
         post?: never;
@@ -231,10 +256,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the authenticated user's workflows. */
+        /** Lists the workflows of the authenticated user. */
         get: operations["WorkflowsController_findAll"];
         put?: never;
-        /** Creates a workflow for the authenticated user. */
+        /**
+         * Creates a workflow.
+         * @description The graph must have one action, at most one condition with a `true` and a
+         *     `false` branch, and no cycle. The workflow is created disabled.
+         */
         post: operations["WorkflowsController_create"];
         delete?: never;
         options?: never;
@@ -249,15 +278,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Retrieves a workflow owned by the authenticated user. */
+        /** Returns a workflow with its graph. */
         get: operations["WorkflowsController_findOne"];
         put?: never;
         post?: never;
-        /** Deletes a workflow owned by the authenticated user. */
+        /**
+         * Deletes a workflow.
+         * @description Its graph and its execution history are deleted too.
+         */
         delete: operations["WorkflowsController_remove"];
         options?: never;
         head?: never;
-        /** Updates an existing workflow. */
+        /**
+         * Updates the name or the graph of a workflow.
+         * @description Only the fields sent are changed. The graph is replaced as a whole, and
+         *     only if the workflow is disabled and has never run.
+         */
         patch: operations["WorkflowsController_update"];
         trace?: never;
     };
@@ -274,7 +310,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Enables a workflow. */
+        /**
+         * Enables a workflow.
+         * @description The saved graph is validated again first.
+         */
         patch: operations["WorkflowsController_enable"];
         trace?: never;
     };
@@ -291,7 +330,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Disables a workflow. */
+        /**
+         * Disables a workflow.
+         * @description The graph of the workflow is kept.
+         */
         patch: operations["WorkflowsController_disable"];
         trace?: never;
     };
@@ -300,285 +342,621 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         RegisterDto: {
-            /** Format: email */
+            /**
+             * Format: email
+             * @description Email address of the new account, stored in lowercase.
+             * @example jane.doe@example.com
+             */
             email: string;
+            /**
+             * @description Password of the new account.
+             * @example correct horse battery
+             */
             password: string;
+        };
+        RegisterResponseDto: {
+            /**
+             * @description Identifier of the new user.
+             * @example 7b0c5a52-3f0e-4a3c-9d1c-2f4f6c1f8a10
+             */
+            id: string;
+            /**
+             * @description Email address, in lowercase.
+             * @example jane.doe@example.com
+             */
+            email: string;
+            /**
+             * @description Always false: the address is verified from the link sent by email.
+             * @example false
+             */
+            emailVerifiedAt: boolean;
+        };
+        ErrorResponseDto: {
+            /**
+             * @description What went wrong. A list when the request body fails validation.
+             * @example Workflow not found
+             */
+            message: string | string[];
+            /**
+             * @description Name of the HTTP status, absent when the message already is that name.
+             * @example Not Found
+             */
+            error?: string;
+            /**
+             * @description HTTP status code.
+             * @example 404
+             */
+            statusCode: number;
         };
         LoginDto: {
-            /** Format: email */
+            /**
+             * Format: email
+             * @description Email address of a verified account, case-insensitive.
+             * @example jane.doe@example.com
+             */
             email: string;
+            /**
+             * @description Password of the account.
+             * @example correct horse battery
+             */
             password: string;
         };
+        LoginResponseDto: {
+            /**
+             * @description JWT to send in the Authorization header.
+             * @example eyJhbGciOiJIUzI1NiJ9.payload.signature
+             */
+            access_token: string;
+            /**
+             * @description Scheme to use in the Authorization header.
+             * @example Bearer
+             */
+            token_type: string;
+            /**
+             * @description Lifetime of the token, in seconds.
+             * @example 3600
+             */
+            expires_in: number;
+        };
+        VerifyEmailResponseDto: {
+            /**
+             * @description Confirmation message.
+             * @example Email verified successfully.
+             */
+            message: string;
+        };
+        CurrentUserDto: {
+            /**
+             * @description Identifier of the user.
+             * @example 7b0c5a52-3f0e-4a3c-9d1c-2f4f6c1f8a10
+             */
+            id: string;
+            /**
+             * @description Email address of the user.
+             * @example jane.doe@example.com
+             */
+            email: string;
+        };
         AboutClientDto: {
+            /**
+             * @description IP address of the client.
+             * @example 203.0.113.10
+             */
             host: string;
         };
         AboutParamDto: {
+            /**
+             * @description Key of the parameter in the node configuration.
+             * @example owner
+             */
             name: string;
-            /** @enum {string} */
+            /**
+             * @description Type of the value.
+             * @example string
+             * @enum {string}
+             */
             type: "string" | "number" | "boolean";
+            /**
+             * @description Whether the node needs a value for this parameter.
+             * @example true
+             */
             required: boolean;
+            /**
+             * @description What the parameter is for.
+             * @example Owner of the repository.
+             */
             description: string;
         };
         AboutNodeDto: {
-            /** @description Operation name, unique inside its service. */
+            /**
+             * @description Operation name, unique inside its service.
+             * @example issue_opened
+             */
             name: string;
+            /**
+             * @description What the operation does.
+             * @example Fires when a new issue is opened in a repository.
+             */
             description: string;
+            /** @description Parameters accepted in the node configuration. */
             params: components["schemas"]["AboutParamDto"][];
-            /** @description Keys later nodes may reference with `{{ node.key }}`. */
+            /**
+             * @description Keys later nodes may reference with `{{ node.key }}`.
+             * @example [
+             *       "number",
+             *       "title",
+             *       "body",
+             *       "url",
+             *       "author"
+             *     ]
+             */
             outputKeys: string[];
         };
         AboutServiceDto: {
+            /**
+             * @description Service name.
+             * @example github
+             */
             name: string;
+            /** @description Operations that can start a workflow. */
             actions: components["schemas"]["AboutNodeDto"][];
+            /** @description Operations a workflow can run. */
             reactions: components["schemas"]["AboutNodeDto"][];
+            /** @description Operations that choose between two branches of a workflow. */
             conditions: components["schemas"]["AboutNodeDto"][];
         };
         AboutServerDto: {
-            /** @description Unix time in seconds. */
+            /**
+             * @description Unix time in seconds.
+             * @example 1796947200
+             */
             current_time: number;
+            /** @description Services usable in workflows. */
             services: components["schemas"]["AboutServiceDto"][];
         };
         AboutDto: {
-            /** @description Version of this format. */
+            /**
+             * @description Version of this format.
+             * @example 1
+             */
             version: number;
+            /** @description The client that sent the request. */
             client: components["schemas"]["AboutClientDto"];
+            /** @description The server and what it offers. */
             server: components["schemas"]["AboutServerDto"];
         };
         ServiceConnectionDto: {
-            /** @description Name of the OAuth service as in about.json. */
+            /**
+             * @description Name of the OAuth service as in about.json.
+             * @example github
+             */
             service: string;
-            /** @description True when the user must connect the service again. */
+            /**
+             * @description True when the user must connect the service again.
+             * @example false
+             */
             reconnectRequired: boolean;
-            /** @description True when the user has connected the service. */
+            /**
+             * @description True when the user has connected the service.
+             * @example true
+             */
             connected: boolean;
+            /**
+             * @description False when the server has no OAuth credentials for this service,
+             *     so it cannot be connected.
+             * @example true
+             */
+            available: boolean;
         };
         OAuthAuthorizationDto: {
-            /** @description Provider page where the user approves the connection. */
+            /**
+             * @description Provider page where the user approves the connection.
+             * @example https://github.com/login/oauth/authorize?response_type=code&client_id=area
+             */
             authorizationUrl: string;
         };
+        OauthCallbackResponseDto: {
+            /**
+             * @description Confirmation message.
+             * @example OAuth service connected succesfully
+             */
+            message: string;
+            /**
+             * @description Name of the connected service.
+             * @example github
+             */
+            service: string;
+            /**
+             * @description State of the connection.
+             * @example connected
+             */
+            status: string;
+        };
+        OauthDisconnectResponseDto: {
+            /**
+             * @description Confirmation message.
+             * @example OAuth service disconnected
+             */
+            message: string;
+            /**
+             * @description Name of the disconnected service.
+             * @example github
+             */
+            service: string;
+        };
         RunSummaryDto: {
+            /**
+             * @description Identifier of the run.
+             * @example 9b2e4c1a-7f3d-4e8b-a6c5-1d0f8e2b3a47
+             */
             id: string;
-            /** @enum {string} */
+            /**
+             * @description Queued until a runner takes it, then running, then succeeded or failed.
+             * @example succeeded
+             * @enum {string}
+             */
             status: "queued" | "running" | "succeeded" | "failed";
             /**
              * Format: date-time
              * @description When the run was recorded and put in the queue.
+             * @example 2026-12-12T15:40:21.010Z
              */
             createdAt: string;
             /**
              * Format: date-time
              * @description When a runner took it, null while it waits in the queue.
+             * @example 2026-12-12T15:40:21.350Z
              */
             startedAt: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When it succeeded or failed, null before.
+             * @example 2026-12-12T15:40:21.398Z
+             */
             finishedAt: string | null;
         };
         NodeResultDto: {
+            /**
+             * @description Identifier of the node.
+             * @example 3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11
+             */
             nodeId: string;
-            /** @description Name of the node in the workflow, as in its key paths. */
+            /**
+             * @description Name of the node in the workflow, as in its key paths.
+             * @example new_issue
+             */
             name: string;
+            /**
+             * @description Role of the node: action, condition or reaction.
+             * @example action
+             */
             type: string;
+            /**
+             * @description Service of the node, as listed in `GET /about.json`.
+             * @example github
+             */
             service: string;
+            /**
+             * @description Operation of the service, as listed in `GET /about.json`.
+             * @example issue_opened
+             */
             operation: string;
-            /** @enum {string} */
+            /**
+             * @description Running until the node returns, then succeeded or failed.
+             * @example succeeded
+             * @enum {string}
+             */
             status: "running" | "succeeded" | "failed";
             /** @description The configuration the node ran with, key paths replaced. */
             input: {
                 [key: string]: unknown;
             } | null;
+            /** @description What the node returned, null if it failed. */
             output: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * @description Why the node failed, null if it did not.
+             * @example No value for key path(s): new_issue.title
+             */
             error: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the node started, again if a runner died while it ran.
+             * @example 2026-12-12T15:40:21.352Z
+             */
             startedAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the node returned or failed, null while it runs.
+             * @example 2026-12-12T15:40:21.360Z
+             */
             finishedAt: string | null;
         };
         RunDetailDto: {
+            /**
+             * @description Identifier of the run.
+             * @example 9b2e4c1a-7f3d-4e8b-a6c5-1d0f8e2b3a47
+             */
             id: string;
-            /** @enum {string} */
+            /**
+             * @description Queued until a runner takes it, then running, then succeeded or failed.
+             * @example succeeded
+             * @enum {string}
+             */
             status: "queued" | "running" | "succeeded" | "failed";
             /**
              * Format: date-time
              * @description When the run was recorded and put in the queue.
+             * @example 2026-12-12T15:40:21.010Z
              */
             createdAt: string;
             /**
              * Format: date-time
              * @description When a runner took it, null while it waits in the queue.
+             * @example 2026-12-12T15:40:21.350Z
              */
             startedAt: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When it succeeded or failed, null before.
+             * @example 2026-12-12T15:40:21.398Z
+             */
             finishedAt: string | null;
             /** @description What the Action detected. */
             event: {
                 [key: string]: unknown;
             };
-            /** @description The executed nodes. A node of the branch not taken is absent. */
+            /** @description The executed nodes, in order. A node of the branch not taken is absent. */
             nodes: components["schemas"]["NodeResultDto"][];
         };
         WorkflowNodeDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @enum {string} */
-            type: "action" | "condition" | "reaction";
-            service: string;
-            operation: string;
+            /**
+             * @description Parameters of the operation. Text values may use outputs of earlier nodes
+             *     with `{{ node_name.outputKey }}`.
+             * @example {
+             *       "owner": "octocat",
+             *       "repo": "hello-world"
+             *     }
+             */
             config?: {
                 [key: string]: unknown;
             };
+            /**
+             * Format: uuid
+             * @description Identifier of the node, generated by the client and used by the edges.
+             * @example 3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11
+             */
+            id: string;
+            /**
+             * @description Name of the node, unique in the workflow. Later nodes use it in key paths.
+             * @example new_issue
+             */
+            name: string;
+            /**
+             * @description Role of the node. A workflow has exactly one action, at most one condition.
+             * @example action
+             * @enum {string}
+             */
+            type: "action" | "condition" | "reaction";
+            /**
+             * @description Service of the node, as listed in `GET /about.json`.
+             * @example github
+             */
+            service: string;
+            /**
+             * @description Operation of the service, as listed in `GET /about.json`.
+             * @example issue_opened
+             */
+            operation: string;
+            /**
+             * @description Display order of the node, 0 by default.
+             * @example 0
+             */
             position?: number;
         };
         WorkflowEdgeDto: {
-            /** Format: uuid */
-            sourceNodeId: string;
-            /** Format: uuid */
-            targetNodeId: string;
-            /** @enum {string|null} */
+            /**
+             * @description Result of the condition that follows this edge. Required when the source
+             *     node is a condition, forbidden otherwise.
+             * @example null
+             * @enum {string|null}
+             */
             branch?: "true" | "false" | null;
+            /**
+             * Format: uuid
+             * @description Node the edge starts from.
+             * @example 3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11
+             */
+            sourceNodeId: string;
+            /**
+             * Format: uuid
+             * @description Node the edge leads to.
+             * @example a64c2b7d-1e0f-4f5e-8b8a-0d9c3e7f2a42
+             */
+            targetNodeId: string;
         };
         WorkflowGraphDto: {
+            /**
+             * @description Nodes of the workflow.
+             * @example [
+             *       {
+             *         "id": "3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11",
+             *         "name": "new_issue",
+             *         "type": "action",
+             *         "service": "github",
+             *         "operation": "issue_opened",
+             *         "config": {
+             *           "owner": "octocat",
+             *           "repo": "hello-world"
+             *         },
+             *         "position": 0
+             *       },
+             *       {
+             *         "id": "a64c2b7d-1e0f-4f5e-8b8a-0d9c3e7f2a42",
+             *         "name": "notify_team",
+             *         "type": "reaction",
+             *         "service": "discord",
+             *         "operation": "send_message",
+             *         "config": {
+             *           "channelId": "123456789012345678",
+             *           "content": "New issue: {{ new_issue.title }}"
+             *         },
+             *         "position": 1
+             *       }
+             *     ]
+             */
             nodes: components["schemas"]["WorkflowNodeDto"][];
+            /**
+             * @description Links between the nodes.
+             * @example [
+             *       {
+             *         "sourceNodeId": "3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11",
+             *         "targetNodeId": "a64c2b7d-1e0f-4f5e-8b8a-0d9c3e7f2a42"
+             *       }
+             *     ]
+             */
             edges: components["schemas"]["WorkflowEdgeDto"][];
         };
         CreateWorkflowDto: {
+            /**
+             * @description Name of the workflow.
+             * @example GitHub issues to Discord
+             */
             name: string;
+            /** @description Nodes and edges of the workflow. */
             graph: components["schemas"]["WorkflowGraphDto"];
         };
-        ExternalIdentity: {
-            id: string;
-            userId: string;
-            provider: string;
-            providerUserId: string;
-            /** Format: date-time */
-            createdAt: string;
-            user: components["schemas"]["User"];
-        };
-        ServiceSubscription: {
-            id: string;
-            userId: string;
-            serviceName: string;
-            accessToken: string | null;
-            refreshToken: string | null;
-            reconnectRequired: boolean;
-            /** Format: date-time */
-            expiresAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            user: components["schemas"]["User"];
-        };
-        User: {
-            id: string;
-            email: string;
-            passwordHash: string | null;
-            /** Format: date-time */
-            emailVerifiedAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            externalIdentities: components["schemas"]["ExternalIdentity"][];
-            serviceSubscriptions: components["schemas"]["ServiceSubscription"][];
-        };
-        Edge: {
-            id: string;
-            workflowId: string;
-            sourceNodeId: string;
-            targetNodeId: string;
-            /** @enum {string|null} */
-            branch: "true" | "false" | null;
-            workflow: components["schemas"]["Workflow"];
-            sourceNode: components["schemas"]["Node"];
-            targetNode: components["schemas"]["Node"];
-        };
-        NodeResult: {
-            id: string;
-            runId: string;
-            nodeId: string;
-            /** @enum {string} */
-            status: "running" | "succeeded" | "failed";
-            /** @description The configuration the node ran with, key paths replaced. */
-            input: {
-                [key: string]: unknown;
-            } | null;
-            output: {
-                [key: string]: unknown;
-            } | null;
-            error: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description When the node started, again if a runner died while it ran.
-             */
-            startedAt: string;
-            /** Format: date-time */
-            finishedAt: string | null;
-            run: components["schemas"]["Run"];
-            node: components["schemas"]["Node"];
-        };
-        Run: {
-            id: string;
-            workflowId: string;
-            /** @enum {string} */
-            status: "queued" | "running" | "succeeded" | "failed";
-            /** @description What the Action detected, turned by the trigger node into its declared keys. */
-            event: {
-                [key: string]: unknown;
-            };
-            /**
-             * Format: date-time
-             * @description When the API recorded the run and put it in the queue.
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description When a runner took it, null while it waits in the queue.
-             */
-            startedAt: string | null;
-            /** Format: date-time */
-            finishedAt: string | null;
-            workflow: components["schemas"]["Workflow"];
-            nodeResults: components["schemas"]["NodeResult"][];
-        };
-        Workflow: {
-            id: string;
-            userId: string;
-            name: string;
-            enabled: boolean;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            user: components["schemas"]["User"];
-            nodes: components["schemas"]["Node"][];
-            edges: components["schemas"]["Edge"][];
-            runs: components["schemas"]["Run"][];
-        };
         Node: {
-            id: string;
-            workflowId: string;
-            name: string;
-            type: string;
-            service: string;
-            operation: string;
+            /**
+             * @description Role of the node.
+             * @example action
+             * @enum {string}
+             */
+            type: "action" | "condition" | "reaction";
+            /**
+             * @description Parameters of the operation.
+             * @example {
+             *       "owner": "octocat",
+             *       "repo": "hello-world"
+             *     }
+             */
             config: {
                 [key: string]: unknown;
             };
+            /**
+             * @description Identifier of the node.
+             * @example 3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11
+             */
+            id: string;
+            /**
+             * @description Identifier of the workflow.
+             * @example c2b1e7f4-5d3a-4b8e-a1f6-7e9d0c4b2a35
+             */
+            workflowId: string;
+            /**
+             * @description Name of the node, unique in the workflow.
+             * @example new_issue
+             */
+            name: string;
+            /**
+             * @description Service of the node, as listed in `GET /about.json`.
+             * @example github
+             */
+            service: string;
+            /**
+             * @description Operation of the service, as listed in `GET /about.json`.
+             * @example issue_opened
+             */
+            operation: string;
+            /**
+             * @description Display order of the node.
+             * @example 0
+             */
             position: number;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Creation date.
+             * @example 2026-12-11T09:30:00.000Z
+             */
             createdAt: string;
-            workflow: components["schemas"]["Workflow"];
-            outgoingEdges: components["schemas"]["Edge"][];
-            incommingEdges: components["schemas"]["Edge"][];
-            results: components["schemas"]["NodeResult"][];
+        };
+        Edge: {
+            /**
+             * @description Result of the condition that follows this edge, null for other nodes.
+             * @example null
+             * @enum {string|null}
+             */
+            branch: "true" | "false" | null;
+            /**
+             * @description Identifier of the edge.
+             * @example e8f5d2c1-9b7a-4e6d-8c3f-1a0b5d4e7f68
+             */
+            id: string;
+            /**
+             * @description Identifier of the workflow.
+             * @example c2b1e7f4-5d3a-4b8e-a1f6-7e9d0c4b2a35
+             */
+            workflowId: string;
+            /**
+             * @description Node the edge starts from.
+             * @example 3d1f0c9e-8a57-4c1b-9c39-5a2d7a0e6b11
+             */
+            sourceNodeId: string;
+            /**
+             * @description Node the edge leads to.
+             * @example a64c2b7d-1e0f-4f5e-8b8a-0d9c3e7f2a42
+             */
+            targetNodeId: string;
+        };
+        Workflow: {
+            /** @description Nodes of the workflow, only sent when reading or disabling one. */
+            nodes?: components["schemas"]["Node"][];
+            /** @description Edges of the workflow, only sent when reading or disabling one. */
+            edges?: components["schemas"]["Edge"][];
+            /**
+             * @description Identifier of the workflow.
+             * @example c2b1e7f4-5d3a-4b8e-a1f6-7e9d0c4b2a35
+             */
+            id: string;
+            /**
+             * @description Identifier of the owner.
+             * @example 7b0c5a52-3f0e-4a3c-9d1c-2f4f6c1f8a10
+             */
+            userId: string;
+            /**
+             * @description Name of the workflow.
+             * @example GitHub issues to Discord
+             */
+            name: string;
+            /**
+             * @description Whether the Action of the workflow is watched.
+             * @example false
+             */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description Creation date.
+             * @example 2026-12-11T09:30:00.000Z
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Date of the last change.
+             * @example 2026-12-11T09:30:00.000Z
+             */
+            updated_at: string;
         };
         UpdateWorkflowDto: {
+            /**
+             * @description New name of the workflow.
+             * @example GitHub issues to Discord
+             */
             name?: string;
+            /**
+             * @description Nodes and edges replacing the current ones. The workflow must be disabled
+             *     and must never have run.
+             */
             graph?: components["schemas"]["WorkflowGraphDto"];
         };
     };
@@ -603,11 +981,65 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The account is created and the verification email is sent. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RegisterResponseDto"];
+                };
+            };
+            /** @description The request body is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": [
+                     *         "email must be an email",
+                     *         "password must be longer than or equal to 12 characters"
+                     *       ],
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description An account already uses this email address. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Email already Registered.",
+                     *       "error": "Conflict",
+                     *       "statusCode": 409
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The verification email could not be sent, so no account is created. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "The verification email could not be sent, try again later.",
+                     *       "error": "Service Unavailable",
+                     *       "statusCode": 503
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -624,17 +1056,56 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The credentials are valid. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["LoginResponseDto"];
+                };
+            };
+            /** @description The request body is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": [
+                     *         "email must be an email",
+                     *         "password should not be empty"
+                     *       ],
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The credentials are wrong or the email address is not verified. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Invalid Credentials",
+                     *       "error": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
     AuthController_verifyEmail: {
         parameters: {
             query: {
+                /** @description Token from the verification link: 64 hexadecimal characters. */
                 token: string;
             };
             header?: never;
@@ -643,11 +1114,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The email address is verified, the account can log in. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailResponseDto"];
+                };
+            };
+            /** @description The token is malformed, unknown, expired or already used. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -660,11 +1143,29 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The user the access token belongs to. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CurrentUserDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -677,12 +1178,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The server is running. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string;
+                    /** @example OK */
+                    "text/html": string;
                 };
             };
         };
@@ -696,6 +1199,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The catalogue. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -715,12 +1219,28 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The OAuth services, connected or not. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceConnectionDto"][];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -730,12 +1250,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Name of the OAuth service. */
                 service: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The authorization can start. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -744,28 +1266,100 @@ export interface operations {
                     "application/json": components["schemas"]["OAuthAuthorizationDto"];
                 };
             };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The service does not exist or does not use OAuth. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth provider 'unknown' not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
         };
     };
     OauthController_callback: {
         parameters: {
             query?: {
-                error?: unknown;
-                state?: unknown;
-                code?: unknown;
+                /** @description Error code, sent when the user or the provider refuses. */
+                error?: string;
+                /** @description State generated when the connection started. */
+                state?: string;
+                /** @description Authorization code, sent when the user accepts. */
+                code?: string;
             };
             header?: never;
             path: {
+                /** @description Name of the OAuth service. */
                 service: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The service is connected. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OauthCallbackResponseDto"];
+                };
+            };
+            /** @description The authorization was refused, or does not match the one started. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The service does not exist or does not use OAuth. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth provider 'unknown' not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The provider did not return a valid access token. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -774,17 +1368,52 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Name of the OAuth service. */
                 service: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The service is disconnected. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OauthDisconnectResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The user has not connected this service. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth service not connected",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -798,18 +1427,60 @@ export interface operations {
             };
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 workflowId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description A page of runs, newest first. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummaryDto"][];
+                };
+            };
+            /** @description The workflow id, `limit` or `before` is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist or belongs to another user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Workflow not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -819,18 +1490,69 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 workflowId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The run is queued. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummaryDto"];
+                };
+            };
+            /** @description The workflow id is invalid, or the workflow is not started by hand. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist, belongs to another user, or is disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Too many runs of this workflow wait in the queue. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "10 runs of this workflow are already waiting",
+                     *       "error": "Too Many Requests",
+                     *       "statusCode": 429
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -840,19 +1562,69 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 workflowId: string;
+                /** @description Identifier of the run. */
                 runId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The run and its nodes. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["RunDetailDto"];
+                };
+            };
+            /** @description The workflow id or the run id is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Validation failed (uuid is expected)",
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The run does not exist in this workflow of the user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Run not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -866,12 +1638,28 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The workflows, newest first, without their graphs. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Workflow"][];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -889,12 +1677,37 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The workflow is created, without its graph in the response. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description The request body or the graph is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -904,18 +1717,67 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The workflow. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description The workflow identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Validation failed (uuid is expected)",
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist or belongs to another user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Workflow not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -925,17 +1787,66 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The workflow is deleted. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The workflow identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Validation failed (uuid is expected)",
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist or belongs to another user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Workflow not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -944,6 +1855,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 id: string;
             };
             cookie?: never;
@@ -954,12 +1866,53 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The workflow is updated, without its graph in the response. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description The request is invalid, or the graph cannot be replaced. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist or belongs to another user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Workflow not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -969,18 +1922,60 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The workflow is enabled, without its graph in the response. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description The workflow identifier is not a UUID, or the saved graph is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist or belongs to another user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Workflow not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -990,18 +1985,67 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Identifier of the workflow. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description The workflow is disabled. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description The workflow identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Validation failed (uuid is expected)",
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The workflow does not exist or belongs to another user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Workflow not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };

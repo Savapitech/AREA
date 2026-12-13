@@ -9,7 +9,7 @@ type StoredGraph = Pick<StoredWorkflow, 'nodes' | 'edges'>;
 
 function rowsFromTrigger(graph: StoredGraph): Map<string, number> {
   const depth = new Map<string, number>();
-  const trigger = graph.nodes.find((node) => node.type === 'action');
+  const trigger = (graph.nodes ?? []).find((node) => node.type === 'action');
 
   if (!trigger) {
     return depth;
@@ -21,7 +21,7 @@ function rowsFromTrigger(graph: StoredGraph): Map<string, number> {
     const id = queue.shift() as string;
     const row = depth.get(id) ?? 0;
 
-    for (const edge of graph.edges) {
+    for (const edge of graph.edges ?? []) {
       if (edge.sourceNodeId === id && !depth.has(edge.targetNodeId)) {
         depth.set(edge.targetNodeId, row + 1);
         queue.push(edge.targetNodeId);
@@ -38,7 +38,7 @@ export function fromGraph(graph: StoredGraph): {
   const depth = rowsFromTrigger(graph);
   const usedColumns = new Map<number, number>();
 
-  const nodes = [...graph.nodes]
+  const nodes = [...(graph.nodes ?? [])]
     .sort((a, b) => a.position - b.position)
     .map((node): BuilderNode => {
       const row = depth.get(node.id) ?? 0;
@@ -59,7 +59,7 @@ export function fromGraph(graph: StoredGraph): {
       };
     });
 
-  const edges = graph.edges.map((edge): Edge => ({
+  const edges = (graph.edges ?? []).map((edge): Edge => ({
     id: edge.id,
     source: edge.sourceNodeId,
     target: edge.targetNodeId,

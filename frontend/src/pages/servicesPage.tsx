@@ -47,6 +47,10 @@ export function ServicesPage() {
       return 'services.noConnection';
     }
 
+    if (!connection.available) {
+      return 'services.unavailable';
+    }
+
     if (connection.reconnectRequired) {
       return 'services.reconnectRequired';
     }
@@ -94,7 +98,7 @@ export function ServicesPage() {
 
   function renderAction(service: string) {
     const connection = connections.find((c) => c.service === service);
-    if (!connection) {
+    if (!connection || !connection.available) {
       return null;
     }
 
