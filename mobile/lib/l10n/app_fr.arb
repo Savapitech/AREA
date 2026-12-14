@@ -101,5 +101,20 @@
       }
     }
   },
-  "serviceConnectError": "Impossible de connecter le service."
+  "serviceConnectError": "Impossible de connecter le service.",
+  "runHistoryTitle": "Historique des exécutions",
+  "runsLoadError": "Impossible de charger l'historique.",
+  "runsLoadMore": "Charger plus",
+  "runsLoadMoreError": "Impossible de charger les exécutions précédentes.",
+  "runsEmptyTitle": "Aucune exécution",
+  "runsEmptySubtitle": "Les exécutions de ce workflow apparaîtront ici.",
+  "runDetailTitle": "Détails de l'exécution",
+  "runDetailLoadError": "Impossible de charger les détails.",
+  "runDurationLabel": "Durée",
+  "runNodesTitle": "Étapes exécutées",
+  "runNodesEmpty": "Aucune étape exécutée pour le moment.",
+  "runStatusQueued": "En attente",
+  "runStatusRunning": "En cours",
+  "runStatusSucceeded": "Réussi",
+  "runStatusFailed": "Échoué"
 }
