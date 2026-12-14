@@ -9,6 +9,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { readJwtSecret } from './jwt-secret';
+import { GoogleAuthController } from './google/google-auth.controller';
+import { GoogleAuthService } from './google/google-auth.service';
 
 @Module({
   imports: [
@@ -24,8 +26,13 @@ import { readJwtSecret } from './jwt-secret';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, EmailVerificationService, JwtAuthGuard],
+  controllers: [AuthController, GoogleAuthController],
+  providers: [
+    AuthService,
+    EmailVerificationService, 
+    JwtAuthGuard, 
+    GoogleAuthService
+  ],
   exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}
