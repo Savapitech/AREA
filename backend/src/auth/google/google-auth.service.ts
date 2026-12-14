@@ -1,6 +1,13 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { createGoogleAuth } from "./google-auth.config";
 import { ConfigService } from "@nestjs/config";
+import { fromNodeHeaders } from 'better-auth/node';
+import type { Request } from 'express';
+
+export interface GoogleIdentity {
+  providerUserId: string;
+  email: string;
+}
 
 /**
  * Provides the Better Auth instance used for Google sign-in.
@@ -31,5 +38,34 @@ export class GoogleAuthService {
     }
 
     this.auth = createGoogleAuth(apiUrl, frontUrl, secret, clientId, clientSecret);
+  }
+
+  /**
+   * Reads the Google identity associated with a valid Better Auth session.
+   *
+   * @param request - Incoming request containing the authentication cookies.
+   * @returns Google account identifier and verified email address.
+   * @throws UnauthorizedException When the session or identity is invalid.
+   */
+  async getIdentity(request: Request): Promise<GoogleIdentity> {
+    const headers = fromNodeHeaders(request.headers);
+    const session = await this.auth.api.getSession({headers});
+
+    if (!session || !session.user.emailVerified || !session.user.email) {
+      throw new UnauthorizedException('invalid Google identity.');
+    }
+
+    const accounts = await this.auth.api.listUserAccounts({headers});
+    const account = accounts.find((account) => account.providerId === 'google' &&
+                                 account.userId === session.user.id,);
+
+    if (!account || !account.accountId) {
+      throw new UnauthorizedException('Invalid Google identity.');
+    }
+
+    return {
+      providerUserId: account.accountId,
+      email: session.user.email.trim().toLowerCase(),
+    };
   }
 }
