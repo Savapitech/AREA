@@ -13,6 +13,9 @@ import * as bcrypt from 'bcrypt';
 import { EmailVerificationService } from './email-verification.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtService } from '@nestjs/jwt';
+import { ExternalIdentity } from '../users/entities/external-identity.entity';
+import { GoogleIdentity } from './google/google-auth.service';
+import { LoginResponseDto } from './dto/auth-response.dto';
 
 const DUMMY_HASH =
   '$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO';
@@ -24,6 +27,8 @@ export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    @InjectRepository(ExternalIdentity)
+    private readonly externalIdentityRepository: Repository<ExternalIdentity>,
     private readonly emailVerificationService: EmailVerificationService,
     private readonly jwtService: JwtService,
   ) {}
@@ -99,4 +104,35 @@ export class AuthService {
       expires_in: 3600,
     };
   }
+
+
+  /**
+   * Logs in an AREA user through an existing Google identity.
+   *
+   * @param identity - Google identity verified by GoogleAuthService.
+   * @returns AREA access token valid for one hour.
+   * @throws UnauthorizedException When no verified AREA account is linked.
+   */
+  async loginGoogle(identity: GoogleIdentity): Promise<LoginResponseDto> {
+    const extIdentity = await this.externalIdentityRepository.findOne({
+      where: 
+        {provider: 'google', providerUserId: identity.providerUserId,},
+      relations: {
+        user: true,
+      },
+    });
+
+    if (!extIdentity || !extIdentity.user.emailVerifiedAt) {
+      throw new UnauthorizedException('Invalid Credentials');
+    }
+
+    const accessToken = await this.jwtService.signAsync({ sub: extIdentity.user.id });
+
+    return {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: 3600,
+    };
+  }
+
 }

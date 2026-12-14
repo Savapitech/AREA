@@ -11,10 +11,11 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { readJwtSecret } from './jwt-secret';
 import { GoogleAuthController } from './google/google-auth.controller';
 import { GoogleAuthService } from './google/google-auth.service';
+import { ExternalIdentity } from '../users/entities/external-identity.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, EmailVerificationToken]),
+    TypeOrmModule.forFeature([User, EmailVerificationToken, ExternalIdentity,]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
