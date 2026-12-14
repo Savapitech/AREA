@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { OauthController } from './oauth.controller';
 import { OauthService } from './oauth.service';
 import { ConfigService } from '@nestjs/config';
@@ -6,6 +6,7 @@ import type { Request, Response } from 'express';
 
 const USER_ID = 'user-123';
 const STATE = 'a'.repeat(43);
+const TICKET = 't'.repeat(43);
 const CODE = 'authorization-code';
 const VERIFIER = 'b'.repeat(43);
 
@@ -17,6 +18,8 @@ describe('OAuthController', () => {
 
   const oauthService = {
     connect: jest.fn(),
+    createMobileStartTicket: jest.fn(),
+    startMobileConnection: jest.fn(),
     getProvider: jest.fn(),
     consumeState: jest.fn(),
     completeConnection: jest.fn(),
@@ -38,6 +41,14 @@ describe('OAuthController', () => {
       codeVerifier: VERIFIER,
     });
 
+    oauthService.createMobileStartTicket.mockResolvedValue(TICKET);
+
+    oauthService.startMobileConnection.mockResolvedValue({
+      authorizationUrl: 'https://mock.example/authorize',
+      state: STATE,
+      codeVerifier: VERIFIER,
+    });
+
     oauthService.getProvider.mockReturnValue({
       name: 'mock',
       supportsPkce: true,
@@ -47,11 +58,19 @@ describe('OAuthController', () => {
       userId: USER_ID,
       serviceName: 'mock',
       encryptedCodeVerifier: null,
+      client: 'web',
     });
 
     oauthService.completeConnection.mockResolvedValue(undefined);
 
-    const config = { getOrThrow: () => 'http://localhost:5173' };
+    const config = {
+      getOrThrow: (key: string) =>
+        key === 'API_URL' ? 'http://localhost:3000' : 'http://localhost:5173',
+      get: (key: string) =>
+        key === 'MOBILE_OAUTH_REDIRECT_URL'
+          ? 'area://oauth/callback'
+          : undefined,
+    };
     controller = new OauthController(
       oauthService as unknown as OauthService,
       config as unknown as ConfigService,
@@ -76,11 +95,13 @@ describe('OAuthController', () => {
   function callbackRequest(
     state: string = STATE,
     verifier: string = VERIFIER,
+    extraCookies: Record<string, string> = {},
   ): Request {
     return {
       cookies: {
         area_oauth_state: state,
         area_oauth_pkce: verifier,
+        ...extraCookies,
       },
     } as unknown as Request;
   }
@@ -92,7 +113,7 @@ describe('OAuthController', () => {
       response as unknown as Response,
     );
 
-    expect(oauthService.connect).toHaveBeenCalledWith(USER_ID, 'mock');
+    expect(oauthService.connect).toHaveBeenCalledWith(USER_ID, 'mock', 'web');
 
     expect(result).toEqual({
       authorizationUrl: 'https://mock.example/authorize',
@@ -125,6 +146,94 @@ describe('OAuthController', () => {
     );
   });
 
+  it('returns a single-use browser start URL for mobile connections without setting API cookies', async () => {
+    const result = await controller.connect(
+      'mock',
+      authenticatedRequest() as never,
+      response as unknown as Response,
+      'mobile',
+    );
+
+    expect(oauthService.createMobileStartTicket).toHaveBeenCalledWith(
+      USER_ID,
+      'mock',
+    );
+    expect(oauthService.connect).not.toHaveBeenCalled();
+    expect(response.cookie).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      authorizationUrl: `http://localhost:3000/oauth/mock/start?ticket=${TICKET}`,
+    });
+  });
+
+  it('rejects an unsupported client parameter on connect', async () => {
+    await expect(
+      controller.connect(
+        'mock',
+        authenticatedRequest() as never,
+        response as unknown as Response,
+        'desktop',
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('redeems a mobile start ticket, sets browser cookies, and redirects to the provider', async () => {
+    const result = await controller.start(
+      'mock',
+      TICKET,
+      response as unknown as Response,
+    );
+
+    expect(oauthService.startMobileConnection).toHaveBeenCalledWith(
+      TICKET,
+      'mock',
+    );
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_state',
+      STATE,
+      expect.objectContaining({
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/oauth/mock/callback',
+      }),
+    );
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_pkce',
+      VERIFIER,
+      expect.objectContaining({
+        httpOnly: true,
+      }),
+    );
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_client',
+      'mobile',
+      expect.objectContaining({
+        httpOnly: true,
+        path: '/oauth/mock/callback',
+      }),
+    );
+    expect(result).toEqual({
+      url: 'https://mock.example/authorize',
+    });
+  });
+
+  it('redirects to the mobile deep link with error=oauth when the start ticket is missing or invalid', async () => {
+    await expect(
+      controller.start('mock', undefined, response as unknown as Response),
+    ).resolves.toEqual({
+      url: 'area://oauth/callback?error=oauth',
+    });
+
+    oauthService.startMobileConnection.mockRejectedValueOnce(
+      new BadRequestException('Invalid or expired OAuth ticket'),
+    );
+
+    await expect(
+      controller.start('mock', 'invalid', response as unknown as Response),
+    ).resolves.toEqual({
+      url: 'area://oauth/callback?error=oauth',
+    });
+  });
+
   it('validates a callback and completes the connection', async () => {
     const result = await controller.callback(
       'mock',
@@ -149,6 +258,55 @@ describe('OAuthController', () => {
     });
   });
 
+  it('redirects a completed mobile callback to the mobile deep link and clears all cookies', async () => {
+    oauthService.consumeState.mockResolvedValueOnce({
+      userId: USER_ID,
+      serviceName: 'mock',
+      encryptedCodeVerifier: null,
+      client: 'mobile',
+    });
+
+    const result = await controller.callback(
+      'mock',
+      CODE,
+      STATE,
+      undefined,
+      callbackRequest(STATE, VERIFIER, { area_oauth_client: 'mobile' }),
+      response as unknown as Response,
+    );
+
+    expect(result).toEqual({
+      url: 'area://oauth/callback?connected=mock',
+    });
+    expect(response.clearCookie).toHaveBeenCalledWith('area_oauth_client', {
+      path: '/oauth/mock/callback',
+    });
+  });
+
+  it('redirects a rejected mobile callback to the mobile deep link and consumes the cancelled state', async () => {
+    oauthService.consumeState.mockResolvedValueOnce({
+      userId: USER_ID,
+      serviceName: 'mock',
+      encryptedCodeVerifier: null,
+      client: 'mobile',
+    });
+
+    const result = await controller.callback(
+      'mock',
+      undefined,
+      STATE,
+      'access_denied',
+      callbackRequest(STATE, VERIFIER, { area_oauth_client: 'mobile' }),
+      response as unknown as Response,
+    );
+
+    expect(oauthService.consumeState).toHaveBeenCalledWith(STATE, 'mock');
+    expect(oauthService.completeConnection).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      url: 'area://oauth/callback?error=oauth',
+    });
+  });
+
   it('rejects a callback with an invalid browser state', async () => {
     expect(
       await controller.callback(
@@ -169,10 +327,10 @@ describe('OAuthController', () => {
     expect(
       await controller.callback(
         'mock',
-        CODE,
+        undefined,
         STATE,
         undefined,
-        callbackRequest('c'.repeat(43)),
+        callbackRequest(),
         response as unknown as Response,
       ),
     ).toEqual({ url: 'http://localhost:5173/services?error=oauth' });
@@ -201,9 +359,9 @@ describe('OAuthController', () => {
     expect(
       await controller.callback(
         'mock',
-        CODE,
-        STATE,
         undefined,
+        STATE,
+        'access_denied',
         callbackRequest('c'.repeat(43)),
         response as unknown as Response,
       ),

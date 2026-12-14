@@ -148,3 +148,40 @@ class Workflow {
         .toList(growable: false);
   }
 }
+
+class ServiceConnection {
+  const ServiceConnection({
+    required this.service,
+    required this.connected,
+    required this.reconnectRequired,
+    required this.available,
+  });
+
+  factory ServiceConnection.fromJson(Map<String, dynamic> json) {
+    return ServiceConnection(
+      service: (json['service'] ?? '').toString(),
+      connected: json['connected'] == true,
+      reconnectRequired: json['reconnectRequired'] == true,
+      available: json['available'] == true,
+    );
+  }
+
+  final String service;
+  final bool connected;
+  final bool reconnectRequired;
+  final bool available;
+
+  ServiceConnection copyWith({
+    String? service,
+    bool? connected,
+    bool? reconnectRequired,
+    bool? available,
+  }) {
+    return ServiceConnection(
+      service: service ?? this.service,
+      connected: connected ?? this.connected,
+      reconnectRequired: reconnectRequired ?? this.reconnectRequired,
+      available: available ?? this.available,
+    );
+  }
+}

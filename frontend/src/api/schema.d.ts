@@ -86,7 +86,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Checks that the server is running. */
+        /**
+         * Checks the server and each of its dependencies.
+         * @description Reports the database, the queue, the runners, the hooks and the OAuth
+         *     identity providers one by one, and answers in under a second even when
+         *     one of them does not answer. No authentication, so a monitoring tool or
+         *     an orchestrator can call it.
+         */
         get: operations["HealthController_health"];
         put?: never;
         post?: never;
@@ -112,91 +118,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/connections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lists the OAuth services and whether the user has connected them.
-         * @description Every OAuth service the server offers is listed. Tokens are never returned.
-         */
-        get: operations["OauthController_listConnections"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/{service}/connect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Starts the connection of a service to the authenticated user.
-         * @description Open the returned URL in the same browser: temporary cookies, valid for
-         *     10 minutes, bind the callback to the browser that sent this request.
-         */
-        get: operations["OauthController_connect"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/{service}/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Completes the connection of a service.
-         * @description The provider redirects the browser here, do not call this route directly.
-         *     It needs the cookies set by `GET /oauth/:service/connect`.
-         *     Completes an OAuth connection, then sends the browser
-         *     back to the services page of the web client.
-         */
-        get: operations["OauthController_callback"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/{service}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Disconnects a service from the authenticated user.
-         * @description Deletes the stored tokens, then tries to revoke them at the provider. The
-         *     service is disconnected even if the provider refuses the revocation.
-         */
-        delete: operations["OauthController_disconnect"];
         options?: never;
         head?: never;
         patch?: never;
@@ -244,6 +165,117 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the OAuth services and whether the user has connected them.
+         * @description Every OAuth service the server offers is listed. Tokens are never returned.
+         */
+        get: operations["OauthController_listConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/{service}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Starts the connection of a service to the authenticated user.
+         * @description For web clients (`client=web`, the default), open the returned URL in the
+         *     same browser: temporary cookies, valid for 10 minutes, bind the callback to
+         *     the browser that sent this request. For mobile clients (`client=mobile`),
+         *     open the returned `/oauth/:service/start?ticket=...` URL in the system
+         *     browser so the cookies are set there before redirecting to the provider.
+         */
+        get: operations["OauthController_connect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/{service}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Launches a mobile OAuth connection in the system browser from a single-use ticket.
+         * @description Consumes the 60-second ticket returned by `GET /oauth/:service/connect?client=mobile`,
+         *     sets the `HttpOnly` OAuth state and PKCE cookies in the system browser, and
+         *     redirects to the external provider. On failure, redirects to the mobile deep
+         *     link with `?error=oauth`.
+         */
+        get: operations["OauthController_start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/{service}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Completes the connection of a service.
+         * @description The provider redirects the browser here, do not call this route directly.
+         *     It needs the cookies set by `GET /oauth/:service/connect` (web) or
+         *     `GET /oauth/:service/start` (mobile). Completes an OAuth connection, then
+         *     sends the browser back to the web services page or the mobile deep link.
+         */
+        get: operations["OauthController_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/{service}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnects a service from the authenticated user.
+         * @description Deletes the stored tokens, then tries to revoke them at the provider. The
+         *     service is disconnected even if the provider refuses the revocation.
+         */
+        delete: operations["OauthController_disconnect"];
         options?: never;
         head?: never;
         patch?: never;
@@ -437,6 +469,84 @@ export interface components {
              */
             email: string;
         };
+        HealthCheckDto: {
+            /**
+             * @description Whether the dependency answered in time.
+             * @example up
+             * @enum {string}
+             */
+            status: "up" | "down";
+            /**
+             * @description Dependency: database, queue, runners, hooks, or oauth_<service> for an
+             *     identity provider.
+             * @example database
+             */
+            name: string;
+            /**
+             * @description True when the product cannot work without it: its failure makes the
+             *     whole answer down.
+             * @example true
+             */
+            required: boolean;
+            /**
+             * @description Time the check took, in milliseconds.
+             * @example 3
+             */
+            durationMs: number;
+            /**
+             * @description What was observed, or why the dependency is down. Never a secret, a
+             *     connection string or a stack trace.
+             * @example 2 connected
+             */
+            detail?: string;
+        };
+        HealthDto: {
+            /**
+             * @description ok when every dependency is up, degraded when an optional one is down,
+             *     down when a required one is down.
+             * @example ok
+             * @enum {string}
+             */
+            status: "ok" | "degraded" | "down";
+            /**
+             * @description One entry per dependency.
+             * @example [
+             *       {
+             *         "name": "database",
+             *         "status": "up",
+             *         "required": true,
+             *         "durationMs": 3
+             *       },
+             *       {
+             *         "name": "queue",
+             *         "status": "up",
+             *         "required": true,
+             *         "durationMs": 1
+             *       },
+             *       {
+             *         "name": "runners",
+             *         "status": "up",
+             *         "required": false,
+             *         "durationMs": 2,
+             *         "detail": "1 connected"
+             *       },
+             *       {
+             *         "name": "hooks",
+             *         "status": "up",
+             *         "required": true,
+             *         "durationMs": 0,
+             *         "detail": "Actions checked 12 s ago"
+             *       },
+             *       {
+             *         "name": "oauth_github",
+             *         "status": "up",
+             *         "required": false,
+             *         "durationMs": 87
+             *       }
+             *     ]
+             */
+            checks: components["schemas"]["HealthCheckDto"][];
+        };
         AboutClientDto: {
             /**
              * @description IP address of the client.
@@ -524,65 +634,6 @@ export interface components {
             client: components["schemas"]["AboutClientDto"];
             /** @description The server and what it offers. */
             server: components["schemas"]["AboutServerDto"];
-        };
-        ServiceConnectionDto: {
-            /**
-             * @description Name of the OAuth service as in about.json.
-             * @example github
-             */
-            service: string;
-            /**
-             * @description True when the user must connect the service again.
-             * @example false
-             */
-            reconnectRequired: boolean;
-            /**
-             * @description True when the user has connected the service.
-             * @example true
-             */
-            connected: boolean;
-            /**
-             * @description False when the server has no OAuth credentials for this service,
-             *     so it cannot be connected.
-             * @example true
-             */
-            available: boolean;
-        };
-        OAuthAuthorizationDto: {
-            /**
-             * @description Provider page where the user approves the connection.
-             * @example https://github.com/login/oauth/authorize?response_type=code&client_id=area
-             */
-            authorizationUrl: string;
-        };
-        OauthCallbackResponseDto: {
-            /**
-             * @description Confirmation message.
-             * @example OAuth service connected succesfully
-             */
-            message: string;
-            /**
-             * @description Name of the connected service.
-             * @example github
-             */
-            service: string;
-            /**
-             * @description State of the connection.
-             * @example connected
-             */
-            status: string;
-        };
-        OauthDisconnectResponseDto: {
-            /**
-             * @description Confirmation message.
-             * @example OAuth service disconnected
-             */
-            message: string;
-            /**
-             * @description Name of the disconnected service.
-             * @example github
-             */
-            service: string;
         };
         RunSummaryDto: {
             /**
@@ -709,6 +760,65 @@ export interface components {
             };
             /** @description The executed nodes, in order. A node of the branch not taken is absent. */
             nodes: components["schemas"]["NodeResultDto"][];
+        };
+        ServiceConnectionDto: {
+            /**
+             * @description Name of the OAuth service as in about.json.
+             * @example github
+             */
+            service: string;
+            /**
+             * @description True when the user must connect the service again.
+             * @example false
+             */
+            reconnectRequired: boolean;
+            /**
+             * @description True when the user has connected the service.
+             * @example true
+             */
+            connected: boolean;
+            /**
+             * @description False when the server has no OAuth credentials for this service,
+             *     so it cannot be connected.
+             * @example true
+             */
+            available: boolean;
+        };
+        OAuthAuthorizationDto: {
+            /**
+             * @description Provider page where the user approves the connection.
+             * @example https://github.com/login/oauth/authorize?response_type=code&client_id=area
+             */
+            authorizationUrl: string;
+        };
+        OauthCallbackResponseDto: {
+            /**
+             * @description Confirmation message.
+             * @example OAuth service connected succesfully
+             */
+            message: string;
+            /**
+             * @description Name of the connected service.
+             * @example github
+             */
+            service: string;
+            /**
+             * @description State of the connection.
+             * @example connected
+             */
+            status: string;
+        };
+        OauthDisconnectResponseDto: {
+            /**
+             * @description Confirmation message.
+             * @example OAuth service disconnected
+             */
+            message: string;
+            /**
+             * @description Name of the disconnected service.
+             * @example github
+             */
+            service: string;
         };
         WorkflowNodeDto: {
             /**
@@ -1178,14 +1288,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The server is running. */
+            /** @description Every required dependency is up, optional ones may be down. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /** @example OK */
-                    "text/html": string;
+                    "application/json": components["schemas"]["HealthDto"];
+                };
+            };
+            /** @description A required dependency is down, it is named in the checks. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthDto"];
                 };
             };
         };
@@ -1206,213 +1324,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AboutDto"];
-                };
-            };
-        };
-    };
-    OauthController_listConnections: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The OAuth services, connected or not. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ServiceConnectionDto"][];
-                };
-            };
-            /** @description The access token is missing, invalid or expired. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Unauthorized",
-                     *       "statusCode": 401
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    OauthController_connect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Name of the OAuth service. */
-                service: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The authorization can start. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OAuthAuthorizationDto"];
-                };
-            };
-            /** @description The access token is missing, invalid or expired. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Unauthorized",
-                     *       "statusCode": 401
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description The service does not exist or does not use OAuth. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "OAuth provider 'unknown' not found",
-                     *       "error": "Not Found",
-                     *       "statusCode": 404
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    OauthController_callback: {
-        parameters: {
-            query?: {
-                /** @description Error code, sent when the user or the provider refuses. */
-                error?: string;
-                /** @description State generated when the connection started. */
-                state?: string;
-                /** @description Authorization code, sent when the user accepts. */
-                code?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Name of the OAuth service. */
-                service: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The service is connected. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OauthCallbackResponseDto"];
-                };
-            };
-            /** @description The authorization was refused, or does not match the one started. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description The service does not exist or does not use OAuth. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "OAuth provider 'unknown' not found",
-                     *       "error": "Not Found",
-                     *       "statusCode": 404
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description The provider did not return a valid access token. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    OauthController_disconnect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Name of the OAuth service. */
-                service: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The service is disconnected. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OauthDisconnectResponseDto"];
-                };
-            };
-            /** @description The access token is missing, invalid or expired. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Unauthorized",
-                     *       "statusCode": 401
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description The user has not connected this service. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "OAuth service not connected",
-                     *       "error": "Not Found",
-                     *       "statusCode": 404
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -1620,6 +1531,290 @@ export interface operations {
                     /**
                      * @example {
                      *       "message": "Run not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OauthController_listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The OAuth services, connected or not. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceConnectionDto"][];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OauthController_connect: {
+        parameters: {
+            query?: {
+                /** @description Client starting the connection ('web' by default, or 'mobile' for system-browser handoff). */
+                client?: "web" | "mobile";
+            };
+            header?: never;
+            path: {
+                /** @description Name of the OAuth service. */
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The authorization can start. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAuthorizationDto"];
+                };
+            };
+            /** @description The client parameter is not supported. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Invalid OAuth client: expected 'web' or 'mobile'",
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The service does not exist or does not use OAuth. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth provider 'unknown' not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OauthController_start: {
+        parameters: {
+            query?: {
+                /** @description Single-use start ticket returned by `GET /oauth/:service/connect?client=mobile`. */
+                ticket?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Name of the OAuth service. */
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The system browser is redirected to the OAuth provider. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAuthorizationDto"];
+                };
+            };
+            /** @description The start ticket is missing, invalid, expired or already used. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Invalid or expired OAuth ticket",
+                     *       "error": "Bad Request",
+                     *       "statusCode": 400
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The service does not exist or does not use OAuth. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth provider 'unknown' not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OauthController_callback: {
+        parameters: {
+            query?: {
+                /** @description Error code, sent when the user or the provider refuses. */
+                error?: string;
+                /** @description State generated when the connection started. */
+                state?: string;
+                /** @description Authorization code, sent when the user accepts. */
+                code?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Name of the OAuth service. */
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The service is connected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthCallbackResponseDto"];
+                };
+            };
+            /** @description The authorization was refused, or does not match the one started. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The service does not exist or does not use OAuth. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth provider 'unknown' not found",
+                     *       "error": "Not Found",
+                     *       "statusCode": 404
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The provider did not return a valid access token. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OauthController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Name of the OAuth service. */
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The service is disconnected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthDisconnectResponseDto"];
+                };
+            };
+            /** @description The access token is missing, invalid or expired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Unauthorized",
+                     *       "statusCode": 401
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The user has not connected this service. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "OAuth service not connected",
                      *       "error": "Not Found",
                      *       "statusCode": 404
                      *     }

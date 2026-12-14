@@ -63,6 +63,7 @@ describe('OauthStateService', () => {
         serviceName: SERVICE,
         stateHash: hashState(state),
         codeVerifier: null,
+        client: 'web',
         expiresAt: expect.any(Date),
       }),
     );
@@ -113,9 +114,37 @@ describe('OauthStateService', () => {
       userId: USER_ID,
       serviceName: SERVICE,
       encryptedCodeVerifier: null,
+      client: 'web',
     });
 
     expect(transactionRepository.remove).toHaveBeenCalledWith(pending);
+  });
+
+  it('persists and returns the mobile client surface when specified', async () => {
+    await service.create(USER_ID, SERVICE, null, 'mobile');
+
+    expect(statesRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        client: 'mobile',
+      }),
+    );
+
+    transactionRepository.findOne.mockResolvedValue({
+      id: 'state-mobile',
+      userId: USER_ID,
+      serviceName: SERVICE,
+      stateHash: hashState(STATE),
+      codeVerifier: null,
+      client: 'mobile',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await expect(service.consume(STATE, SERVICE)).resolves.toEqual({
+      userId: USER_ID,
+      serviceName: SERVICE,
+      encryptedCodeVerifier: null,
+      client: 'mobile',
+    });
   });
 
   it('uses a pessimistic lock when consuming a state', async () => {

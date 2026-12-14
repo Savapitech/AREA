@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { OauthStateService } from './oauth-state.service';
+import { OauthTicketService } from './oauth-ticket.service';
 import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import type { OAuthProvider } from './interfaces/oauth-provider.inteface';
 import type { ConsumedOAuthState } from './oauth-state.service';
+import type { OAuthClient } from './entities/oauth-state.entity';
 import {
   generateCodeChallenge,
   generateCodeVerifier,
@@ -32,6 +34,7 @@ export class OauthService {
     private readonly providerRegistry: OAuthProviderRegistry,
     private readonly tokenService: OAuthTokenService,
     private readonly connectionService: OAuthConnectionService,
+    private readonly ticketService?: OauthTicketService,
   ) {}
 
   /**
@@ -43,11 +46,13 @@ export class OauthService {
    *
    * @param userId - Authenticated AREA user ID.
    * @param serviceName - Registered OAuth provider name.
+   * @param client - Client surface initiating the flow ('web' or 'mobile').
    * @returns Provider authorization URL and temporary security values.
    */
   async connect(
     userId: string,
     serviceName: string,
+    client: OAuthClient = 'web',
   ): Promise<OAuthAuthorizationResult> {
     const provider = this.providerRegistry.get(serviceName);
 
@@ -59,7 +64,12 @@ export class OauthService {
       codeChallenge = generateCodeChallenge(codeVerifier);
     }
 
-    const state = await this.stateService.create(userId, serviceName, null);
+    const state = await this.stateService.create(
+      userId,
+      serviceName,
+      null,
+      client,
+    );
     const url = new URL(provider.authorizationUrl);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('client_id', provider.clientId);
@@ -80,6 +90,37 @@ export class OauthService {
       state,
       codeVerifier,
     };
+  }
+
+  /**
+   * Creates a single-use start ticket for a mobile OAuth connection.
+   * Verifies that the requested provider is registered before issuing the ticket.
+   */
+  async createMobileStartTicket(
+    userId: string,
+    serviceName: string,
+  ): Promise<string> {
+    this.providerRegistry.get(serviceName);
+    if (!this.ticketService) {
+      throw new Error('OauthTicketService is not configured');
+    }
+    return this.ticketService.create(userId, serviceName);
+  }
+
+  /**
+   * Redeems a mobile start ticket in the system browser and initializes
+   * the provider authorization flow with client='mobile'.
+   */
+  async startMobileConnection(
+    ticket: string,
+    serviceName: string,
+  ): Promise<OAuthAuthorizationResult> {
+    this.providerRegistry.get(serviceName);
+    if (!this.ticketService) {
+      throw new Error('OauthTicketService is not configured');
+    }
+    const consumed = await this.ticketService.consume(ticket, serviceName);
+    return this.connect(consumed.userId, consumed.serviceName, 'mobile');
   }
 
   /**
