@@ -21,6 +21,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response;
   }
 
+  /**
+   * Validates an AREA access token before storing it and updating the user.
+   *
+   * @param accessToken - Access token issued by the AREA backend.
+   * @throws Error When the token cannot authenticate an AREA user.
+   */
+  async function loginWithToken(accessToken: string) {
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Impossible de récupérer l'utilisateur");
+    }
+    const currentUser = await response.json();
+    localStorage.setItem('access_token', accessToken);
+    setUser(currentUser);
+  }
+
   async function login(email: string, password: string) {
     const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
       method: 'POST',
@@ -35,23 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await response.json();
-
-    localStorage.setItem('access_token', data.access_token);
-
-    const meResponse = await fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
-      headers: {
-        Authorization: `Bearer ${data.access_token}`,
-      },
-    });
-
-    if (!meResponse.ok) {
-      localStorage.removeItem('access_token');
-      throw new Error("Impossible de récupérer l'utilisateur");
-    }
-
-    const currentUser = await meResponse.json();
-
-    setUser(currentUser);
+    await loginWithToken(data.access_token);
   }
 
   function logout() {
@@ -101,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isAuthenticated: user !== null,
         login,
+        loginWithToken,
         register,
         logout,
       }}

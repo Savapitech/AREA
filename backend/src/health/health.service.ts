@@ -8,6 +8,7 @@ import { PollingSchedulerService } from '../hooks/polling-scheduler.service';
 import { OAuthProviderRegistry } from '../oauth/providers/oauth-provider.registry';
 import { RUNS_QUEUE } from '../queue/runs-queue';
 import type { HealthCheckDto, HealthDto } from './health.dto';
+import { ConfigService } from '@nestjs/config';
 
 /** Longest wait of one check, so the whole answer stays under a second. */
 export const CHECK_TIMEOUT_MS = 800;
@@ -65,6 +66,7 @@ export class HealthService {
     @InjectQueue(RUNS_QUEUE) private readonly queue: Queue,
     private readonly scheduler: PollingSchedulerService,
     private readonly providers: OAuthProviderRegistry,
+    private readonly config: ConfigService,
   ) {}
 
   async check(): Promise<HealthDto> {
@@ -85,6 +87,9 @@ export class HealthService {
       }),
       this.run('hooks', true, async () => this.checkHooks()),
       ...this.providers.all().map((name) => this.checkProvider(name)),
+      this.isGoogleConfigured()
+        ? this.checkProvider('google', 'https://oauth2.googleapis.com/token')
+        : Promise.resolve(notConfigured('google')),
     ]);
 
     checks.push(...this.providers.allUnavailable().map(notConfigured));
@@ -116,13 +121,16 @@ export class HealthService {
       : 'waiting for the first check';
   }
 
-  private async checkProvider(name: string): Promise<HealthCheckDto> {
+  private async checkProvider(
+    name: string,
+    expTokenUrl?: string,
+  ): Promise<HealthCheckDto> {
     const cached = this.providerCache.get(name);
     if (cached && Date.now() - cached.at < PROVIDER_CACHE_MS) {
       return cached.check;
     }
 
-    const { tokenUrl } = this.providers.get(name);
+    const tokenUrl = expTokenUrl ?? this.providers.get(name).tokenUrl;
     const check = await this.run(`oauth_${name}`, false, async () => {
       // Any HTTP answer, even an error status, proves the provider answers.
       await thirdPartyFetch(tokenUrl, {
@@ -161,6 +169,20 @@ export class HealthService {
         detail: describeFailure(error),
       };
     }
+  }
+
+  private isGoogleConfigured(): boolean {
+    const keys = [
+      'API_URL',
+      'FRONTEND_URL',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+    ];
+
+    return (
+      keys.every((key) => Boolean(this.config.get<string>(key)?.trim())) &&
+      (this.config.get<string>('BETTER_AUTH_SECRET')?.trim().length ?? 0) >= 32
+    );
   }
 }
 

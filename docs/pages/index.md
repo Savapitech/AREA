@@ -31,6 +31,7 @@ they rely on.
 | Know how long the server waits for a third party | @ref outgoing_calls |
 | Know which dependency is failing | @ref health_checks |
 | Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
+| Configure Google sign-in and understand account creation and linking | @ref google_authentication |
 | Know how third party tokens are encrypted and how encryption keys are managed | @ref token_encryption |
 | Back up the database and restore it | @ref backups |
 | Know why dependencies are scanned with Trivy | @ref dependency_scanning_selection |
@@ -80,6 +81,7 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage outgoing_calls
 - @subpage health_checks
 - @subpage oauth_lifecycle
+- @subpage google_authentication
 - @subpage token_encryption
 - @subpage backups
 - @subpage dependency_scanning_selection

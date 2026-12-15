@@ -207,8 +207,16 @@ function findDocumentationGaps(doc: OpenAPIObject): string[] {
     }
 
     for (const [status, response] of Object.entries<any>(spec.responses)) {
-      if (!response.description) gaps.push(`${key}: description of ${status}`);
-      if (!response.content && status !== '204') {
+      if (!response.description) {
+        gaps.push(`${key}: description of ${status}`);
+      }
+      const isRedirect = ['301', '302', '303', '307', '308'].includes(status);
+
+      if (isRedirect && !response.headers?.Location?.schema) {
+        gaps.push(`${key}: Location header of ${status}`);
+      }
+
+      if (!response.content && status !== '204' && !isRedirect) {
         gaps.push(`${key}: schema of ${status}`);
       }
     }
@@ -409,6 +417,10 @@ describe('OpenAPI Contract (OpenApiModule)', () => {
 
     try {
       expect(findDocumentationGaps(doc)).toEqual([]);
+      const completion = doc.paths['/auth/oidc/complete']?.post;
+      for (const status of ['201', '401', '409', '503']) {
+        expect(completion?.responses?.[status]).toBeDefined();
+      }
     } finally {
       await app.close();
     }

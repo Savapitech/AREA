@@ -23,6 +23,9 @@ OAuth connections are independent of AREA's JWT authentication system. The JWT
 identifies the AREA user, while OAuth tokens authorize requests to external
 services.
 
+Google OpenID Connect sign-in, account creation and linking are documented
+separately in @ref google_authentication.
+
 Provider configurations are managed through `OAuthProviderRegistry`, allowing
 services to be integrated without duplicating the authorization logic.
 

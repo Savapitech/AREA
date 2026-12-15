@@ -5,6 +5,8 @@
       "email": "Email address",
       "password": "Password",
       "submit": "Sign in",
+      "google": "Continue with Google",
+      "linkGoogle": "Sign in to link Google",
       "submitting": "Signing in...",
       "noAccount": "Don't have an account?",
       "registerLink": "Create an account"
@@ -35,7 +37,9 @@
       "invalidCredentials": "Invalid credentials or email not verified.",
       "invalidData": "The information you entered is invalid.",
       "network": "Unable to reach the server. Please try again later.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "googleLinkRequired": "An AREA account already uses this email. Sign in with its password to link Google.",
+      "googleLinkFailed": "Google account linking failed. Check the AREA account used or restart Google sign-in."
     },
     "confirm": {
       "loading": { "title": "Confirming...", "message": "Checking your link." },

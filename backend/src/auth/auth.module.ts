@@ -9,10 +9,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { readJwtSecret } from './jwt-secret';
+import { GoogleAuthController } from './google/google-auth.controller';
+import { GoogleAuthService } from './google/google-auth.service';
+import { ExternalIdentity } from '../users/entities/external-identity.entity';
+import { GoogleAuthCleanupService } from './google/google-auth-cleanup.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, EmailVerificationToken]),
+    TypeOrmModule.forFeature([User, EmailVerificationToken, ExternalIdentity]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -24,8 +28,14 @@ import { readJwtSecret } from './jwt-secret';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, EmailVerificationService, JwtAuthGuard],
+  controllers: [AuthController, GoogleAuthController],
+  providers: [
+    AuthService,
+    EmailVerificationService,
+    JwtAuthGuard,
+    GoogleAuthService,
+    GoogleAuthCleanupService,
+  ],
   exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}
