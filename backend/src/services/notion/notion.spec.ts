@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
 import { buildNotionOAuthProvider } from './notion';
 import { NotionModule } from './notion.module';
+import { NotionClient } from './notion.client';
 
 describe('buildNotionOAuthProvider', () => {
   it('builds the Notion OAuth provider from NOTION_CLIENT_ID, NOTION_CLIENT_SECRET, and API_URL', () => {
@@ -137,5 +138,151 @@ describe('NotionModule', () => {
     expect(oauthRegistry.allUnavailable()).toContain('notion');
 
     await moduleRef.close();
+  });
+});
+
+describe('NotionClient', () => {
+  const originalFetch = global.fetch;
+  let client: NotionClient;
+  let fetchSpy: jest.SpiedFunction<typeof fetch>;
+
+  const DATABASE_ID = 'd9824bdc-8445-4327-be8b-5b47500af6ce';
+  const DATA_SOURCE_ID = '3c90c3cc-0d44-4b50-8888-8dd25736052a';
+
+  beforeEach(() => {
+    global.fetch = originalFetch;
+    client = new NotionClient();
+    fetchSpy = jest.spyOn(global, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+    global.fetch = originalFetch;
+  });
+
+  function databaseResponse() {
+    return Response.json({
+      object: 'database',
+      data_sources: [{ id: DATA_SOURCE_ID, name: 'Tasks' }],
+    });
+  }
+
+  it('finds the data source of a database with Bearer authorization and a pinned version', async () => {
+    fetchSpy.mockResolvedValueOnce(databaseResponse());
+
+    await expect(client.getDataSourceId('token', DATABASE_ID)).resolves.toBe(
+      DATA_SOURCE_ID,
+    );
+
+    const [url, init] = fetchSpy.mock.calls[0];
+    const headers = new Headers(init?.headers);
+
+    expect(url).toBe(`https://api.notion.com/v1/databases/${DATABASE_ID}`);
+    expect(headers.get('Authorization')).toBe('Bearer token');
+    expect(headers.get('Notion-Version')).toBe('2025-09-03');
+  });
+
+  it('fails when a database has no data source', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({ object: 'database', data_sources: [] }),
+    );
+
+    await expect(client.getDataSourceId('token', DATABASE_ID)).rejects.toThrow(
+      'Notion database has no data source',
+    );
+  });
+
+  it('lists the newest pages of a database and maps their fields', async () => {
+    fetchSpy.mockResolvedValueOnce(databaseResponse()).mockResolvedValueOnce(
+      Response.json({
+        results: [
+          {
+            id: 'page-2',
+            url: 'https://www.notion.so/page-2',
+            created_time: '2026-12-15T10:00:00.000Z',
+            properties: {
+              Status: { type: 'select' },
+              Task: {
+                type: 'title',
+                title: [{ plain_text: 'Write ' }, { plain_text: 'the docs' }],
+              },
+            },
+          },
+          { id: 'page-1', properties: {} },
+        ],
+      }),
+    );
+
+    const pages = await client.getNewestPages('token', DATABASE_ID, 5);
+
+    expect(pages).toEqual([
+      {
+        id: 'page-2',
+        title: 'Write the docs',
+        url: 'https://www.notion.so/page-2',
+        createdTime: '2026-12-15T10:00:00.000Z',
+      },
+      { id: 'page-1', title: '', url: '', createdTime: '' },
+    ]);
+
+    const [url, init] = fetchSpy.mock.calls[1];
+
+    expect(url).toBe(
+      `https://api.notion.com/v1/data_sources/${DATA_SOURCE_ID}/query`,
+    );
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(init?.body as string)).toEqual({
+      sorts: [{ timestamp: 'created_time', direction: 'descending' }],
+      page_size: 5,
+    });
+  });
+
+  it('clamps the page size between 1 and 100 and encodes the ids in the path', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(databaseResponse())
+      .mockResolvedValueOnce(Response.json({ results: [] }))
+      .mockResolvedValueOnce(databaseResponse())
+      .mockResolvedValueOnce(Response.json({ results: [] }));
+
+    await client.getNewestPages('token', 'a/b?c', 1000);
+    await client.getNewestPages('token', DATABASE_ID, 0);
+
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      'https://api.notion.com/v1/databases/a%2Fb%3Fc',
+    );
+    expect(JSON.parse(fetchSpy.mock.calls[1][1]?.body as string)).toMatchObject(
+      { page_size: 100 },
+    );
+    expect(JSON.parse(fetchSpy.mock.calls[3][1]?.body as string)).toMatchObject(
+      { page_size: 1 },
+    );
+  });
+
+  it('reports the code and the message of a Notion error', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json(
+        {
+          object: 'error',
+          status: 404,
+          code: 'object_not_found',
+          message: 'Could not find database with ID: d9824bdc.',
+        },
+        { status: 404 },
+      ),
+    );
+
+    await expect(client.getDataSourceId('token', DATABASE_ID)).rejects.toThrow(
+      'Notion API error 404 (object_not_found): Could not find database with ID: d9824bdc.',
+    );
+  });
+
+  it('reports only the status when the error is not JSON', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response('Bad gateway', { status: 502 }),
+    );
+
+    await expect(client.getDataSourceId('token', DATABASE_ID)).rejects.toThrow(
+      /^Notion API error 502$/,
+    );
   });
 });
