@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Req, Res } from "@nestjs/common";
+import { Controller, Get, Post, Req, Res, HttpCode, HttpStatus, UnauthorizedException, UseGuards} from "@nestjs/common";
 import { toNodeHandler } from "better-auth/node";
 import { GoogleAuthService } from "./google-auth.service";
 import type { Request, Response } from "express";
@@ -7,10 +7,19 @@ import {
   ApiOkResponse,
   ApiResponse,
   ApiTags,
+  ApiBearerAuth,
+  ApiNoContentResponse,
 } from '@nestjs/swagger';
 import { AuthService } from "../auth.service";
 import { LoginResponseDto } from "../dto/auth-response.dto";
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { ApiErrorResponse } from '../../openapi/api-error-response.decorator';
 
+type GoogleLinkRequest = Request & {
+  user?: {
+    id: string;
+  };
+};
 
 @ApiTags('Auth')
 @Controller('auth/oidc')
@@ -79,5 +88,44 @@ export class GoogleAuthController {
   async complete(@Req() request: Request): Promise<LoginResponseDto> {
     const id = await this.googleAuthService.getIdentity(request);
     return this.authService.loginGoogle(id);
+  }
+
+  /**
+   * Links the verified Google identity to the authenticated AREA account.
+   *
+   * @param request - Request containing the AREA token and Google cookies.
+   * @throws UnauthorizedException When either authentication is invalid.
+   * @throws ConflictException When Google belongs to another AREA account.
+   */
+  @Post('link')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiNoContentResponse({
+    description: 'The Google identity is linked to the authenticated AREA user.',
+  })
+  @ApiErrorResponse(
+    HttpStatus.UNAUTHORIZED,
+    'A valid AREA token and a verified Google session are required.',
+    'Unauthorized',
+    'Invalid Google identity.',
+  )
+  @ApiErrorResponse(
+    HttpStatus.CONFLICT,
+    'The Google identity belongs to another AREA account.',
+    'This google account is already linked to another account.',
+  )
+  @ApiErrorResponse(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    'Google authentication is not configured.',
+    'Google authentication is not configured.',
+  )
+  async link(@Req() request: GoogleLinkRequest): Promise<void> {
+    if (!request.user) {
+      throw new UnauthorizedException();
+    }
+
+    const id = await this.googleAuthService.getIdentity(request);
+    await this.authService.linkGoogle(request.user.id, id);
   }
 }
