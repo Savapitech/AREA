@@ -13,7 +13,7 @@ history, the images or the logs.
 | Secret | Where | Created by |
 | ------ | ----- | ---------- |
 | `JWT_SECRET`, `OAUTH_TOKEN_ENCRYPTION_KEY` | `backend/.env`, readable by its owner only | `make setup`, 32 random bytes each (`openssl rand -hex 32`) |
-| `BETTER_AUTH_SECRET` | `backend/.env` | The developer, a random value of at least 32 characters for Google sign-in (see @ref google_authentication) |
+| `BETTER_AUTH_SECRET` | `backend/.env`, readable by its owner only | `make setup`, 32 random bytes (`openssl rand -hex 32`) for Google sign-in (see @ref google_authentication) |
 | OAuth client secrets, Discord bot token | `backend/.env` | The developer, from the GitHub, Discord and Google consoles |
 | PostgreSQL and Redis passwords | `backend/.env` and `docker-compose.yml` | Development values, the services are not published on the host |
 
@@ -82,7 +82,7 @@ To do it on the product started with `make up`:
 
 ```sh
 docker compose logs > all.log
-for key in JWT_SECRET OAUTH_TOKEN_ENCRYPTION_KEY GITHUB_CLIENT_SECRET DISCORD_CLIENT_SECRET DISCORD_BOT_TOKEN DB_PASSWORD; do
+for key in JWT_SECRET BETTER_AUTH_SECRET OAUTH_TOKEN_ENCRYPTION_KEY GITHUB_CLIENT_SECRET DISCORD_CLIENT_SECRET GOOGLE_CLIENT_SECRET DISCORD_BOT_TOKEN DB_PASSWORD; do
   value=$(grep "^$key=" backend/.env | cut -d= -f2-)
   [ -n "$value" ] && echo "$key: $(grep -cF "$value" all.log)"
 done

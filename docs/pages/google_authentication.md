@@ -25,6 +25,7 @@ credentials, not to the temporary Better Auth session.
 | `GOOGLE_CLIENT_ID` | `backend/.env` | Identifier of the Google OAuth web client |
 | `GOOGLE_CLIENT_SECRET` | `backend/.env` | Server-side client secret |
 | `BETTER_AUTH_SECRET` | `backend/.env` | Protects Better Auth cookies and OAuth state; use a random value of at least 32 characters |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `backend/.env` | PostgreSQL connection shared with TypeORM; Better Auth uses its own pool |
 | `API_URL` | Public backend configuration | Public base URL used for the Google callback |
 | `FRONTEND_URL` | Public frontend configuration | Trusted origin for browser requests and return URLs |
 | `VITE_API_URL` | Frontend build configuration | Backend address used by the web client |
@@ -47,12 +48,14 @@ The provider redirect URI is the backend endpoint. The web return page is
 proxy reserved for `/auth` in `frontend/vite.config.ts`.
 
 Google credentials and `BETTER_AUTH_SECRET` are never frontend variables.
-Generate a secret locally, for example with `openssl rand -base64 32`, and keep
-it in `backend/.env` (see @ref secrets).
+`make setup` generates `BETTER_AUTH_SECRET` with `openssl rand -hex 32` when
+it is empty and preserves existing values in `backend/.env` (see @ref secrets).
 
 Better Auth is initialized on the first Google request and reused afterwards.
 Missing or blank settings, or a secret shorter than 32 characters, produce HTTP
 503 on the Google endpoints. They do not prevent the backend from starting.
+`/health` reports `oauth_google` as an optional dependency, including when it
+is not configured. Configured providers are checked at most every 30 seconds.
 
 After changing credentials, recreate the backend container so that it receives
 the new environment. After source changes, rebuild the affected image:
@@ -178,7 +181,8 @@ npm run build
 | Test file | Coverage |
 | --------- | -------- |
 | `backend/src/auth/auth.google.spec.ts` | Creation rules, transaction failures, unique-conflict recovery and explicit linking |
-| `backend/src/auth/google/google-auth.service.spec.ts` | Lazy configuration, verified email and correct Google account selection |
+| `backend/src/auth/google/google-auth.service.spec.ts` | Lazy PostgreSQL pool configuration, verified email and correct Google account selection |
+| `backend/src/auth/google/google-auth-cleanup.service.spec.ts` | Periodic cleanup, SQL failure handling, overlapping sweeps and shutdown |
 | `backend/src/auth/google/google-auth.controller.spec.ts` | HTTP forwarding, cookies, redirects, real AREA JWT guard and forged request fields |
 | `frontend/src/pages/loginPage.test.tsx` | Local login, Google start, pending requests and unsafe authorization URLs |
 | `frontend/src/pages/googleCallbackPage.test.tsx` | Completion, token validation, provider cancellation, StrictMode and explicit local linking |
@@ -207,17 +211,20 @@ access tokens in test evidence.
 
 ## 8. Current limits
 
-- Better Auth has no persistent database adapter in this integration. Its
-  internal users and accounts are held in process memory; AREA's users and
-  identities are persisted in PostgreSQL.
-- The Google callback and completion/linking requests must reach the same
-  backend instance. A restart during the flow requires another Google sign-in.
-  Multiple backend instances need an explicit shared-state design.
+- Better Auth persists its internal users, accounts, sessions and verification
+  records in PostgreSQL, in `ba_users`, `ba_accounts`, `ba_sessions` and
+  `ba_verifications`. TypeORM migrations create these tables; the application
+  does not invoke the Better Auth migrator.
+- Backend replicas share this database. Every replica must use the same
+  `BETTER_AUTH_SECRET`, public URLs and Google OAuth configuration so that a
+  flow can continue after a restart or on another replica.
 - The temporary session and cookie cache are configured for five minutes. The
   implementation must not be used as a permanent AREA session mechanism.
-- The internal memory adapter also holds provider account data. Disabling the
-  account cookie does not make the implementation a store for long-lived
-  delegated Google credentials.
+- Expired database sessions and verification records are removed at startup
+  and every hour. Cleanup failures are logged without connection details and
+  retried at the next interval. Internal users and accounts remain persistent.
+- Better Auth account records may contain provider tokens. Disabling the
+  account cookie does not prevent database storage of those credentials.
 - AREA logout removes its local token and authentication context. It does not
   sign the browser out of Google, revoke Google consent, or remove the persistent
   association. A subsequent Google sign-in can therefore be fast.
