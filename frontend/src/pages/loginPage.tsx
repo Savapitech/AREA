@@ -11,7 +11,10 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const { login, isAuthenticated, loading: authLoading } = useAuth();
   const location = useLocation();
-  const loginState = location.state as { from?: string; googleLinkPending?: boolean;} | null;
+  const loginState = location.state as {
+    from?: string;
+    googleLinkPending?: boolean;
+  } | null;
   const from = loginState?.from ?? '/';
   const googleLinkPending = loginState?.googleLinkPending === true;
   const navigate = useNavigate();
@@ -26,10 +29,8 @@ export function LoginPage() {
     setGoogleLoading(true);
 
     try {
-      const callbackURL = new URL(
-        '/google/callback',
-        window.location.origin,
-      ).href;
+      const callbackURL = new URL('/google/callback', window.location.origin)
+        .href;
 
       const response = await fetch(
         `${import.meta.env.VITE_API_URL}/auth/oidc/sign-in/social`,
@@ -64,7 +65,7 @@ export function LoginPage() {
     }
   }
 
- const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (loading || googleLoading || authLoading) return;
     setError(null);
@@ -94,7 +95,13 @@ export function LoginPage() {
       }
       navigate(from, { replace: true });
     } catch {
-      setError(t(localLoginSucceeded ? 'auth.errors.googleLinkFailed' : 'auth.errors.invalidCredentials',),);
+      setError(
+        t(
+          localLoginSucceeded
+            ? 'auth.errors.googleLinkFailed'
+            : 'auth.errors.invalidCredentials',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -143,7 +150,11 @@ export function LoginPage() {
             {error}
           </p>
         )}
-        <button type='submit' className='btn btn-primary' disabled={loading || googleLoading || authLoading}>
+        <button
+          type='submit'
+          className='btn btn-primary'
+          disabled={loading || googleLoading || authLoading}
+        >
           {loading ? t('auth.login.submitting') : t('auth.login.submit')}
         </button>
 
@@ -158,8 +169,6 @@ export function LoginPage() {
           </button>
         )}
       </form>
-
-      
 
       <p className='card_footer'>
         {t('auth.login.noAccount')}{' '}

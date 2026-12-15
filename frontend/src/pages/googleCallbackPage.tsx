@@ -43,10 +43,7 @@ export function GoogleCallbackPage() {
 
         const data = await response.json();
 
-        if (
-          typeof data.access_token !== 'string' ||
-          !data.access_token
-        ) {
+        if (typeof data.access_token !== 'string' || !data.access_token) {
           throw new Error('Missing AREA access token.');
         }
 
@@ -71,9 +68,7 @@ export function GoogleCallbackPage() {
   return (
     <div>
       <h1>{t('auth.login.title')}</h1>
-      <p role={currentStatus === 'loading' ? 'status' : 'alert'}>
-        {message}
-      </p>
+      <p role={currentStatus === 'loading' ? 'status' : 'alert'}>{message}</p>
 
       {currentStatus !== 'loading' && (
         <Link
