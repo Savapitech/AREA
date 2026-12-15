@@ -35,6 +35,7 @@ copy_example backend/.env
 copy_example frontend/.env
 
 fill_if_empty backend/.env JWT_SECRET "$(openssl rand -hex 32)"
+fill_if_empty backend/.env BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
 fill_if_empty backend/.env OAUTH_TOKEN_ENCRYPTION_KEY "$(openssl rand -hex 32)"
 chmod 600 backend/.env
 
@@ -51,5 +52,10 @@ for service in github discord; do
 done
 if is_empty backend/.env DISCORD_BOT_TOKEN; then
   echo "optional: set DISCORD_BOT_TOKEN in backend/.env for the Discord nodes"
+fi
+if is_empty backend/.env GOOGLE_CLIENT_ID ||
+   is_empty backend/.env GOOGLE_CLIENT_SECRET; then
+  echo "optional: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in" \
+    "backend/.env, with the callback $api_url/auth/oidc/callback/google"
 fi
 echo "ready: make up"
