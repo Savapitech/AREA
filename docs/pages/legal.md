@@ -171,6 +171,8 @@ applies as soon as real users have an account.
 | ---- | --- | ----- | -------- |
 | Email, password | Account and login | `users`; the password is hashed with bcrypt, never stored in clear | Until the account is deleted |
 | Email verification codes | Confirm the email | `email_verification_tokens`, hashed | Until used or expired |
+| Google provider identifier | Associate Google sign-in with an AREA user | `external_identities`; no Google password | Until the AREA user is deleted; see @ref google_authentication |
+| Better Auth Google profile and provider account data | Complete Google sign-in | Backend process memory; not `service_subscriptions` | Internal records are lost on process restart; the browser session is configured for five minutes |
 | OAuth tokens of GitHub and Discord | Act for the user | `service_subscriptions`, encrypted with AES-256-GCM (see @ref token_encryption) | Until the user disconnects the service; they are then deleted and revoked at the provider |
 | Workflows | The automation of the user | `workflows`, `nodes`, `edges` | Until the user deletes them |
 | Runs and their results | History of what ran | `runs`, `node_results`: may contain the content read from GitHub or Discord, an issue title or a message | Until the workflow is deleted |
@@ -178,12 +180,16 @@ applies as soon as real users have an account.
 
 **Third parties that receive data.** GitHub and Discord, only what the
 workflows of the user send them. The mail server, the email address of the
-user. Google, the IP address of a phone, when the mobile app downloads the
-Montserrat font on its first start (package `google_fonts`).
+user. Google receives browser requests during Google sign-in and returns the
+verified identity to the backend (see @ref google_authentication). Google also
+receives the IP address of a phone when the mobile app downloads the Montserrat
+font on its first start (package `google_fonts`).
 
 **Cookies and storage.** The server sets two cookies during an OAuth
 connection, `area_oauth_state` and `area_oauth_pkce`, for 10 minutes, to
-protect the connection. The web client stores the access token in
+protect the connection. Google sign-in uses separate Better Auth cookies with
+the prefix `area-google`, including OAuth state and a temporary session whose
+lifetime and encrypted cache are configured for five minutes. The web client stores the access token in
 `localStorage`, the mobile client in the secure storage of the phone. They
 are all needed for the product to work and none of them tracks the user, so
 no consent banner is needed. There is no analytics and no advertising.

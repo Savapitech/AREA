@@ -13,7 +13,8 @@ history, the images or the logs.
 | Secret | Where | Created by |
 | ------ | ----- | ---------- |
 | `JWT_SECRET`, `OAUTH_TOKEN_ENCRYPTION_KEY` | `backend/.env`, readable by its owner only | `make setup`, 32 random bytes each (`openssl rand -hex 32`) |
-| OAuth client secrets, Discord bot token | `backend/.env` | The developer, from the GitHub and Discord consoles |
+| `BETTER_AUTH_SECRET` | `backend/.env` | The developer, a random value of at least 32 characters for Google sign-in (see @ref google_authentication) |
+| OAuth client secrets, Discord bot token | `backend/.env` | The developer, from the GitHub, Discord and Google consoles |
 | PostgreSQL and Redis passwords | `backend/.env` and `docker-compose.yml` | Development values, the services are not published on the host |
 
 - `.env` files are ignored by git (`**/.env`), and by Docker
@@ -25,6 +26,11 @@ history, the images or the logs.
   `JWT_SECRET`, or an encryption key that is not 64 hexadecimal characters,
   stops it at once with a message naming the variable, never its value.
 - The continuous integration generates its own values with `make setup`.
+
+Google sign-in additionally needs `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` from the Google OAuth web client. Its settings are read
+on the first Google request: missing Google configuration returns HTTP 503 on
+those endpoints without preventing local AREA authentication from starting.
 
 ## 2. Secret scanning
 

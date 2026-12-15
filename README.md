@@ -45,6 +45,29 @@ after pulling. It creates three files, all ignored by git:
 
 Every variable is described in the matching `.env.example`.
 
+## Signing in with Google
+
+Create a Google OAuth **Web application** client with redirect URI
+`http://localhost:3000/auth/oidc/callback/google`. Set `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET` and a random `BETTER_AUTH_SECRET` of at least 32
+characters in `backend/.env`, then rebuild and start:
+
+```sh
+docker compose up -d --build backend frontend
+```
+
+Select **Continue with Google** on the login page. An unknown email creates a
+verified passwordless AREA account. If a local account already uses that email,
+the client asks for its password before explicitly linking Google. Later sign-in
+uses the saved association. Missing Google configuration leaves local login
+available and returns HTTP 503 on Google endpoints.
+
+The frontend return page is `/google/callback`; the provider redirect URI above
+is the backend endpoint. Google sign-in does not connect Gmail or Calendar.
+The current flow requires one backend instance because Better Auth's temporary
+account state is in memory. Details and linking rules:
+[Google authentication](docs/pages/google_authentication.md).
+
 ## Connecting third party services
 
 GitHub and Discord are connected with OAuth 2.0. Without their client

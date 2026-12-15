@@ -16,8 +16,9 @@ least 5 services, half of them through OAuth 2.0, and 10 Actions and REActions.
 | Telegram | Bot token | The bot receives a message | Send a message |
 | Reachy Mini | Address of the robot on the local network | An NFC tag is scanned; speech is detected, with its direction; a face is detected; the robot is picked up or shaken | Play an emotion or a dance; play a sound; turn the head towards a direction; wake up or go to sleep |
 
-Google also provides the OpenID Connect login of the users: one Google
-connection serves the login, Gmail and Google Calendar.
+Google also provides OpenID Connect login (see @ref google_authentication).
+Signing in identifies the AREA user; delegated access to Gmail or Google
+Calendar requires separate service connections and permissions.
 
 ## Conditions
 
