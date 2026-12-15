@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
+import { Pool } from 'pg';
 import { createGoogleAuth } from './google-auth.config';
 import { GoogleAuthService } from './google-auth.service';
 
@@ -17,13 +18,35 @@ const CONFIG = {
   GOOGLE_CLIENT_SECRET: 'test-client-secret',
 };
 
+const DB_CONFIG = {
+  DB_HOST: 'localhost',
+  DB_PORT: '5432',
+  DB_USER: 'test-user',
+  DB_PASSWORD: 'test-password',
+  DB_NAME: 'test-database',
+};
+
+const services: GoogleAuthService[] = [];
+
+function createService(config: ConfigService): GoogleAuthService {
+  const service = new GoogleAuthService(config);
+  services.push(service);
+  return service;
+}
+
+afterEach(async () => {
+  await Promise.all(
+    services.splice(0).map((service) => service.onModuleDestroy()),
+  );
+});
+
 describe('GoogleAuthService configuration', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('can be constructed without Google settings and refuses Google requests with 503', async () => {
     const config = new ConfigService();
     const get = jest.spyOn(config, 'get').mockReturnValue(undefined);
-    const service = new GoogleAuthService(config);
+    const service = createService(config);
 
     expect(get).not.toHaveBeenCalled();
     expect(createGoogleAuth).not.toHaveBeenCalled();
@@ -37,7 +60,9 @@ describe('GoogleAuthService configuration', () => {
   it('creates one shared Better Auth instance on first use', () => {
     const auth = { api: {} };
     (createGoogleAuth as jest.Mock).mockReturnValue(auth);
-    const service = new GoogleAuthService(new ConfigService(CONFIG));
+    const service = createService(
+      new ConfigService({ ...CONFIG, ...DB_CONFIG }),
+    );
 
     expect(createGoogleAuth).not.toHaveBeenCalled();
     expect(service.getAuth()).toBe(auth);
@@ -49,19 +74,29 @@ describe('GoogleAuthService configuration', () => {
       CONFIG.BETTER_AUTH_SECRET,
       CONFIG.GOOGLE_CLIENT_ID,
       CONFIG.GOOGLE_CLIENT_SECRET,
+      expect.any(Pool),
     );
+    const pool = (createGoogleAuth as jest.Mock).mock.calls[0][5] as Pool;
+    expect(pool.options).toMatchObject({
+      host: DB_CONFIG.DB_HOST,
+      port: 5432,
+      user: DB_CONFIG.DB_USER,
+      password: DB_CONFIG.DB_PASSWORD,
+      database: DB_CONFIG.DB_NAME,
+      connectionTimeoutMillis: 10_000,
+    });
   });
 
   it.each(Object.keys(CONFIG))('refuses a blank %s setting', (key) => {
     const config = new ConfigService({ ...CONFIG, [key]: '   ' });
-    const service = new GoogleAuthService(config);
+    const service = createService(config);
 
     expect(() => service.getAuth()).toThrow(ServiceUnavailableException);
     expect(createGoogleAuth).not.toHaveBeenCalled();
   });
 
   it('refuses a secret shorter than 32 characters', () => {
-    const service = new GoogleAuthService(
+    const service = createService(
       new ConfigService({ ...CONFIG, BETTER_AUTH_SECRET: 'a'.repeat(31) }),
     );
 
@@ -84,7 +119,7 @@ describe('GoogleAuthService.getIdentity', () => {
     (createGoogleAuth as jest.Mock).mockReturnValue({
       api: { getSession, listUserAccounts },
     });
-    service = new GoogleAuthService(new ConfigService(CONFIG));
+    service = createService(new ConfigService({ ...CONFIG, ...DB_CONFIG }));
     getSession.mockResolvedValue({
       user: {
         id: 'better-auth-user',

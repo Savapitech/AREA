@@ -13,7 +13,6 @@ import {
   DiscordMessageKeywordAction,
   DiscordSendMessageReaction,
 } from './discord.nodes';
-import { GoogleAuthService } from '../../auth/google/google-auth.service';
 
 function requestUrl(input: string | URL | Request): string {
   if (typeof input === 'string') {
@@ -538,9 +537,7 @@ describe('DiscordModule', () => {
         NodesModule,
         DiscordModule,
       ],
-    }).overrideProvider(GoogleAuthService)
-      .useValue({ auth: { handler: jest.fn() } })
-      .compile();
+    }).compile();
 
     await moduleRef.init();
     return moduleRef;

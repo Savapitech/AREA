@@ -43,7 +43,6 @@ import { WorkflowKeyPathValidator } from '../workflows/validators/workflow-key-p
 import { WorkflowStructureValidator } from '../workflows/validators/workflow-structure.validator';
 import { OpenApiModule } from './openapi.module';
 import { OpenApiService } from './openapi.service';
-import { GoogleAuthService } from '../auth/google/google-auth.service';
 
 type HttpMethod =
   'get' | 'post' | 'put' | 'delete' | 'patch' | 'options' | 'head';
@@ -373,8 +372,7 @@ async function createTestApp(extraControllers: Type<unknown>[] = []) {
       ...nonDbImports,
     ],
     controllers: extraControllers,
-  }).overrideProvider(GoogleAuthService)
-    .useValue({ auth: { handler: jest.fn() } })
+  })
     .overrideProvider(DataSource)
     .useValue(fakeDataSource)
     .overrideProvider(getDataSourceToken())
@@ -419,6 +417,10 @@ describe('OpenAPI Contract (OpenApiModule)', () => {
 
     try {
       expect(findDocumentationGaps(doc)).toEqual([]);
+      const completion = doc.paths['/auth/oidc/complete']?.post;
+      for (const status of ['201', '401', '409', '503']) {
+        expect(completion?.responses?.[status]).toBeDefined();
+      }
     } finally {
       await app.close();
     }
