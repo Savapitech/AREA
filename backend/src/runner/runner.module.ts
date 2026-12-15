@@ -14,6 +14,7 @@ import { DiscordModule } from '../services/discord/discord.module';
 import { GithubModule } from '../services/github/github.module';
 import { TelegramModule } from '../services/telegram/telegram.module';
 import { NotionModule } from '../services/notion/notion.module';
+import { SpotifyModule } from '../services/spotify/spotify.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { NotionModule } from '../services/notion/notion.module';
     GithubModule,
     TelegramModule,
     NotionModule,
+    SpotifyModule,
   ],
   providers: [RunProcessor, RunExecutor],
 })
