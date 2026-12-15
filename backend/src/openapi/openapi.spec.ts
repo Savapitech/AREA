@@ -43,6 +43,7 @@ import { WorkflowKeyPathValidator } from '../workflows/validators/workflow-key-p
 import { WorkflowStructureValidator } from '../workflows/validators/workflow-structure.validator';
 import { OpenApiModule } from './openapi.module';
 import { OpenApiService } from './openapi.service';
+import { GoogleAuthService } from '../auth/google/google-auth.service';
 
 type HttpMethod =
   'get' | 'post' | 'put' | 'delete' | 'patch' | 'options' | 'head';
@@ -207,8 +208,16 @@ function findDocumentationGaps(doc: OpenAPIObject): string[] {
     }
 
     for (const [status, response] of Object.entries<any>(spec.responses)) {
-      if (!response.description) gaps.push(`${key}: description of ${status}`);
-      if (!response.content && status !== '204') {
+      if (!response.description) {
+        gaps.push(`${key}: description of ${status}`);
+      }
+      const isRedirect = ['301', '302', '303', '307', '308'].includes(status);
+
+      if (isRedirect && !response.headers?.Location?.schema) {
+        gaps.push(`${key}: Location header of ${status}`);
+      }
+
+      if (!response.content && status !== '204' && !isRedirect) {
         gaps.push(`${key}: schema of ${status}`);
       }
     }
@@ -364,7 +373,8 @@ async function createTestApp(extraControllers: Type<unknown>[] = []) {
       ...nonDbImports,
     ],
     controllers: extraControllers,
-  })
+  }).overrideProvider(GoogleAuthService)
+    .useValue({ auth: { handler: jest.fn() } })
     .overrideProvider(DataSource)
     .useValue(fakeDataSource)
     .overrideProvider(getDataSourceToken())

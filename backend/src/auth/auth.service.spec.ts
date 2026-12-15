@@ -60,6 +60,7 @@ describe('AuthService.login', () => {
     const jwt = { signAsync: async () => 'token' };
     service = new AuthService(
       usersRepository as never,
+      {} as never,
       emailVerification as never,
       jwt as never,
     );
@@ -145,6 +146,7 @@ describe('AuthService.register', () => {
     };
     service = new AuthService(
       usersRepository as never,
+      {} as never,
       { sendVerificationEmail } as never,
       {} as never,
     );

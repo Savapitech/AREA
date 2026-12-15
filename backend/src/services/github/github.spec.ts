@@ -19,6 +19,8 @@ import {
   GithubPullRequestOpenedAction,
   GithubReleasePublishedAction,
 } from './github.nodes';
+import { GoogleAuthService } from '../../auth/google/google-auth.service';
+
 
 function requestUrl(input: string | URL | Request): string {
   if (typeof input === 'string') {
@@ -923,7 +925,9 @@ describe('GithubModule', () => {
         NodesModule,
         GithubModule,
       ],
-    }).compile();
+    }).overrideProvider(GoogleAuthService)
+      .useValue({ auth: { handler: jest.fn() } })
+      .compile()
 
     await moduleRef.init();
     return moduleRef;
