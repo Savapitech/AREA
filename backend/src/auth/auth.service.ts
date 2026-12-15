@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, QueryFailedError, Repository } from 'typeorm';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
 import { EmailVerificationService } from './email-verification.service';
@@ -16,7 +16,6 @@ import { JwtService } from '@nestjs/jwt';
 import { ExternalIdentity } from '../users/entities/external-identity.entity';
 import { GoogleIdentity } from './google/google-auth.service';
 import { LoginResponseDto } from './dto/auth-response.dto';
-import { identity } from 'rxjs';
 
 const DUMMY_HASH =
   '$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO';
@@ -108,26 +107,47 @@ export class AuthService {
 
 
   /**
-   * Logs in an AREA user through an existing Google identity.
+   * Logs in or creates an AREA user through a verified Google identity.
+   *
+   * Resolves concurrent creation attempts using the Google identity.
    *
    * @param identity - Google identity verified by GoogleAuthService.
    * @returns AREA access token valid for one hour.
-   * @throws UnauthorizedException When no verified AREA account is linked.
+   * @throws ConflictException When explicit account linking is required.
+   * @throws UnauthorizedException When the AREA account is not verified.
    */
   async loginGoogle(identity: GoogleIdentity): Promise<LoginResponseDto> {
-    const extIdentity = await this.externalIdentityRepository.findOne({
-      where: 
-        {provider: 'google', providerUserId: identity.providerUserId,},
-      relations: {
-        user: true,
-      },
-    });
+    let user: User;
 
-    if (!extIdentity || !extIdentity.user.emailVerifiedAt) {
+    try {
+      user = await this.findOrCreateGoogleUser(identity);
+    } catch (error: unknown) {
+      if (!(error instanceof QueryFailedError) || !('code' in error.driverError) ||
+          error.driverError.code !== '23505') {
+        throw error;
+      }
+      const extIdentity = await this.externalIdentityRepository.findOne({
+        where: { 
+          provider: 'google',
+          providerUserId: identity.providerUserId,
+        },
+        relations: {
+          user: true,
+        },
+      });
+
+      if (!extIdentity) {
+        throw new ConflictException('Try again or log in to your existing account.');
+      }
+
+      user = extIdentity.user;
+    }
+
+    if (!user.emailVerifiedAt) {
       throw new UnauthorizedException('Invalid Credentials');
     }
 
-    const accessToken = await this.jwtService.signAsync({ sub: extIdentity.user.id });
+    const accessToken = await this.jwtService.signAsync({ sub: user.id });
 
     return {
       access_token: accessToken,
