@@ -12,6 +12,7 @@ import { RunExecutor } from './run-executor';
 import { RunProcessor } from './run.processor';
 import { DiscordModule } from '../services/discord/discord.module';
 import { GithubModule } from '../services/github/github.module';
+import { TelegramModule } from '../services/telegram/telegram.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { GithubModule } from '../services/github/github.module';
     LogicModule,
     DiscordModule,
     GithubModule,
+    TelegramModule,
   ],
   providers: [RunProcessor, RunExecutor],
 })

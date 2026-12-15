@@ -76,7 +76,7 @@ To do it on the product started with `make up`:
 
 ```sh
 docker compose logs > all.log
-for key in JWT_SECRET OAUTH_TOKEN_ENCRYPTION_KEY GITHUB_CLIENT_SECRET DISCORD_CLIENT_SECRET DISCORD_BOT_TOKEN DB_PASSWORD; do
+for key in JWT_SECRET OAUTH_TOKEN_ENCRYPTION_KEY GITHUB_CLIENT_SECRET DISCORD_CLIENT_SECRET DISCORD_BOT_TOKEN TELEGRAM_BOT_TOKEN DB_PASSWORD; do
   value=$(grep "^$key=" backend/.env | cut -d= -f2-)
   [ -n "$value" ] && echo "$key: $(grep -cF "$value" all.log)"
 done
