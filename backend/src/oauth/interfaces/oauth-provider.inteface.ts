@@ -27,6 +27,10 @@ export interface OAuthProvider {
 
   authorizationParams?: Record<string, string>;
 
+  tokenAuthMethod?: 'client_secret_post' | 'client_secret_basic';
+
+  tokenRequestFormat?: 'form' | 'json';
+
   revocationUrl?: string;
   revokeToken?: (
     token: string,
