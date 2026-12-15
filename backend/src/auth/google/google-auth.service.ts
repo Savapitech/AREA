@@ -1,8 +1,10 @@
-import { Injectable, UnauthorizedException, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, UnauthorizedException, ServiceUnavailableException,
+  Logger, type OnModuleDestroy } from "@nestjs/common";
 import { createGoogleAuth } from "./google-auth.config";
 import { ConfigService } from "@nestjs/config";
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
+import { Pool } from 'pg';
 
 export interface GoogleIdentity {
   providerUserId: string;
@@ -16,10 +18,16 @@ export interface GoogleIdentity {
  * existing authentication system.
  */
 @Injectable()
-export class GoogleAuthService {
+export class GoogleAuthService implements OnModuleDestroy{
   private auth: ReturnType<typeof createGoogleAuth> | null = null;
- 
+  private readonly logger = new Logger(GoogleAuthService.name);
+  private pool : Pool | null = null;
+
   constructor(private readonly config: ConfigService) {}
+
+  async onModuleDestroy(): Promise<void> {
+    await this.pool?.end();
+  }
 
   /**
    * Returns the Google authentication instance, creating it on first use.
@@ -43,7 +51,20 @@ export class GoogleAuthService {
       throw new ServiceUnavailableException('Google authentication is not configured.',);
     }
 
-    this.auth = createGoogleAuth(apiUrl, frontUrl, secret, clientId, clientSecret);
+    this.pool = new Pool({
+      host: this.config.getOrThrow<string>('DB_HOST'),
+      port: Number(this.config.getOrThrow<string>('DB_PORT')),
+      user: this.config.getOrThrow<string>('DB_USER'),
+      password: this.config.getOrThrow<string>('DB_PASSWORD'),
+      database: this.config.getOrThrow<string>('DB_NAME'),
+      connectionTimeoutMillis: 10_000,
+    });
+
+    this.pool.on('error', () => {
+      this.logger.error('Google auth database connection failed');
+    });
+
+    this.auth = createGoogleAuth(apiUrl, frontUrl, secret, clientId, clientSecret, this.pool);
     return this.auth;
   }
 

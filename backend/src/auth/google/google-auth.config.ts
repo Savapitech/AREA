@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import type { Pool } from 'pg';
 
 /**
  * Creates the Better Auth instance dedicated to Google authentication.
@@ -11,12 +12,22 @@ import { betterAuth } from 'better-auth';
  * @returns The configured Better Auth instance.
  */
 export function createGoogleAuth(apiUrl: string, frontendUrl: string,
-              secret: string, clientId: string, clientSecret: string) {
+              secret: string, clientId: string, clientSecret: string, database: Pool) {
   return betterAuth({
+    database,
     baseURL: apiUrl,
     basePath: '/auth/oidc',
     secret,
     trustedOrigins: [frontendUrl],
+
+    user: {
+      modelName: 'ba_users',
+    },
+
+    verification: {
+      modelName: 'ba_verifications',
+    },
+
     emailAndPassword: {
       enabled: false,
     },
@@ -28,6 +39,7 @@ export function createGoogleAuth(apiUrl: string, frontendUrl: string,
     },
 
     session: {
+      modelName: 'ba_sessions',
       expiresIn: 300,
       cookieCache: {
         enabled: true,
@@ -37,6 +49,7 @@ export function createGoogleAuth(apiUrl: string, frontendUrl: string,
     },
 
     account: {
+      modelName: 'ba_accounts',
       storeAccountCookie: false,
       storeStateStrategy: 'cookie',
       accountLinking: {
