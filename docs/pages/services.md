@@ -51,3 +51,48 @@ gives. It is the only service whose address comes from the user, so this
 address is validated before any call.
 
 - [Reachy Mini REST API](https://huggingface.co/docs/reachy_mini/main/API/rest-api)
+
+## Telegram
+
+Telegram is connected with the token of one bot of the server, created with
+[\@BotFather](https://t.me/BotFather) and written in `TELEGRAM_BOT_TOKEN`. The
+user connects nothing: the services page shows *no connection needed*.
+
+| Node | Parameters | Keys |
+| ---- | ---------- | ---- |
+| `telegram.message_received` (Action) | `chatId`; `keyword`, optional, case-insensitive | `id`, `text`, `from`, `chatId`, `date` |
+| `telegram.send_message` (REAction) | `chatId`, `text` (4096 characters at most) | `id`, `text`, `chatId`, `date` |
+
+A chat ID is a number: the ID of a user, or a negative number for a group.
+To find it, send a message to the bot, then open
+`https://api.telegram.org/bot<token>/getUpdates`: the ID is `message.chat.id`.
+
+**How the Action reads the messages.** A bot cannot read the history of a
+chat, it only receives updates. The Action calls `getUpdates` with an offset
+of -100: Telegram returns the last 100 updates of the bot and confirms none
+of them, so every workflow that polls the bot sees the same messages. Each
+Action keeps the messages of its chat that a bot did not send, and the
+polling state removes the ones already seen. The Actions of one poll share a
+single call to Telegram.
+
+**The text is sent as is**, without `parse_mode`: a value from a key path
+that contains HTML or Markdown is shown, never interpreted.
+
+### Limits
+
+- A message is missed when the bot receives more than 100 updates, in all
+  its chats, between two polls of one minute. Telegram keeps an update for
+  24 hours at most.
+- In a group, the bot only receives the commands and the messages that
+  mention it. To trigger on every message, turn off its privacy mode:
+  `/setprivacy` with \@BotFather, then add the bot to the group again.
+- The bot is read with `getUpdates`: no webhook may be set on it, and no
+  other program may read its updates.
+- The token is part of the URL of every call. The errors of the client never
+  contain the URL, and a test checks that no error message contains the
+  token.
+- **Any user can enter any chat ID**, so a workflow can read or write in a
+  chat of the bot that belongs to someone else. Discord has the same limit
+  with its channels. The fix is to link a chat to a user: a link
+  `https://t.me/<bot>?start=<one-time code>` that the bot receives as
+  `/start <code>`, and the nodes then accept only the chats of their user.
