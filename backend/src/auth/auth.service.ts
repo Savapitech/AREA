@@ -208,4 +208,43 @@ export class AuthService {
       return savedUser;
     });
   }
+
+  /**
+   * Links a verified Google identity to an authenticated AREA user.
+   *
+   * Repeated requests preserve the existing association.
+   *
+   * @param userId - AREA user identifier obtained from the validated JWT.
+   * @param identity - Google identity verified by GoogleAuthService.
+   * @throws UnauthorizedException When the AREA account is not verified.
+   * @throws ConflictException When Google is linked to another AREA account.
+   */
+
+  async linkGoogle(userId: string, identity: GoogleIdentity): Promise<void> {
+    const user = await this.usersRepository.findOne({
+      where: {id: userId},
+    });
+
+    if (!user || !user.emailVerifiedAt) {
+      throw new UnauthorizedException('Invalid Credentials');
+    }
+
+    await this.externalIdentityRepository.createQueryBuilder().insert().into(ExternalIdentity)
+      .values({
+        userId: user.id,
+        provider: 'google',
+        providerUserId: identity.providerUserId,
+      }).orIgnore().execute();
+
+    const extIdentity = await this.externalIdentityRepository.findOne({
+      where: {
+        provider: 'google',
+        providerUserId: identity.providerUserId,
+      },
+    });
+
+    if (!extIdentity || extIdentity.userId !== user.id) {
+      throw new ConflictException('This google account is already linked to another account.');
+    }
+  }
 }
