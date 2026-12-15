@@ -10,12 +10,14 @@ import { ConfirmPage } from '../pages/confirmPage';
 import { WorkflowsPage } from '../pages/workflowPage';
 import { BuilderPage } from '../pages/builderPage';
 import { ServicesPage } from '../pages/servicesPage';
+import { GoogleCallbackPage } from '../pages/googleCallbackPage';
 
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
     children: [
       { path: '/login', element: <LoginPage /> },
+      { path: '/google/callback', element: <GoogleCallbackPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/register/check-email', element: <CheckEmailPage /> },
       { path: '/confirm', element: <ConfirmPage /> },

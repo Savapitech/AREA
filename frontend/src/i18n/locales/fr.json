@@ -5,6 +5,8 @@
       "email": "Adresse email",
       "password": "Mot de passe",
       "submit": "Se connecter",
+      "google": "Continuer avec Google",
+      "linkGoogle": "Se connecter pour associer Google",
       "noAccount": "Pas encore de compte ?",
       "registerLink": "Créer un compte",
       "submitting": "Connexion..."
@@ -35,7 +37,9 @@
       "invalidCredentials": "Identifiants incorrects ou email non vérifié.",
       "invalidData": "Les informations saisies sont invalides.",
       "network": "Impossible de joindre le serveur. Réessayez plus tard.",
-      "unknown": "Une erreur est survenue. Réessayez."
+      "unknown": "Une erreur est survenue. Réessayez.",
+      "googleLinkRequired": "Un compte AREA existe déjà avec cette adresse. Connectez-vous avec son mot de passe pour associer Google.",
+      "googleLinkFailed": "L’association Google a échoué. Vérifiez le compte AREA utilisé ou recommencez la connexion Google."
     },
     "confirm": {
       "loading": {
