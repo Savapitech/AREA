@@ -7,6 +7,10 @@ import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.regi
 import { buildNotionOAuthProvider } from './notion';
 import { NotionModule } from './notion.module';
 import { NotionClient } from './notion.client';
+import { NodeRegistry } from '../../nodes/node-registry.service';
+import { NodesModule } from '../../nodes/nodes.module';
+import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
+import { NotionPageAddedAction } from './notion.nodes';
 
 describe('buildNotionOAuthProvider', () => {
   it('builds the Notion OAuth provider from NOTION_CLIENT_ID, NOTION_CLIENT_SECRET, and API_URL', () => {
@@ -66,6 +70,121 @@ describe('buildNotionOAuthProvider', () => {
   });
 });
 
+describe('Notion Action nodes', () => {
+  const DATABASE_ID = 'd9824bdc-8445-4327-be8b-5b47500af6ce';
+
+  const getNewestPages = jest.fn();
+  const getValidAccessToken = jest.fn();
+  const node = new NotionPageAddedAction(
+    { getNewestPages } as unknown as NotionClient,
+    { getValidAccessToken } as unknown as OAuthConnectionService,
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getValidAccessToken.mockResolvedValue('notion-token');
+  });
+
+  it.each([
+    ['with dashes', DATABASE_ID],
+    ['without dashes', DATABASE_ID.replaceAll('-', '')],
+    ['in upper case', DATABASE_ID.toUpperCase()],
+  ])('accepts a database ID %s', (_, databaseId) => {
+    expect(node.validate({ databaseId })).toEqual([]);
+  });
+
+  it.each([
+    ['missing', {}],
+    ['empty', { databaseId: '' }],
+    ['a number', { databaseId: 42 }],
+    ['too short', { databaseId: 'd9824bdc' }],
+    ['not hexadecimal', { databaseId: 'z'.repeat(32) }],
+    ['a path', { databaseId: `x/../../${DATABASE_ID}` }],
+    ['a pasted URL', { databaseId: `https://www.notion.so/${DATABASE_ID}` }],
+    ['an unknown parameter', { databaseId: DATABASE_ID, color: 'red' }],
+  ])('rejects a database ID that is %s', (_, config) => {
+    expect(node.validate(config).length).toBeGreaterThan(0);
+  });
+
+  it('returns the exact declared outputKeys with consistent types', async () => {
+    const output = await node.execute({
+      config: { databaseId: DATABASE_ID },
+      event: {
+        id: 'page-1',
+        title: 'Write the docs',
+        url: 'https://www.notion.so/page-1',
+        createdTime: '2026-12-15T10:00:00.000Z',
+      },
+      userId: 'user-1',
+    });
+
+    expect(Object.keys(output)).toEqual(node.outputKeys);
+    expect(output).toEqual({
+      id: 'page-1',
+      title: 'Write the docs',
+      url: 'https://www.notion.so/page-1',
+      createdTime: '2026-12-15T10:00:00.000Z',
+    });
+
+    const fallback = await node.execute({
+      config: { databaseId: DATABASE_ID },
+      userId: 'user-1',
+    });
+
+    expect(Object.keys(fallback)).toEqual(node.outputKeys);
+    expect(fallback.title).toBe('');
+  });
+
+  it('polls the database with the Notion token of the user', async () => {
+    getNewestPages.mockResolvedValue([
+      {
+        id: 'page-2',
+        title: 'Second',
+        url: 'https://www.notion.so/page-2',
+        createdTime: '2026-12-15T11:00:00.000Z',
+      },
+    ]);
+
+    const events = await node.poll({
+      config: { databaseId: DATABASE_ID },
+      userId: 'user-1',
+    });
+
+    expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'notion');
+    expect(getNewestPages).toHaveBeenCalledWith('notion-token', DATABASE_ID);
+    expect(events).toEqual([
+      {
+        id: 'page-2',
+        payload: {
+          id: 'page-2',
+          title: 'Second',
+          url: 'https://www.notion.so/page-2',
+          createdTime: '2026-12-15T11:00:00.000Z',
+        },
+      },
+    ]);
+  });
+
+  it('refuses an invalid database ID before asking for a token', async () => {
+    await expect(
+      node.poll({ config: { databaseId: '../users' }, userId: 'user-1' }),
+    ).rejects.toThrow('Invalid Notion database ID');
+
+    expect(getValidAccessToken).not.toHaveBeenCalled();
+    expect(getNewestPages).not.toHaveBeenCalled();
+  });
+
+  it('does not call Notion when the user is not connected', async () => {
+    getValidAccessToken.mockRejectedValue(new Error('not connected'));
+
+    await expect(
+      node.poll({ config: { databaseId: DATABASE_ID }, userId: 'user-1' }),
+    ).rejects.toThrow('not connected');
+
+    expect(getNewestPages).not.toHaveBeenCalled();
+  });
+});
+
 describe('NotionModule', () => {
   async function createNotionTestModule(env: Record<string, string>) {
     const fakeDataSource = {
@@ -103,6 +222,7 @@ describe('NotionModule', () => {
           ],
         }),
         FakeDatabaseModule,
+        NodesModule,
         NotionModule,
       ],
     }).compile();
@@ -116,6 +236,11 @@ describe('NotionModule', () => {
       NOTION_CLIENT_ID: 'notion-client-id',
       NOTION_CLIENT_SECRET: 'notion-client-secret',
     });
+
+    expect(moduleRef.get(NotionClient)).toBeInstanceOf(NotionClient);
+    expect(
+      moduleRef.get(NodeRegistry).get('notion', 'page_added'),
+    ).toBeDefined();
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).toContain('notion');
