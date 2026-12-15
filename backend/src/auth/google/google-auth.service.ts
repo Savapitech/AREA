@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, UnauthorizedException, ServiceUnavailableException } from "@nestjs/common";
 import { createGoogleAuth } from "./google-auth.config";
 import { ConfigService } from "@nestjs/config";
 import { fromNodeHeaders } from 'better-auth/node';
@@ -17,27 +17,34 @@ export interface GoogleIdentity {
  */
 @Injectable()
 export class GoogleAuthService {
-  readonly auth: ReturnType<typeof createGoogleAuth>;
+  private auth: ReturnType<typeof createGoogleAuth> | null = null;
  
+  constructor(private readonly config: ConfigService) {}
+
   /**
-   * Reads and validates the Google authentication configuration.
+   * Returns the Google authentication instance, creating it on first use.
    *
-   * @param config - Application configuration service.
-   * @throws Error When a required setting is missing or the secret is too short.
+   * @returns The shared Better Auth instance.
+   * @throws ServiceUnavailableException When Google authentication is unavailable.
    */
-  constructor(config: ConfigService) {
-    const apiUrl = config.getOrThrow<string>('API_URL');
-    const frontUrl = config.getOrThrow<string>('FRONTEND_URL');
-    const secret = config.getOrThrow<string>('BETTER_AUTH_SECRET');
-    const clientId = config.getOrThrow<string>('GOOGLE_CLIENT_ID');
-    const clientSecret = config.getOrThrow<string>('GOOGLE_CLIENT_SECRET');
+  getAuth(): ReturnType<typeof createGoogleAuth> {
+    if (this.auth) {
+      return this.auth;
+    }
+
+    const apiUrl = this.config.get<string>('API_URL')?.trim();
+    const frontUrl = this.config.get<string>('FRONTEND_URL')?.trim();
+    const secret = this.config.get<string>('BETTER_AUTH_SECRET')?.trim();
+    const clientId = this.config.get<string>('GOOGLE_CLIENT_ID')?.trim();
+    const clientSecret = this.config.get<string>('GOOGLE_CLIENT_SECRET')?.trim();
 
     if (!apiUrl || !frontUrl || !clientId || !clientSecret ||
         !secret || secret.length < 32) {
-      throw new Error('Google authentication configuration is incomplete.')
+      throw new ServiceUnavailableException('Google authentication is not configured.',);
     }
 
     this.auth = createGoogleAuth(apiUrl, frontUrl, secret, clientId, clientSecret);
+    return this.auth;
   }
 
   /**
@@ -48,14 +55,15 @@ export class GoogleAuthService {
    * @throws UnauthorizedException When the session or identity is invalid.
    */
   async getIdentity(request: Request): Promise<GoogleIdentity> {
+    const auth = this.getAuth();
     const headers = fromNodeHeaders(request.headers);
-    const session = await this.auth.api.getSession({headers});
+    const session = await auth.api.getSession({headers});
 
     if (!session || !session.user.emailVerified || !session.user.email) {
       throw new UnauthorizedException('invalid Google identity.');
     }
 
-    const accounts = await this.auth.api.listUserAccounts({headers});
+    const accounts = await auth.api.listUserAccounts({headers});
     const account = accounts.find((account) => account.providerId === 'google' &&
                                  account.userId === session.user.id,);
 

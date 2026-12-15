@@ -2,7 +2,12 @@ import { Controller, Get, Post, Req, Res } from "@nestjs/common";
 import { toNodeHandler } from "better-auth/node";
 import { GoogleAuthService } from "./google-auth.service";
 import type { Request, Response } from "express";
-import { ApiCreatedResponse, ApiTags } from "@nestjs/swagger";
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AuthService } from "../auth.service";
 import { LoginResponseDto } from "../dto/auth-response.dto";
 
@@ -10,14 +15,11 @@ import { LoginResponseDto } from "../dto/auth-response.dto";
 @ApiTags('Auth')
 @Controller('auth/oidc')
 export class GoogleAuthController {
-  private readonly handler: ReturnType<typeof toNodeHandler>;
   
   constructor(
     private readonly googleAuthService: GoogleAuthService,
     private readonly authService: AuthService,
-  ) {
-    this.handler = toNodeHandler(googleAuthService.auth);
-  }
+  ) {}
 
   /**
    * Starts the Google authentication flow.
@@ -25,8 +27,20 @@ export class GoogleAuthController {
    * Better Auth writes the OAuth state cookie to the HTTP response.
    */
   @Post('sign-in/social')
+  @ApiOkResponse({
+    description: 'Returns the Google authorization URL and sets OAuth cookies.',
+    schema: {
+      type: 'object',
+      required: ['url', 'redirect'],
+      properties: {
+        url: { type: 'string', format: 'uri' },
+        redirect: { type: 'boolean' },
+      },
+    },
+  })
   signIn(@Req() request: Request, @Res() response: Response): Promise<void> {
-    return this.handler(request, response);
+    const handler = toNodeHandler(this.googleAuthService.getAuth());
+    return handler(request, response);
   }
 
   /**
@@ -35,8 +49,19 @@ export class GoogleAuthController {
    * Better Auth validates the OAuth state and writes its temporary session.
    */
   @Get('callback/google')
+  @ApiResponse({
+    status: 302,
+    description: 'Redirects after processing the Google authorization response.',
+    headers: {
+      Location: {
+        description: 'Destination of the authentication redirect.',
+        schema: { type: 'string', format: 'uri' },
+      },
+    },
+  })
   callback(@Req() request: Request, @Res() response: Response): Promise<void> {
-    return this.handler(request, response);
+    const handler = toNodeHandler(this.googleAuthService.getAuth());
+    return handler(request, response);
   }
 
   /**
