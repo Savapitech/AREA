@@ -16,6 +16,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ExternalIdentity } from '../users/entities/external-identity.entity';
 import { GoogleIdentity } from './google/google-auth.service';
 import { LoginResponseDto } from './dto/auth-response.dto';
+import { identity } from 'rxjs';
 
 const DUMMY_HASH =
   '$2b$12$tVC77fRN1I7cEBSGNe1UU.9uQ0rZsgbbWly5QEKwf2p8CwXs.4HGO';
@@ -135,4 +136,56 @@ export class AuthService {
     };
   }
 
+  /**
+   * Finds or creates the AREA user associated with a verified Google identity.
+   *
+   * User creation and identity linking run in the same transaction.
+   *
+   * @param identity - Google identity verified by GoogleAuthService.
+   * @returns The existing or newly created AREA user.
+   * @throws ConflictException When the email belongs to an unlinked account.
+   */
+  private async findOrCreateGoogleUser(identity: GoogleIdentity): Promise<User> {
+    return this.usersRepository.manager.transaction(async (manager) => {
+      const usersRepository = manager.getRepository(User);
+      const identitiesRepository = manager.getRepository(ExternalIdentity);
+
+      const extIdentity = await identitiesRepository.findOne({
+        where: {
+          provider: 'google',
+          providerUserId: identity.providerUserId,
+        },
+        relations: {
+          user: true,
+        },
+      });
+
+      if (extIdentity) {
+        return extIdentity.user;
+      }
+
+      const email = identity.email.trim().toLowerCase();
+      const existingUser = await usersRepository.findOne({
+        where: { email},
+      });
+
+      if (existingUser) {
+        throw new ConflictException('Connect to your existing Area account to link your Google account.');
+      }
+
+      const user = usersRepository.create({
+        email,
+        passwordHash: null,
+        emailVerifiedAt: new Date(),
+      });
+      const savedUser = await usersRepository.save(user);
+      const newId = identitiesRepository.create({
+        userId: savedUser.id,
+        provider: 'google',
+        providerUserId: identity.providerUserId,
+      });
+      await identitiesRepository.save(newId);
+      return savedUser;
+    });
+  }
 }
