@@ -1,9 +1,18 @@
 import type { HealthDto } from './health.dto';
 import { CHECK_TIMEOUT_MS, HealthService } from './health.service';
+import { ConfigService } from '@nestjs/config';
+
+const GOOGLE_CONFIG = {
+  API_URL: 'http://localhost:3000',
+  FRONTEND_URL: 'http://localhost:3001',
+  GOOGLE_CLIENT_ID: 'test-client-id',
+  GOOGLE_CLIENT_SECRET: 'test-client-secret',
+  BETTER_AUTH_SECRET: 'a'.repeat(32),
+};
 
 const never = () => new Promise<never>(() => undefined);
 
-function setup() {
+function setup(googleConfig = GOOGLE_CONFIG) {
   const dataSource = { query: jest.fn().mockResolvedValue([{ one: 1 }]) };
   const queue = {
     getJobCounts: jest.fn().mockResolvedValue({ waiting: 2 }),
@@ -31,6 +40,7 @@ function setup() {
     queue as never,
     scheduler as never,
     providers as never,
+    new ConfigService(googleConfig),
   );
 
   return { service, dataSource, queue, scheduler, providers, fetchMock };
@@ -55,6 +65,7 @@ describe('HealthService', () => {
       'runners',
       'hooks',
       'oauth_github',
+      'oauth_google',
     ]);
     expect(result.checks.every((check) => check.status === 'up')).toBe(true);
     expect(find(result, 'queue')?.detail).toBe('2 runs waiting');
@@ -148,7 +159,7 @@ describe('HealthService', () => {
     await service.check();
     await service.check();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('shows a provider without credentials, without asking it', async () => {
@@ -159,6 +170,25 @@ describe('HealthService', () => {
 
     expect(find(result, 'oauth_discord')).toEqual({
       name: 'oauth_discord',
+      status: 'down',
+      required: false,
+      durationMs: 0,
+      detail: 'not configured on the server',
+    });
+    expect(result.status).toBe('degraded');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows Google without credentials, without asking it', async () => {
+    const { service, fetchMock } = setup({
+      ...GOOGLE_CONFIG,
+      GOOGLE_CLIENT_SECRET: '',
+    });
+
+    const result = await service.check();
+
+    expect(find(result, 'oauth_google')).toEqual({
+      name: 'oauth_google',
       status: 'down',
       required: false,
       durationMs: 0,
