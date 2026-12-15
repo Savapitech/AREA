@@ -180,4 +180,50 @@ class ApiClient {
       throw ApiException(response.statusCode, response.body);
     }
   }
+
+  Future<List<WorkflowRun>> getWorkflowRuns(
+    String workflowId, {
+    int limit = 20,
+    String? before,
+  }) async {
+    final encodedId = Uri.encodeComponent(workflowId);
+    final query = <String, String>{'limit': limit.toString()};
+    if (before != null && before.isNotEmpty) {
+      query['before'] = before;
+    }
+
+    final uri = Uri.parse(
+      '$_baseUrl/workflows/$encodedId/runs',
+    ).replace(queryParameters: query);
+
+    final response = await _http.get(uri, headers: _headers());
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(WorkflowRun.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<WorkflowRunDetail> getWorkflowRunDetail(
+    String workflowId,
+    String runId,
+  ) async {
+    final encodedWorkflowId = Uri.encodeComponent(workflowId);
+    final encodedRunId = Uri.encodeComponent(runId);
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/workflows/$encodedWorkflowId/runs/$encodedRunId'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return WorkflowRunDetail.fromJson(data);
+  }
 }

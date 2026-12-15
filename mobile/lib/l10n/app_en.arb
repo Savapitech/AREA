@@ -115,5 +115,20 @@
       }
     }
   },
-  "serviceConnectError": "Could not connect the service."
+  "serviceConnectError": "Could not connect the service.",
+  "runHistoryTitle": "Run history",
+  "runsLoadError": "Could not load run history.",
+  "runsLoadMore": "Load more",
+  "runsLoadMoreError": "Could not load older runs.",
+  "runsEmptyTitle": "No runs yet",
+  "runsEmptySubtitle": "Executions of this workflow will appear here.",
+  "runDetailTitle": "Run details",
+  "runDetailLoadError": "Could not load run details.",
+  "runDurationLabel": "Duration",
+  "runNodesTitle": "Executed steps",
+  "runNodesEmpty": "No steps have executed yet.",
+  "runStatusQueued": "Queued",
+  "runStatusRunning": "Running",
+  "runStatusSucceeded": "Succeeded",
+  "runStatusFailed": "Failed"
 }

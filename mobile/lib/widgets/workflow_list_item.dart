@@ -8,11 +8,13 @@ class WorkflowListItem extends StatelessWidget {
     super.key,
     required this.workflow,
     required this.onToggle,
+    this.onTap,
     this.onDelete,
   });
 
   final Workflow workflow;
   final ValueChanged<bool> onToggle;
+  final VoidCallback? onTap;
   final VoidCallback? onDelete;
 
   @override
@@ -27,6 +29,7 @@ class WorkflowListItem extends StatelessWidget {
 
     return Card(
       elevation: 0,
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
@@ -36,8 +39,10 @@ class WorkflowListItem extends StatelessWidget {
               : colorScheme.outlineVariant,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             Container(
@@ -107,6 +112,7 @@ class WorkflowListItem extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

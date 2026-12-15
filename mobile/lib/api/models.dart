@@ -185,3 +185,124 @@ class ServiceConnection {
     );
   }
 }
+
+class WorkflowRun {
+  const WorkflowRun({
+    required this.id,
+    required this.status,
+    required this.createdAt,
+    this.startedAt,
+    this.finishedAt,
+  });
+
+  factory WorkflowRun.fromJson(Map<String, dynamic> json) {
+    return WorkflowRun(
+      id: json['id'].toString(),
+      status: (json['status'] ?? 'queued').toString(),
+      createdAt: DateTime.parse(json['createdAt'].toString()),
+      startedAt: _parseNullableDate(json['startedAt']),
+      finishedAt: _parseNullableDate(json['finishedAt']),
+    );
+  }
+
+  final String id;
+  final String status;
+  final DateTime createdAt;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
+
+  Duration? get duration {
+    if (startedAt == null || finishedAt == null) return null;
+    final diff = finishedAt!.difference(startedAt!);
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
+  static DateTime? _parseNullableDate(Object? value) {
+    if (value == null) return null;
+    return DateTime.tryParse(value.toString());
+  }
+}
+
+class NodeResult {
+  const NodeResult({
+    required this.nodeId,
+    required this.name,
+    required this.type,
+    required this.service,
+    required this.operation,
+    required this.status,
+    required this.startedAt,
+    this.finishedAt,
+    this.error,
+    this.input,
+    this.output,
+  });
+
+  factory NodeResult.fromJson(Map<String, dynamic> json) {
+    return NodeResult(
+      nodeId: json['nodeId'].toString(),
+      name: (json['name'] ?? '').toString(),
+      type: (json['type'] ?? '').toString(),
+      service: (json['service'] ?? '').toString(),
+      operation: (json['operation'] ?? '').toString(),
+      status: (json['status'] ?? 'running').toString(),
+      startedAt: DateTime.parse(json['startedAt'].toString()),
+      finishedAt: WorkflowRun._parseNullableDate(json['finishedAt']),
+      error: json['error'] as String?,
+      input: json['input'] is Map<String, dynamic>
+          ? json['input'] as Map<String, dynamic>
+          : null,
+      output: json['output'] is Map<String, dynamic>
+          ? json['output'] as Map<String, dynamic>
+          : null,
+    );
+  }
+
+  final String nodeId;
+  final String name;
+  final String type;
+  final String service;
+  final String operation;
+  final String status;
+  final DateTime startedAt;
+  final DateTime? finishedAt;
+  final String? error;
+  final Map<String, dynamic>? input;
+  final Map<String, dynamic>? output;
+
+  Duration? get duration {
+    if (finishedAt == null) return null;
+    final diff = finishedAt!.difference(startedAt);
+    return diff.isNegative ? Duration.zero : diff;
+  }
+}
+
+class WorkflowRunDetail {
+  const WorkflowRunDetail({
+    required this.run,
+    required this.event,
+    required this.nodes,
+  });
+
+  factory WorkflowRunDetail.fromJson(Map<String, dynamic> json) {
+    final rawNodes = json['nodes'];
+    final nodes = rawNodes is List
+        ? rawNodes
+              .whereType<Map<String, dynamic>>()
+              .map(NodeResult.fromJson)
+              .toList(growable: false)
+        : const <NodeResult>[];
+
+    return WorkflowRunDetail(
+      run: WorkflowRun.fromJson(json),
+      event: json['event'] is Map<String, dynamic>
+          ? json['event'] as Map<String, dynamic>
+          : const {},
+      nodes: nodes,
+    );
+  }
+
+  final WorkflowRun run;
+  final Map<String, dynamic> event;
+  final List<NodeResult> nodes;
+}

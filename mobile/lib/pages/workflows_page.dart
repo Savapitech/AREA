@@ -6,6 +6,7 @@ import '../controllers/workflows_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/workflow_carousel_card.dart';
 import '../widgets/workflow_list_item.dart';
+import 'workflow_runs_page.dart';
 
 class WorkflowsScreen extends StatefulWidget {
   const WorkflowsScreen({
@@ -65,6 +66,17 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
         });
       }
     }
+  }
+
+  void _openRuns(Workflow workflow) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WorkflowRunsScreen(
+          api: widget.api,
+          workflow: workflow,
+        ),
+      ),
+    );
   }
 
   Future<void> _handleToggle(Workflow workflow, bool enable) async {
@@ -241,6 +253,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
         final workflow = workflows[index];
         return WorkflowListItem(
           workflow: workflow,
+          onTap: () => _openRuns(workflow),
           onToggle: (value) => _handleToggle(workflow, value),
           onDelete: widget.enableDelete ? () => _handleDelete(workflow) : null,
         );
@@ -293,6 +306,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
                         child: WorkflowCarouselCard(
                           workflow: workflow,
                           isFocused: index == _currentPage,
+                          onTap: () => _openRuns(workflow),
                           onToggle: (value) => _handleToggle(workflow, value),
                           onDelete: widget.enableDelete
                               ? () => _handleDelete(workflow)
