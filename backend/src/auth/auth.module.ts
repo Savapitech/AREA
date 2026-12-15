@@ -16,7 +16,7 @@ import { GoogleAuthCleanupService } from './google/google-auth-cleanup.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, EmailVerificationToken, ExternalIdentity,]),
+    TypeOrmModule.forFeature([User, EmailVerificationToken, ExternalIdentity]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -31,10 +31,10 @@ import { GoogleAuthCleanupService } from './google/google-auth-cleanup.service';
   controllers: [AuthController, GoogleAuthController],
   providers: [
     AuthService,
-    EmailVerificationService, 
-    JwtAuthGuard, 
+    EmailVerificationService,
+    JwtAuthGuard,
     GoogleAuthService,
-    GoogleAuthCleanupService
+    GoogleAuthCleanupService,
   ],
   exports: [JwtAuthGuard, JwtModule],
 })

@@ -1,7 +1,17 @@
-import { Controller, Get, Post, Req, Res, HttpCode, HttpStatus, UnauthorizedException, UseGuards} from "@nestjs/common";
-import { toNodeHandler } from "better-auth/node";
-import { GoogleAuthService } from "./google-auth.service";
-import type { Request, Response } from "express";
+import {
+  Controller,
+  Get,
+  Post,
+  Req,
+  Res,
+  HttpCode,
+  HttpStatus,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { toNodeHandler } from 'better-auth/node';
+import { GoogleAuthService } from './google-auth.service';
+import type { Request, Response } from 'express';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -10,8 +20,8 @@ import {
   ApiBearerAuth,
   ApiNoContentResponse,
 } from '@nestjs/swagger';
-import { AuthService } from "../auth.service";
-import { LoginResponseDto } from "../dto/auth-response.dto";
+import { AuthService } from '../auth.service';
+import { LoginResponseDto } from '../dto/auth-response.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ApiErrorResponse } from '../../openapi/api-error-response.decorator';
 
@@ -24,7 +34,6 @@ type GoogleLinkRequest = Request & {
 @ApiTags('Auth')
 @Controller('auth/oidc')
 export class GoogleAuthController {
-  
   constructor(
     private readonly googleAuthService: GoogleAuthService,
     private readonly authService: AuthService,
@@ -60,7 +69,8 @@ export class GoogleAuthController {
   @Get('callback/google')
   @ApiResponse({
     status: 302,
-    description: 'Redirects after processing the Google authorization response.',
+    description:
+      'Redirects after processing the Google authorization response.',
     headers: {
       Location: {
         description: 'Destination of the authentication redirect.',
@@ -85,6 +95,22 @@ export class GoogleAuthController {
     type: LoginResponseDto,
     description: 'The google identity belongs to a verified AREA account.',
   })
+  @ApiErrorResponse(
+    HttpStatus.UNAUTHORIZED,
+    'A verified Google identity and a verified AREA account are required.',
+    'Invalid Google identity.',
+    'Invalid Credentials',
+  )
+  @ApiErrorResponse(
+    HttpStatus.CONFLICT,
+    'Explicit account linking is required or account creation conflicted.',
+    'Try again or log in to your existing account.',
+  )
+  @ApiErrorResponse(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    'Google authentication is not configured.',
+    'Google authentication is not configured.',
+  )
   async complete(@Req() request: Request): Promise<LoginResponseDto> {
     const id = await this.googleAuthService.getIdentity(request);
     return this.authService.loginGoogle(id);
@@ -102,7 +128,8 @@ export class GoogleAuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiNoContentResponse({
-    description: 'The Google identity is linked to the authenticated AREA user.',
+    description:
+      'The Google identity is linked to the authenticated AREA user.',
   })
   @ApiErrorResponse(
     HttpStatus.UNAUTHORIZED,

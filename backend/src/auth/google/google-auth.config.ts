@@ -11,8 +11,14 @@ import type { Pool } from 'pg';
  * @param clientSecret - Google OAuth client secret.
  * @returns The configured Better Auth instance.
  */
-export function createGoogleAuth(apiUrl: string, frontendUrl: string,
-              secret: string, clientId: string, clientSecret: string, database: Pool) {
+export function createGoogleAuth(
+  apiUrl: string,
+  frontendUrl: string,
+  secret: string,
+  clientId: string,
+  clientSecret: string,
+  database: Pool,
+) {
   return betterAuth({
     database,
     baseURL: apiUrl,

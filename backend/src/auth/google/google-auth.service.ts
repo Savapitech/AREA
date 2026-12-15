@@ -1,7 +1,12 @@
-import { Injectable, UnauthorizedException, ServiceUnavailableException,
-  Logger, type OnModuleDestroy } from "@nestjs/common";
-import { createGoogleAuth } from "./google-auth.config";
-import { ConfigService } from "@nestjs/config";
+import {
+  Injectable,
+  UnauthorizedException,
+  ServiceUnavailableException,
+  Logger,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import { createGoogleAuth } from './google-auth.config';
+import { ConfigService } from '@nestjs/config';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
 import { Pool } from 'pg';
@@ -18,10 +23,10 @@ export interface GoogleIdentity {
  * existing authentication system.
  */
 @Injectable()
-export class GoogleAuthService implements OnModuleDestroy{
+export class GoogleAuthService implements OnModuleDestroy {
   private auth: ReturnType<typeof createGoogleAuth> | null = null;
   private readonly logger = new Logger(GoogleAuthService.name);
-  private pool : Pool | null = null;
+  private pool: Pool | null = null;
 
   constructor(private readonly config: ConfigService) {}
 
@@ -44,11 +49,21 @@ export class GoogleAuthService implements OnModuleDestroy{
     const frontUrl = this.config.get<string>('FRONTEND_URL')?.trim();
     const secret = this.config.get<string>('BETTER_AUTH_SECRET')?.trim();
     const clientId = this.config.get<string>('GOOGLE_CLIENT_ID')?.trim();
-    const clientSecret = this.config.get<string>('GOOGLE_CLIENT_SECRET')?.trim();
+    const clientSecret = this.config
+      .get<string>('GOOGLE_CLIENT_SECRET')
+      ?.trim();
 
-    if (!apiUrl || !frontUrl || !clientId || !clientSecret ||
-        !secret || secret.length < 32) {
-      throw new ServiceUnavailableException('Google authentication is not configured.',);
+    if (
+      !apiUrl ||
+      !frontUrl ||
+      !clientId ||
+      !clientSecret ||
+      !secret ||
+      secret.length < 32
+    ) {
+      throw new ServiceUnavailableException(
+        'Google authentication is not configured.',
+      );
     }
 
     this.pool = new Pool({
@@ -64,7 +79,14 @@ export class GoogleAuthService implements OnModuleDestroy{
       this.logger.error('Google auth database connection failed');
     });
 
-    this.auth = createGoogleAuth(apiUrl, frontUrl, secret, clientId, clientSecret, this.pool);
+    this.auth = createGoogleAuth(
+      apiUrl,
+      frontUrl,
+      secret,
+      clientId,
+      clientSecret,
+      this.pool,
+    );
     return this.auth;
   }
 
@@ -78,15 +100,17 @@ export class GoogleAuthService implements OnModuleDestroy{
   async getIdentity(request: Request): Promise<GoogleIdentity> {
     const auth = this.getAuth();
     const headers = fromNodeHeaders(request.headers);
-    const session = await auth.api.getSession({headers});
+    const session = await auth.api.getSession({ headers });
 
     if (!session || !session.user.emailVerified || !session.user.email) {
-      throw new UnauthorizedException('invalid Google identity.');
+      throw new UnauthorizedException('Invalid Google identity.');
     }
 
-    const accounts = await auth.api.listUserAccounts({headers});
-    const account = accounts.find((account) => account.providerId === 'google' &&
-                                 account.userId === session.user.id,);
+    const accounts = await auth.api.listUserAccounts({ headers });
+    const account = accounts.find(
+      (account) =>
+        account.providerId === 'google' && account.userId === session.user.id,
+    );
 
     if (!account || !account.accountId) {
       throw new UnauthorizedException('Invalid Google identity.');

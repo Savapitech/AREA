@@ -1,9 +1,6 @@
-
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddBetterAuthTables1797330000000
-  implements MigrationInterface
-{
+export class AddBetterAuthTables1797330000000 implements MigrationInterface {
   name = 'AddBetterAuthTables1797330000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {

@@ -105,7 +105,6 @@ export class AuthService {
     };
   }
 
-
   /**
    * Logs in or creates an AREA user through a verified Google identity.
    *
@@ -122,12 +121,15 @@ export class AuthService {
     try {
       user = await this.findOrCreateGoogleUser(identity);
     } catch (error: unknown) {
-      if (!(error instanceof QueryFailedError) || !('code' in error.driverError) ||
-          error.driverError.code !== '23505') {
+      if (
+        !(error instanceof QueryFailedError) ||
+        !('code' in error.driverError) ||
+        error.driverError.code !== '23505'
+      ) {
         throw error;
       }
       const extIdentity = await this.externalIdentityRepository.findOne({
-        where: { 
+        where: {
           provider: 'google',
           providerUserId: identity.providerUserId,
         },
@@ -137,7 +139,9 @@ export class AuthService {
       });
 
       if (!extIdentity) {
-        throw new ConflictException('Try again or log in to your existing account.');
+        throw new ConflictException(
+          'Try again or log in to your existing account.',
+        );
       }
 
       user = extIdentity.user;
@@ -165,7 +169,9 @@ export class AuthService {
    * @returns The existing or newly created AREA user.
    * @throws ConflictException When the email belongs to an unlinked account.
    */
-  private async findOrCreateGoogleUser(identity: GoogleIdentity): Promise<User> {
+  private async findOrCreateGoogleUser(
+    identity: GoogleIdentity,
+  ): Promise<User> {
     return this.usersRepository.manager.transaction(async (manager) => {
       const usersRepository = manager.getRepository(User);
       const identitiesRepository = manager.getRepository(ExternalIdentity);
@@ -186,11 +192,13 @@ export class AuthService {
 
       const email = identity.email.trim().toLowerCase();
       const existingUser = await usersRepository.findOne({
-        where: { email},
+        where: { email },
       });
 
       if (existingUser) {
-        throw new ConflictException('Connect to your existing Area account to link your Google account.');
+        throw new ConflictException(
+          'Connect to your existing Area account to link your Google account.',
+        );
       }
 
       const user = usersRepository.create({
@@ -222,19 +230,24 @@ export class AuthService {
 
   async linkGoogle(userId: string, identity: GoogleIdentity): Promise<void> {
     const user = await this.usersRepository.findOne({
-      where: {id: userId},
+      where: { id: userId },
     });
 
     if (!user || !user.emailVerifiedAt) {
       throw new UnauthorizedException('Invalid Credentials');
     }
 
-    await this.externalIdentityRepository.createQueryBuilder().insert().into(ExternalIdentity)
+    await this.externalIdentityRepository
+      .createQueryBuilder()
+      .insert()
+      .into(ExternalIdentity)
       .values({
         userId: user.id,
         provider: 'google',
         providerUserId: identity.providerUserId,
-      }).orIgnore().execute();
+      })
+      .orIgnore()
+      .execute();
 
     const extIdentity = await this.externalIdentityRepository.findOne({
       where: {
@@ -244,7 +257,9 @@ export class AuthService {
     });
 
     if (!extIdentity || extIdentity.userId !== user.id) {
-      throw new ConflictException('This google account is already linked to another account.');
+      throw new ConflictException(
+        'This google account is already linked to another account.',
+      );
     }
   }
 }

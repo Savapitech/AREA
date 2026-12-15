@@ -1,4 +1,9 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit, } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
@@ -16,14 +21,14 @@ export class GoogleAuthCleanupService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-      this.runCleanup();
-      this.timer = setInterval(() => this.runCleanup(), CLEANUP_INTERVAL_MS);
-      this.timer.unref();
+    this.runCleanup();
+    this.timer = setInterval(() => this.runCleanup(), CLEANUP_INTERVAL_MS);
+    this.timer.unref();
   }
 
   async onModuleDestroy(): Promise<void> {
-      clearInterval(this.timer);
-      await this.pending;
+    clearInterval(this.timer);
+    await this.pending;
   }
 
   private runCleanup(): void {
