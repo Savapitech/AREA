@@ -4,7 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { OauthController } from './oauth.controller';
 import { OauthService } from './oauth.service';
 import { OAuthState } from './entities/oauth-state.entity';
+import { OAuthTicket } from './entities/oauth-ticket.entity';
 import { OauthStateService } from './oauth-state.service';
+import { OauthTicketService } from './oauth-ticket.service';
 import { OAuthProviderRegistry } from './providers/oauth-provider.registry';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/entities/user.entity';
@@ -20,12 +22,18 @@ import { OAuthTokenCipherService } from './security/oauth-token-cipher.service';
 @Module({
   imports: [
     AuthModule,
-    TypeOrmModule.forFeature([OAuthState, User, ServiceSubscription]),
+    TypeOrmModule.forFeature([
+      OAuthState,
+      OAuthTicket,
+      User,
+      ServiceSubscription,
+    ]),
   ],
   controllers: [OauthController],
   providers: [
     OauthService,
     OauthStateService,
+    OauthTicketService,
     OAuthProviderRegistry,
     OAuthTokenService,
     OAuthConnectionService,

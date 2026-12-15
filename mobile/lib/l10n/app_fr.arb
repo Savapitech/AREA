@@ -69,5 +69,52 @@
     }
   },
   "delete": "Supprimer",
-  "workflowDeleteError": "Impossible de supprimer le workflow."
+  "workflowDeleteError": "Impossible de supprimer le workflow.",
+
+  "servicesTab": "Services",
+  "servicesLoadError": "Impossible de charger les services.",
+  "servicesEmptyTitle": "Aucun service disponible",
+  "servicesEmptySubtitle": "Les services OAuth configurés sur le serveur apparaîtront ici.",
+  "serviceStatusConnected": "Connecté",
+  "serviceStatusDisconnected": "Non connecté",
+  "serviceStatusReconnectRequired": "Reconnexion requise",
+  "serviceStatusUnavailable": "Indisponible",
+  "serviceConnect": "Connecter",
+  "serviceReconnect": "Reconnecter",
+  "serviceDisconnect": "Déconnecter",
+  "serviceDisconnectTitle": "Déconnecter le service ?",
+  "serviceDisconnectConfirm": "Voulez-vous déconnecter {service} ? Les workflows utilisant ce service ne fonctionneront plus.",
+  "@serviceDisconnectConfirm": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDisconnectError": "Impossible de déconnecter le service.",
+  "serviceConnectNotReady": "Connexion OAuth mobile en cours de branchement.",
+  "serviceConnectSuccess": "{service} connecté.",
+  "@serviceConnectSuccess": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceConnectError": "Impossible de connecter le service.",
+  "runHistoryTitle": "Historique des exécutions",
+  "runsLoadError": "Impossible de charger l'historique.",
+  "runsLoadMore": "Charger plus",
+  "runsLoadMoreError": "Impossible de charger les exécutions précédentes.",
+  "runsEmptyTitle": "Aucune exécution",
+  "runsEmptySubtitle": "Les exécutions de ce workflow apparaîtront ici.",
+  "runDetailTitle": "Détails de l'exécution",
+  "runDetailLoadError": "Impossible de charger les détails.",
+  "runDurationLabel": "Durée",
+  "runNodesTitle": "Étapes exécutées",
+  "runNodesEmpty": "Aucune étape exécutée pour le moment.",
+  "runStatusQueued": "En attente",
+  "runStatusRunning": "En cours",
+  "runStatusSucceeded": "Réussi",
+  "runStatusFailed": "Échoué"
 }

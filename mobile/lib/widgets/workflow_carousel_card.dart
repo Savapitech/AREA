@@ -9,12 +9,14 @@ class WorkflowCarouselCard extends StatelessWidget {
     required this.workflow,
     required this.isFocused,
     required this.onToggle,
+    this.onTap,
     this.onDelete,
   });
 
   final Workflow workflow;
   final bool isFocused;
   final ValueChanged<bool> onToggle;
+  final VoidCallback? onTap;
   final VoidCallback? onDelete;
 
   @override
@@ -27,6 +29,7 @@ class WorkflowCarouselCard extends StatelessWidget {
 
     return Card(
       elevation: isFocused ? 6 : 1,
+      clipBehavior: Clip.antiAlias,
       shadowColor: colorScheme.primary.withValues(alpha: 0.2),
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       shape: RoundedRectangleBorder(
@@ -38,8 +41,10 @@ class WorkflowCarouselCard extends StatelessWidget {
               : colorScheme.outlineVariant,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -149,6 +154,7 @@ class WorkflowCarouselCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

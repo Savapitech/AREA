@@ -130,7 +130,8 @@ migrations applied when the server starts (see @ref persistence_selection).
 | `email_verification_tokens` | Hash of the verification token, expiry | user |
 | `external_identities` | Identity of the user at an external login provider (Google, planned for the final product) | user, unique (provider, provider user id) |
 | `service_subscriptions` | A connected service: access and refresh tokens encrypted with AES-256-GCM, expiry, `reconnect_required` | user, unique (user, service) |
-| `oauth_states` | Hash of the state of a connection in progress, PKCE verifier, expiry | user |
+| `oauth_states` | Hash of the state of a connection in progress, client surface (`web` or `mobile`), PKCE verifier, expiry | user |
+| `oauth_tickets` | Hash of a single-use 60-second start ticket handing a mobile OAuth request to the system browser, expiry | user |
 | `workflows` | Name, enabled | user |
 | `nodes` | Kind, service, operation, configuration (`jsonb`), position | workflow, unique (workflow, name) |
 | `edges` | Source and target nodes, branch `true`, `false` or none | workflow, unique (source, target) |
@@ -150,7 +151,8 @@ party tokens are encrypted with a key that is outside the database (see
 ## 6. Security boundaries
 
 - Every route except the account creation, the login, the email
-  verification, the OAuth callback, `/about.json` and `/health` requires a
+  verification, the mobile OAuth start handoff, the OAuth callback,
+  `/about.json` and `/health` requires a
   JWT, and every query is filtered by the user of the token: a workflow of
   another user answers 404.
 - The OAuth callback is bound to the browser that started the connection

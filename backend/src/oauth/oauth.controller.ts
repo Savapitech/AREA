@@ -37,6 +37,7 @@ import {
 import { OauthService } from './oauth.service';
 import { ServiceConnectionDto } from './dto/service-connection.dto';
 import { OAuthAuthorizationDto } from './dto/oauth-authorization.dto';
+import type { OAuthClient } from './entities/oauth-state.entity';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -46,6 +47,13 @@ type AuthenticatedRequest = Request & {
 };
 
 const OAUTH_COOKIE_LIFETIME = 10 * 60 * 1000;
+const DEFAULT_MOBILE_OAUTH_REDIRECT_URL = 'area://oauth/callback';
+const DISALLOWED_REDIRECT_PROTOCOLS = new Set([
+  'javascript:',
+  'data:',
+  'vbscript:',
+  'file:',
+]);
 
 const ApiServiceParam = () =>
   ApiParam({
@@ -66,6 +74,74 @@ export class OauthController {
   ) {}
 
   private readonly logger = new Logger(OauthController.name);
+
+  private parseOAuthClient(clientParam: string | undefined): OAuthClient {
+    if (
+      clientParam === undefined ||
+      clientParam === '' ||
+      clientParam === 'web'
+    ) {
+      return 'web';
+    }
+    if (clientParam === 'mobile') {
+      return 'mobile';
+    }
+    throw new BadRequestException(
+      "Invalid OAuth client: expected 'web' or 'mobile'",
+    );
+  }
+
+  private setOAuthCookies(
+    response: Response,
+    serviceName: string,
+    state: string,
+    codeVerifier: string | null,
+    client: OAuthClient,
+  ): void {
+    const cookieOptions: CookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: `/oauth/${serviceName}/callback`,
+      maxAge: OAUTH_COOKIE_LIFETIME,
+    };
+
+    response.cookie('area_oauth_state', state, cookieOptions);
+
+    if (codeVerifier) {
+      response.cookie('area_oauth_pkce', codeVerifier, cookieOptions);
+    } else {
+      response.clearCookie('area_oauth_pkce', {
+        path: cookieOptions.path,
+      });
+    }
+
+    if (client === 'mobile') {
+      response.cookie('area_oauth_client', 'mobile', cookieOptions);
+    }
+  }
+
+  private buildClientRedirectUrl(client: OAuthClient): URL {
+    if (client === 'mobile') {
+      const configured =
+        this.config.get<string>('MOBILE_OAUTH_REDIRECT_URL')?.trim() ||
+        DEFAULT_MOBILE_OAUTH_REDIRECT_URL;
+      try {
+        const parsed = new URL(configured);
+        if (!DISALLOWED_REDIRECT_PROTOCOLS.has(parsed.protocol)) {
+          return parsed;
+        }
+      } catch {
+        this.logger.warn(
+          'Invalid MOBILE_OAUTH_REDIRECT_URL; falling back to default deep link',
+        );
+      }
+      return new URL(DEFAULT_MOBILE_OAUTH_REDIRECT_URL);
+    }
+
+    return new URL('/services', this.config.getOrThrow<string>('FRONTEND_URL'));
+  }
+
   /**
    * Lists the OAuth services and whether the user has connected them.
    *
@@ -93,11 +169,21 @@ export class OauthController {
    * Starts the connection of a service to the authenticated user.
    *
    * @remarks
-   * Open the returned URL in the same browser: temporary cookies, valid for
-   * 10 minutes, bind the callback to the browser that sent this request.
+   * For web clients (`client=web`, the default), open the returned URL in the
+   * same browser: temporary cookies, valid for 10 minutes, bind the callback to
+   * the browser that sent this request. For mobile clients (`client=mobile`),
+   * open the returned `/oauth/:service/start?ticket=...` URL in the system
+   * browser so the cookies are set there before redirecting to the provider.
    */
   @Get(':service/connect')
   @ApiServiceParam()
+  @ApiQuery({
+    name: 'client',
+    required: false,
+    enum: ['web', 'mobile'],
+    description:
+      "Client starting the connection ('web' by default, or 'mobile' for system-browser handoff).",
+  })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -105,6 +191,11 @@ export class OauthController {
     description: 'The authorization can start.',
   })
   @ApiJwtUnauthorizedResponse()
+  @ApiErrorResponse(
+    HttpStatus.BAD_REQUEST,
+    'The client parameter is not supported.',
+    "Invalid OAuth client: expected 'web' or 'mobile'",
+  )
   @ApiErrorResponse(
     HttpStatus.NOT_FOUND,
     'The service does not exist or does not use OAuth.',
@@ -114,33 +205,45 @@ export class OauthController {
     @Param('service') serviceName: string,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
+    @Query('client') clientParam?: string,
   ): Promise<OAuthAuthorizationDto> {
     if (!request.user) {
       throw new UnauthorizedException();
     }
 
+    const client = this.parseOAuthClient(clientParam);
+
+    if (client === 'mobile') {
+      const ticket = await this.oauthService.createMobileStartTicket(
+        request.user.id,
+        serviceName,
+      );
+      const apiUrl = this.config
+        .getOrThrow<string>('API_URL')
+        .replace(/\/+$/, '');
+      const startUrl = new URL(
+        `${apiUrl}/oauth/${encodeURIComponent(serviceName)}/start`,
+      );
+      startUrl.searchParams.set('ticket', ticket);
+
+      return {
+        authorizationUrl: startUrl.toString(),
+      };
+    }
+
     const result = await this.oauthService.connect(
       request.user.id,
       serviceName,
+      'web',
     );
 
-    const cookieOptions: CookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: `/oauth/${serviceName}/callback`,
-      maxAge: OAUTH_COOKIE_LIFETIME,
-    };
-
-    response.cookie('area_oauth_state', result.state, cookieOptions);
-
-    if (result.codeVerifier) {
-      response.cookie('area_oauth_pkce', result.codeVerifier, cookieOptions);
-    } else {
-      response.clearCookie('area_oauth_pkce', {
-        path: cookieOptions.path,
-      });
-    }
+    this.setOAuthCookies(
+      response,
+      serviceName,
+      result.state,
+      result.codeVerifier,
+      'web',
+    );
 
     return {
       authorizationUrl: result.authorizationUrl,
@@ -148,13 +251,78 @@ export class OauthController {
   }
 
   /**
+   * Launches a mobile OAuth connection in the system browser from a single-use ticket.
+   *
+   * @remarks
+   * Consumes the 60-second ticket returned by `GET /oauth/:service/connect?client=mobile`,
+   * sets the `HttpOnly` OAuth state and PKCE cookies in the system browser, and
+   * redirects to the external provider. On failure, redirects to the mobile deep
+   * link with `?error=oauth`.
+   */
+  @Get(':service/start')
+  @ApiServiceParam()
+  @ApiQuery({
+    name: 'ticket',
+    required: false,
+    type: String,
+    description:
+      'Single-use start ticket returned by `GET /oauth/:service/connect?client=mobile`.',
+  })
+  @ApiOkResponse({
+    type: OAuthAuthorizationDto,
+    description: 'The system browser is redirected to the OAuth provider.',
+  })
+  @ApiErrorResponse(
+    HttpStatus.BAD_REQUEST,
+    'The start ticket is missing, invalid, expired or already used.',
+    'Invalid or expired OAuth ticket',
+  )
+  @ApiErrorResponse(
+    HttpStatus.NOT_FOUND,
+    'The service does not exist or does not use OAuth.',
+    "OAuth provider 'unknown' not found",
+  )
+  @Redirect()
+  async start(
+    @Param('service') serviceName: string,
+    @Query('ticket') ticket: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ url: string }> {
+    try {
+      if (typeof ticket !== 'string' || !ticket) {
+        throw new BadRequestException('Invalid or expired OAuth ticket');
+      }
+
+      const result = await this.oauthService.startMobileConnection(
+        ticket,
+        serviceName,
+      );
+
+      this.setOAuthCookies(
+        response,
+        serviceName,
+        result.state,
+        result.codeVerifier,
+        'mobile',
+      );
+
+      return { url: result.authorizationUrl };
+    } catch {
+      this.logger.warn(`Mobile OAuth start failed for "${serviceName}"`);
+      const redirect = this.buildClientRedirectUrl('mobile');
+      redirect.searchParams.set('error', 'oauth');
+      return { url: redirect.toString() };
+    }
+  }
+
+  /**
    * Completes the connection of a service.
    *
    * @remarks
    * The provider redirects the browser here, do not call this route directly.
-   * It needs the cookies set by `GET /oauth/:service/connect`.
-   * Completes an OAuth connection, then sends the browser
-   * back to the services page of the web client.
+   * It needs the cookies set by `GET /oauth/:service/connect` (web) or
+   * `GET /oauth/:service/start` (mobile). Completes an OAuth connection, then
+   * sends the browser back to the web services page or the mobile deep link.
    */
   @Get(':service/callback')
   @ApiServiceParam()
@@ -212,6 +380,10 @@ export class OauthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ url: string }> {
     const cookiePath = `/oauth/${serviceName}/callback`;
+    const hasClientCookie =
+      request.cookies?.['area_oauth_client'] !== undefined;
+    let client: OAuthClient =
+      request.cookies?.['area_oauth_client'] === 'mobile' ? 'mobile' : 'web';
 
     const clearCookies = () => {
       response.clearCookie('area_oauth_state', {
@@ -221,15 +393,28 @@ export class OauthController {
       response.clearCookie('area_oauth_pkce', {
         path: cookiePath,
       });
+
+      if (hasClientCookie) {
+        response.clearCookie('area_oauth_client', {
+          path: cookiePath,
+        });
+      }
     };
 
-    const redirect = new URL(
-      '/services',
-      this.config.getOrThrow<string>('FRONTEND_URL'),
-    );
-
     try {
+      const cookieState = request.cookies?.['area_oauth_state'] as unknown;
+
       if (providerError) {
+        if (
+          typeof state === 'string' &&
+          isValidOAuthState(state, cookieState)
+        ) {
+          const cancelled = await this.oauthService.consumeState(
+            state,
+            serviceName,
+          );
+          client = cancelled.client;
+        }
         throw new BadRequestException('OAuth authorization was rejected');
       }
 
@@ -237,37 +422,43 @@ export class OauthController {
         throw new BadRequestException('Missing OAuth authorization parameters');
       }
 
-      const cookieState = request.cookies?.['area_oauth_state'] as unknown;
       if (!isValidOAuthState(state, cookieState)) {
         throw new BadRequestException('Invalid OAuth browser state');
       }
 
       const provider = this.oauthService.getProvider(serviceName);
       const codeVerifier = request.cookies?.['area_oauth_pkce'] as unknown;
-      if (
-        provider.supportsPkce &&
-        (typeof codeVerifier !== 'string' ||
-          !/^[A-Za-z0-9_-]{43,128}$/.test(codeVerifier))
-      ) {
-        throw new BadRequestException('Missing or Invalid PKCE verifier');
+      let verifiedPkce: string | null = null;
+      if (provider.supportsPkce) {
+        if (
+          typeof codeVerifier !== 'string' ||
+          !/^[A-Za-z0-9_-]{43,128}$/.test(codeVerifier)
+        ) {
+          throw new BadRequestException('Missing or Invalid PKCE verifier');
+        }
+        verifiedPkce = codeVerifier;
       }
 
       const pending = await this.oauthService.consumeState(state, serviceName);
+      client = pending.client;
 
       await this.oauthService.completeConnection(
         pending.userId,
         pending.serviceName,
         code,
-        provider.supportsPkce ? (codeVerifier as string) : null,
+        verifiedPkce,
       );
+      const redirect = this.buildClientRedirectUrl(client);
       redirect.searchParams.set('connected', pending.serviceName);
+      return { url: redirect.toString() };
     } catch {
       this.logger.warn(`OAuth callback failed for "${serviceName}"`);
+      const redirect = this.buildClientRedirectUrl(client);
       redirect.searchParams.set('error', 'oauth');
+      return { url: redirect.toString() };
     } finally {
       clearCookies();
     }
-    return { url: redirect.toString() };
   }
 
   /**

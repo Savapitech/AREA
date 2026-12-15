@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api/api_client.dart';
 import 'api/models.dart';
+import 'api/oauth_browser_auth.dart';
 import 'l10n/app_localizations.dart';
 import 'pages/check_email_page.dart';
 import 'pages/home_page.dart';
@@ -23,12 +24,14 @@ class MyApp extends StatefulWidget {
     super.key,
     this.storage = const SecureAppStorage(),
     this.httpClient,
+    this.oauthAuthenticator,
     this.initialLocale,
     this.useGoogleFonts = true,
   });
 
   final AppStorage storage;
   final http.Client? httpClient;
+  final OAuthBrowserAuthenticator? oauthAuthenticator;
   final Locale? initialLocale;
   final bool useGoogleFonts;
 
@@ -131,7 +134,12 @@ class _MyAppState extends State<MyApp> {
     }
 
     if (_user != null) {
-      return HomePage(user: _user!, api: _api, onLogout: _logout);
+      return HomePage(
+        user: _user!,
+        api: _api,
+        onLogout: _logout,
+        oauthAuthenticator: widget.oauthAuthenticator,
+      );
     }
 
     return switch (_authScreen) {

@@ -84,6 +84,11 @@ identifiers the server still starts, and the services page shows them as
    `DISCORD_CLIENT_SECRET` and `DISCORD_BOT_TOKEN` in `backend/.env`.
 3. `make up` again, then *Services* in the web client.
 
+Telegram uses a bot instead: create it with @BotFather, put its token in
+`TELEGRAM_BOT_TOKEN`, and add the bot to the chats it reads or writes. The
+chat IDs and the group settings are in the services page of the
+documentation.
+
 The callbacks follow the public address of the server: with another
 `BACKEND_PORT` or `API_URL` in `.env`, change them on the provider too. The
 OAuth cookies are `Secure`, so open the product through `localhost` or

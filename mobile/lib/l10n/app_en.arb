@@ -83,5 +83,52 @@
     }
   },
   "delete": "Delete",
-  "workflowDeleteError": "Unable to delete the workflow."
+  "workflowDeleteError": "Unable to delete the workflow.",
+
+  "servicesTab": "Services",
+  "servicesLoadError": "Could not load services.",
+  "servicesEmptyTitle": "No services available",
+  "servicesEmptySubtitle": "OAuth services configured on the server will appear here.",
+  "serviceStatusConnected": "Connected",
+  "serviceStatusDisconnected": "Not connected",
+  "serviceStatusReconnectRequired": "Reconnect required",
+  "serviceStatusUnavailable": "Unavailable",
+  "serviceConnect": "Connect",
+  "serviceReconnect": "Reconnect",
+  "serviceDisconnect": "Disconnect",
+  "serviceDisconnectTitle": "Disconnect service?",
+  "serviceDisconnectConfirm": "Do you want to disconnect {service}? Workflows using this service will stop working.",
+  "@serviceDisconnectConfirm": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDisconnectError": "Could not disconnect the service.",
+  "serviceConnectNotReady": "Mobile OAuth connection is being wired up.",
+  "serviceConnectSuccess": "{service} connected.",
+  "@serviceConnectSuccess": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceConnectError": "Could not connect the service.",
+  "runHistoryTitle": "Run history",
+  "runsLoadError": "Could not load run history.",
+  "runsLoadMore": "Load more",
+  "runsLoadMoreError": "Could not load older runs.",
+  "runsEmptyTitle": "No runs yet",
+  "runsEmptySubtitle": "Executions of this workflow will appear here.",
+  "runDetailTitle": "Run details",
+  "runDetailLoadError": "Could not load run details.",
+  "runDurationLabel": "Duration",
+  "runNodesTitle": "Executed steps",
+  "runNodesEmpty": "No steps have executed yet.",
+  "runStatusQueued": "Queued",
+  "runStatusRunning": "Running",
+  "runStatusSucceeded": "Succeeded",
+  "runStatusFailed": "Failed"
 }

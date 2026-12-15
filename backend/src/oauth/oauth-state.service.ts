@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { OAuthState } from './entities/oauth-state.entity';
+import { OAuthState, type OAuthClient } from './entities/oauth-state.entity';
 import { generateState, hashState } from './utils/oauth-crypto';
 import { DataSource, MoreThan, Repository } from 'typeorm';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
@@ -13,6 +13,7 @@ export interface ConsumedOAuthState {
   userId: string;
   serviceName: string;
   encryptedCodeVerifier: string | null;
+  client: OAuthClient;
 }
 
 /**
@@ -35,6 +36,7 @@ export class OauthStateService {
    * @param userId - ID of the authenticated AREA user.
    * @param serviceName - Name of the OAuth provider.
    * @param encryptedCodeVerifier - Encrypted PKCE verifier, if available.
+   * @param client - Client surface that started the flow ('web' or 'mobile').
    * @returns The raw state to send to the provider.
    */
 
@@ -42,6 +44,7 @@ export class OauthStateService {
     userId: string,
     serviceName: string,
     encryptedCodeVerifier: string | null = null,
+    client: OAuthClient = 'web',
   ): Promise<string> {
     const state = generateState();
 
@@ -50,6 +53,7 @@ export class OauthStateService {
       serviceName,
       stateHash: hashState(state),
       codeVerifier: encryptedCodeVerifier,
+      client,
       expiresAt: new Date(Date.now() + STATE_LIFETIME_MS),
     });
 
@@ -96,6 +100,7 @@ export class OauthStateService {
         userId: pending.userId,
         serviceName: pending.serviceName,
         encryptedCodeVerifier: pending.codeVerifier,
+        client: pending.client ?? 'web',
       };
     });
   }
