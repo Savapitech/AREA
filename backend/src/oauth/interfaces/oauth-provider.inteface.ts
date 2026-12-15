@@ -25,6 +25,8 @@ export interface OAuthProvider {
 
   supportsPkce: boolean;
 
+  authorizationParams?: Record<string, string>;
+
   revocationUrl?: string;
   revokeToken?: (
     token: string,
