@@ -7,6 +7,7 @@ import { OpenApiService } from './openapi/openapi.service';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser());
+  app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
   app.enableCors({

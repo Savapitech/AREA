@@ -12,6 +12,7 @@ import { readJwtSecret } from './jwt-secret';
 import { GoogleAuthController } from './google/google-auth.controller';
 import { GoogleAuthService } from './google/google-auth.service';
 import { ExternalIdentity } from '../users/entities/external-identity.entity';
+import { GoogleAuthCleanupService } from './google/google-auth-cleanup.service';
 
 @Module({
   imports: [
@@ -32,7 +33,8 @@ import { ExternalIdentity } from '../users/entities/external-identity.entity';
     AuthService,
     EmailVerificationService, 
     JwtAuthGuard, 
-    GoogleAuthService
+    GoogleAuthService,
+    GoogleAuthCleanupService
   ],
   exports: [JwtAuthGuard, JwtModule],
 })
