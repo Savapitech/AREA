@@ -18,6 +18,7 @@ import { OauthModule } from './oauth/oauth.module';
 import { GithubModule } from './services/github/github.module';
 import { DiscordModule } from './services/discord/discord.module';
 import { TelegramModule } from './services/telegram/telegram.module';
+import { SpotifyModule } from './services/spotify/spotify.module';
 import { OpenApiModule } from './openapi/openapi.module';
 import { HooksModule } from './hooks/hooks.module';
 import { RunsModule } from './runs/runs.module';
@@ -57,6 +58,7 @@ import { typeOrmOptions } from './database/typeorm-options';
     GithubModule,
     DiscordModule,
     TelegramModule,
+    SpotifyModule,
     RunsModule,
     HooksModule,
     WorkflowsModule,
