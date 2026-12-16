@@ -224,4 +224,22 @@ describe('OAuthService', () => {
     );
     expect(connectionService.listConnections).toHaveBeenCalledWith(USER_ID);
   });
+
+  it('preserves provider-specific authorization parameters', async () => {
+    providerRegistry.get.mockReturnValue({
+      ...provider,
+      name: 'gmail',
+      authorizationUrl:
+        'https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&prompt=consent',
+    });
+
+    const result = await service.connect(USER_ID, 'gmail');
+    const url = new URL(result.authorizationUrl);
+
+    expect(url.searchParams.get('access_type')).toBe('offline');
+    expect(url.searchParams.get('prompt')).toBe('consent');
+    expect(url.searchParams.get('state')).toBe('test-state');
+    expect(url.searchParams.get('code_challenge')).toBeTruthy();
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+  });
 });
