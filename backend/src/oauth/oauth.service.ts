@@ -71,6 +71,11 @@ export class OauthService {
       client,
     );
     const url = new URL(provider.authorizationUrl);
+    for (const [key, value] of Object.entries(
+      provider.authorizationParams ?? {},
+    )) {
+      url.searchParams.set(key, value);
+    }
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('client_id', provider.clientId);
     url.searchParams.set('redirect_uri', provider.redirectUri);

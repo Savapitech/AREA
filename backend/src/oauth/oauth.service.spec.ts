@@ -224,4 +224,30 @@ describe('OAuthService', () => {
     );
     expect(connectionService.listConnections).toHaveBeenCalledWith(USER_ID);
   });
+
+  it('adds the extra parameters of the provider', async () => {
+    providerRegistry.get.mockReturnValue({
+      ...provider,
+      authorizationParams: { owner: 'user' },
+    });
+
+    const result = await service.connect(USER_ID, 'mock');
+
+    expect(new URL(result.authorizationUrl).searchParams.get('owner')).toBe(
+      'user',
+    );
+  });
+
+  it('never lets a provider override the state or the client', async () => {
+    providerRegistry.get.mockReturnValue({
+      ...provider,
+      authorizationParams: { state: 'forged', client_id: 'forged' },
+    });
+
+    const result = await service.connect(USER_ID, 'mock');
+    const url = new URL(result.authorizationUrl);
+
+    expect(url.searchParams.get('state')).toBe('test-state');
+    expect(url.searchParams.get('client_id')).toBe(provider.clientId);
+  });
 });
