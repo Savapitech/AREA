@@ -137,5 +137,13 @@
   "errorGoogleLoginCancelled": "Google sign-in was cancelled.",
   "errorGoogleLoginConflict": "An account already exists with this email. Log in with your password to link Google.",
   "errorGoogleLoginUnavailable": "Google sign-in is currently unavailable.",
-  "errorGoogleLoginFailed": "Google sign-in failed. Please try again."
+  "errorGoogleLoginFailed": "Google sign-in failed. Please try again.",
+  "workflowToggleSemantics": "Toggle {name}",
+  "@workflowToggleSemantics": {
+  "placeholders": {
+    "name": {
+      "type": "String"
+      }
+    }
+  }
 }

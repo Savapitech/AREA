@@ -13,6 +13,7 @@ import { RunProcessor } from './run.processor';
 import { DiscordModule } from '../services/discord/discord.module';
 import { GithubModule } from '../services/github/github.module';
 import { TelegramModule } from '../services/telegram/telegram.module';
+import { NotionModule } from '../services/notion/notion.module';
 import { SpotifyModule } from '../services/spotify/spotify.module';
 
 @Module({
@@ -30,6 +31,7 @@ import { SpotifyModule } from '../services/spotify/spotify.module';
     DiscordModule,
     GithubModule,
     TelegramModule,
+    NotionModule,
     SpotifyModule,
   ],
   providers: [RunProcessor, RunExecutor],
