@@ -18,15 +18,19 @@ export interface GmailHeader {
   value: string;
 }
 
+export interface GmailMessagePart {
+  filename?: string;
+  headers?: GmailHeader[];
+  parts?: GmailMessagePart[];
+}
+
 export interface GmailMessage {
   id: string;
   threadId: string;
   snippet?: string;
   internalDate?: string;
   labelIds?: string[];
-  payload?: {
-    headers?: GmailHeader[];
-  };
+  payload?: GmailMessagePart;
 }
 
 @Injectable()
@@ -89,20 +93,19 @@ export class GmailClient {
    * @param messageId - Unique Gmail message identifier.
    * @returns The message metadata.
    */
-  async getMsg(token: string, messageId: string,): Promise<GmailMessage> {
+  async getMsg(token: string, messageId: string, format: 'metadata' | 'full' = 'metadata' ): Promise<GmailMessage> {
     if (!/^[A-Za-z0-9_-]+$/.test(messageId)) {
       throw new Error('Invalid Gmail message identifier');
     }
 
-    const params = new URLSearchParams({
-      format: 'metadata',
-    });
+    const params = new URLSearchParams({ format });
 
-    params.append('metadataHeaders', 'From');
-    params.append('metadataHeaders', 'To');
-    params.append('metadataHeaders', 'Subject');
-    params.append('metadataHeaders', 'Date');
-
+      if (format == 'metadata') {
+      params.append('metadataHeaders', 'From');
+      params.append('metadataHeaders', 'To');
+      params.append('metadataHeaders', 'Subject');
+      params.append('metadataHeaders', 'Date');
+    }
     return this.requestBuilder<GmailMessage>(token,
       `/messages/${encodeURIComponent(messageId)}?${params.toString()}`);
   }

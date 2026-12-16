@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { checkParams, type NodeInput, type NodeOutput, type NodeType, type PollInput,
   type PolledEvent, } from '../../nodes/node-type';
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
-import { GmailClient, type GmailMessage } from './gmail.client';
+import { GmailClient, type GmailMessage, type GmailMessagePart } from './gmail.client';
 import { MAX_SEEN_EVENT_IDS } from '../../hooks/polling-state.service';
 
 const MAIL_PARAMS = [
@@ -68,6 +68,26 @@ function buildMailQuery(config: Record<string, unknown>): string {
   }
 
   return filters.join(' ');
+}
+
+/**
+ * Recursively extracts attachment file names from a MIME message part.
+ *
+ * @param part - Gmail message part.
+ * @returns The attachment file names.
+ */
+function getJointNames(part?: GmailMessagePart): string[] {
+  if (!part) {
+    return [];
+  }
+  const names: string[] = [];
+  if (part.filename) {
+    names.push(part.filename);
+  }
+  for (const child of part.parts ?? []) {
+    names.push(...getJointNames(child));
+  }
+  return names;
 }
 
 @Injectable()
@@ -156,6 +176,72 @@ export class GmailMailReceivedAction implements NodeType {
           recipient: getHeader(message, 'To'),
           subject: getHeader(message, 'Subject'),
           date: getHeader(message, 'Date'),
+        },
+      });
+    }
+    return events;
+  }
+}
+
+@Injectable()
+export class GmailMailWithAttachmentAction implements NodeType {
+  readonly service = 'gmail';
+  readonly operation = 'mail_with_attachment';
+  readonly kind = 'action';
+  readonly description =
+    'Fires when a new email containing attachments is received.';
+  readonly params = [];
+  readonly outputKeys = [
+    'messageId',
+    'threadId',
+    'sender',
+    'subject',
+    'fileNames',
+    'attachmentCount',
+  ];
+
+  constructor(
+    private readonly gmailClient: GmailClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    return checkParams(this.params, config);
+  }
+
+  async execute({ event }: NodeInput): Promise<NodeOutput> {
+    const fileNames = Array.isArray(event?.fileNames)
+      ? event.fileNames.filter((name): name is string => typeof name === 'string',) : [];
+
+    return {
+      messageId: asString(event?.messageId),
+      threadId: asString(event?.threadId),
+      sender: asString(event?.sender),
+      subject: asString(event?.subject),
+      fileNames,
+      attachmentCount: fileNames.length,
+    };
+  }
+
+  async poll({ userId }: PollInput): Promise<PolledEvent[]> {
+    const token = await this.oauthConnection.getValidAccessToken(userId, 'gmail',);
+    const result = await this.gmailClient.listMsg(token, 'newer_than:1d has:attachment',);
+    const events: PolledEvent[] = [];
+    for (const reference of result.messages ?? []) {
+      const message = await this.gmailClient.getMsg(token, reference.id, 'full',);
+      const fileNames = getJointNames(message.payload);
+      if (fileNames.length === 0) {
+        continue;
+      }
+      events.push({
+        id: message.id,
+        payload: {
+          messageId: message.id,
+          threadId: message.threadId,
+          sender: getHeader(message, 'From'),
+          subject: getHeader(message, 'Subject'),
+          fileNames,
+          attachmentCount: fileNames.length,
         },
       });
     }
