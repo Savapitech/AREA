@@ -1,0 +1,450 @@
+import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
+import { GmailClient } from './gmail.client';
+import { GmailMailReceivedAction } from './gmail.nodes';
+
+describe('GmailClient', () => {
+  let client: GmailClient;
+  let fetchSpy: jest.SpiedFunction<typeof fetch>;
+
+  beforeEach(() => {
+    client = new GmailClient();
+    fetchSpy = jest.spyOn(global, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it('lists inbox messages with a sender filter', async () => {
+    const messages = {
+      messages: [
+        {
+          id: 'message123',
+          threadId: 'thread123',
+        },
+      ],
+      nextPageToken: 'next-page',
+    };
+
+    fetchSpy.mockResolvedValueOnce(Response.json(messages));
+
+    const result = await client.listMsg(
+      'gmail-token',
+      'from:alice@example.com',
+    );
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    const url = new URL(input instanceof Request ? input.url : input);
+    const headers = new Headers(init?.headers);
+
+    expect(url.pathname).toBe('/gmail/v1/users/me/messages');
+    expect(url.searchParams.get('labelIds')).toBe('INBOX');
+    expect(url.searchParams.get('maxResults')).toBe('50');
+    expect(url.searchParams.get('q')).toBe('from:alice@example.com');
+    expect(headers.get('Authorization')).toBe('Bearer gmail-token');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(result).toEqual(messages);
+  });
+
+  it('supports pagination', async () => {
+    fetchSpy.mockResolvedValueOnce(Response.json({}));
+
+    await client.listMsg('gmail-token', '', 'next-page');
+
+    const [input] = fetchSpy.mock.calls[0];
+    const url = new URL(input instanceof Request ? input.url : input);
+
+    expect(url.searchParams.get('pageToken')).toBe('next-page');
+  });
+
+  it('retrieves message metadata', async () => {
+    const message = {
+      id: 'message123',
+      threadId: 'thread123',
+      payload: {
+        headers: [
+          { name: 'From', value: 'alice@example.com' },
+          { name: 'Subject', value: 'Hello AREA' },
+        ],
+      },
+    };
+
+    fetchSpy.mockResolvedValueOnce(Response.json(message));
+
+    const result = await client.getMsg(
+      'gmail-token',
+      'message123',
+    );
+
+    const [input] = fetchSpy.mock.calls[0];
+    const url = new URL(input instanceof Request ? input.url : input);
+
+    expect(url.pathname).toBe(
+      '/gmail/v1/users/me/messages/message123',
+    );
+    expect(url.searchParams.get('format')).toBe('metadata');
+    expect(url.searchParams.getAll('metadataHeaders')).toContain(
+      'Subject',
+    );
+    expect(result).toEqual(message);
+  });
+
+  it('rejects invalid message identifiers', async () => {
+    await expect(
+      client.getMsg('gmail-token', '../messages'),
+    ).rejects.toThrow('Invalid Gmail message identifier');
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('handles Gmail API errors without exposing response contents', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response('Sensitive response content', { status: 403 }),
+    );
+
+    await expect(
+      client.listMsg('gmail-token'),
+    ).rejects.toThrow('Gmail API error 403');
+  });
+});
+
+const USER_ID = 'user-123';
+const TOKEN = 'gmail-token';
+
+describe('GmailMailReceivedAction', () => {
+  let action: GmailMailReceivedAction;
+
+  const gmailClient = {
+    listMsg: jest.fn(),
+    getMsg: jest.fn(),
+  };
+
+  const oauthConnection = {
+    getValidAccessToken: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+
+    oauthConnection.getValidAccessToken.mockResolvedValue(TOKEN);
+
+    gmailClient.listMsg.mockResolvedValue({
+      messages: [
+        {
+          id: 'message123',
+          threadId: 'thread123',
+        },
+      ],
+    });
+
+    gmailClient.getMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+      payload: {
+        headers: [
+          { name: 'From', value: 'alice@example.com' },
+          { name: 'To', value: 'bob@example.com' },
+          { name: 'Subject', value: 'Invoice' },
+          { name: 'Date', value: 'Wed, 16 Dec 2026 10:00:00 GMT' },
+        ],
+      },
+    });
+
+    action = new GmailMailReceivedAction(
+      gmailClient as unknown as GmailClient,
+      oauthConnection as unknown as OAuthConnectionService,
+    );
+  });
+
+  it('accepts an empty configuration', () => {
+    expect(action.validate({})).toEqual([]);
+  });
+
+  it('accepts valid sender and subject filters', () => {
+    expect(
+      action.validate({
+        sender: 'alice@example.com',
+        subject: 'Invoice',
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects invalid parameter types', () => {
+    expect(action.validate({ sender: 123 })).not.toEqual([]);
+  });
+
+  it('rejects unknown parameters', () => {
+    expect(action.validate({ unknown: 'value' })).not.toEqual([]);
+  });
+
+  it('rejects unsafe search filters', () => {
+    expect(
+      action.validate({
+        subject: 'Invoice" OR "secret',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('retrieves a valid Gmail access token for the user', async () => {
+    await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(
+      oauthConnection.getValidAccessToken,
+    ).toHaveBeenCalledWith(USER_ID, 'gmail');
+  });
+
+  it('polls messages without additional filters', async () => {
+    await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.listMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'newer_than:1d',
+    );
+  });
+
+  it('filters messages by sender', async () => {
+    await action.poll({
+      config: {
+        sender: 'alice@example.com',
+      },
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.listMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'newer_than:1d from:"alice@example.com"',
+    );
+  });
+
+  it('filters messages by subject', async () => {
+    await action.poll({
+      config: {
+        subject: 'Invoice',
+      },
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.listMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'newer_than:1d subject:"Invoice"',
+    );
+  });
+
+  it('combines sender and subject filters', async () => {
+    await action.poll({
+      config: {
+        sender: 'alice@example.com',
+        subject: 'Invoice',
+      },
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.listMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'newer_than:1d from:"alice@example.com" subject:"Invoice"',
+    );
+  });
+
+  it('returns a polled event containing message metadata', async () => {
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.getMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'message123',
+    );
+
+    expect(events).toEqual([
+      {
+        id: 'message123',
+        payload: {
+          messageId: 'message123',
+          threadId: 'thread123',
+          sender: 'alice@example.com',
+          recipient: 'bob@example.com',
+          subject: 'Invoice',
+          date: 'Wed, 16 Dec 2026 10:00:00 GMT',
+        },
+      },
+    ]);
+  });
+
+  it('returns no events when no messages are found', async () => {
+    gmailClient.listMsg.mockResolvedValue({});
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events).toEqual([]);
+    expect(gmailClient.getMsg).not.toHaveBeenCalled();
+  });
+
+  it('handles missing message headers', async () => {
+    gmailClient.getMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+    });
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events[0].payload).toEqual({
+      messageId: 'message123',
+      threadId: 'thread123',
+      sender: '',
+      recipient: '',
+      subject: '',
+      date: '',
+    });
+  });
+
+  it('publishes the declared output keys during execution', async () => {
+    const event = {
+      messageId: 'message123',
+      threadId: 'thread123',
+      sender: 'alice@example.com',
+      recipient: 'bob@example.com',
+      subject: 'Invoice',
+      date: 'Wed, 16 Dec 2026 10:00:00 GMT',
+    };
+
+    const result = await action.execute({
+      config: {},
+      userId: USER_ID,
+      event,
+    });
+
+    expect(result).toEqual(event);
+    expect(Object.keys(result)).toEqual(action.outputKeys);
+  });
+
+  it('propagates OAuth connection errors', async () => {
+    oauthConnection.getValidAccessToken.mockRejectedValue(
+      new Error('Gmail connection required'),
+    );
+
+    await expect(
+      action.poll({
+        config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail connection required');
+
+    expect(gmailClient.listMsg).not.toHaveBeenCalled();
+  });
+
+  it('propagates Gmail API errors', async () => {
+    gmailClient.listMsg.mockRejectedValue(
+      new Error('Gmail API error 403'),
+    );
+
+    await expect(
+      action.poll({
+        config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail API error 403');
+  });
+  it('retrieves messages from multiple pages', async () => {
+    gmailClient.listMsg
+      .mockResolvedValueOnce({
+        messages: [{ id: 'message1', threadId: 'thread1' }],
+        nextPageToken: 'page2',
+      })
+      .mockResolvedValueOnce({
+        messages: [{ id: 'message2', threadId: 'thread2' }],
+      });
+
+    gmailClient.getMsg
+      .mockResolvedValueOnce({
+        id: 'message1',
+        threadId: 'thread1',
+      })
+      .mockResolvedValueOnce({
+        id: 'message2',
+        threadId: 'thread2',
+      });
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.listMsg).toHaveBeenCalledTimes(2);
+
+    expect(gmailClient.listMsg).toHaveBeenNthCalledWith(
+      2,
+      TOKEN,
+      'newer_than:1d',
+      'page2',
+    );
+
+    expect(events.map((event) => event.id)).toEqual([
+      'message1',
+      'message2',
+    ]);
+  });
+
+  it('ignores duplicate message identifiers across pages', async () => {
+    gmailClient.listMsg
+      .mockResolvedValueOnce({
+        messages: [{ id: 'message123', threadId: 'thread123' }],
+        nextPageToken: 'page2',
+      })
+      .mockResolvedValueOnce({
+        messages: [{ id: 'message123', threadId: 'thread123' }],
+      });
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events).toHaveLength(1);
+    expect(gmailClient.getMsg).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects repeated pagination tokens', async () => {
+    gmailClient.listMsg.mockResolvedValue({
+      messages: [],
+      nextPageToken: 'repeated-page',
+    });
+
+    await expect(
+      action.poll({
+        config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Repeated Gmail pagination token');
+  });
+
+  it('rejects batches exceeding the polling event limit', async () => {
+    gmailClient.listMsg.mockResolvedValue({
+      messages: Array.from({ length: 1001 }, (_, index) => ({
+        id: `message${index}`,
+        threadId: `thread${index}`,
+      })),
+    });
+
+    await expect(
+      action.poll({
+        config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail polling event limit exceeded');
+
+    expect(gmailClient.getMsg).not.toHaveBeenCalled();
+  });
+});
