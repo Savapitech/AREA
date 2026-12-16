@@ -13,6 +13,7 @@ import { RunProcessor } from './run.processor';
 import { DiscordModule } from '../services/discord/discord.module';
 import { GithubModule } from '../services/github/github.module';
 import { TelegramModule } from '../services/telegram/telegram.module';
+import { NotionModule } from '../services/notion/notion.module';
 import { SpotifyModule } from '../services/spotify/spotify.module';
 import { GmailModule } from '../services/gmail/gmail.module';
 
@@ -32,6 +33,7 @@ import { GmailModule } from '../services/gmail/gmail.module';
     GmailModule,
     GithubModule,
     TelegramModule,
+    NotionModule,
     SpotifyModule,
   ],
   providers: [RunProcessor, RunExecutor],

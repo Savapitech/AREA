@@ -18,6 +18,7 @@ import { OauthModule } from './oauth/oauth.module';
 import { GithubModule } from './services/github/github.module';
 import { DiscordModule } from './services/discord/discord.module';
 import { TelegramModule } from './services/telegram/telegram.module';
+import { NotionModule } from './services/notion/notion.module';
 import { SpotifyModule } from './services/spotify/spotify.module';
 import { OpenApiModule } from './openapi/openapi.module';
 import { HooksModule } from './hooks/hooks.module';
@@ -59,6 +60,7 @@ import { GmailModule } from './services/gmail/gmail.module';
     GithubModule,
     DiscordModule,
     TelegramModule,
+    NotionModule,
     SpotifyModule,
     GmailModule,
     RunsModule,

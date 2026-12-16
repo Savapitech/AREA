@@ -27,31 +27,24 @@ export class OAuthTokenService {
       throw new BadGatewayException('Missing PKCE verifier');
     }
 
-    const body = new URLSearchParams({
+    const params: Record<string, string> = {
       grant_type: 'authorization_code',
       code,
       redirect_uri: provider.redirectUri,
-      client_id: provider.clientId,
-    });
-
-    if (provider.clientSecret) {
-      body.set('client_secret', provider.clientSecret);
-    }
+    };
 
     if (provider.supportsPkce && codeVerifier) {
-      body.set('code_verifier', codeVerifier);
+      params.code_verifier = codeVerifier;
     }
 
+    const request = this.buildTokenRequest(provider, params);
     let response: Response;
 
     try {
       response = await thirdPartyFetch(provider.tokenUrl, {
         method: 'POST',
-        headers: {
-          'Content-type': 'application/x-www-form-urlencoded',
-          Accept: 'application/json',
-        },
-        body: body.toString(),
+        headers: request.headers,
+        body: request.body,
         redirect: 'error',
       });
     } catch {
@@ -112,26 +105,17 @@ export class OAuthTokenService {
     provider: OAuthProvider,
     refreshToken: string,
   ): Promise<OAuthTokens> {
-    const body = new URLSearchParams({
+    const request = this.buildTokenRequest(provider, {
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
-      client_id: provider.clientId,
     });
-
-    if (provider.clientSecret) {
-      body.set('client_secret', provider.clientSecret);
-    }
-
     let response: Response;
 
     try {
       response = await thirdPartyFetch(provider.tokenUrl, {
         method: 'POST',
-        headers: {
-          'Content-type': 'application/x-www-form-urlencoded',
-          Accept: 'application/json',
-        },
-        body: body.toString(),
+        headers: request.headers,
+        body: request.body,
         redirect: 'error',
       });
     } catch {
@@ -198,6 +182,42 @@ export class OAuthTokenService {
           : null,
       expiresAt,
     };
+  }
+
+  /**
+   * Builds a token endpoint request the way the provider expects it: the
+   * client credentials in the body or in an HTTP Basic header, and a form or
+   * JSON body. Providers that declare nothing get the standard form request
+   * with the credentials in the body.
+   */
+  private buildTokenRequest(
+    provider: OAuthProvider,
+    params: Record<string, string>,
+  ): { headers: Record<string, string>; body: string } {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    const fields = { ...params };
+
+    if (provider.tokenAuthMethod === 'client_secret_basic') {
+      const credentials = Buffer.from(
+        `${provider.clientId}:${provider.clientSecret ?? ''}`,
+      ).toString('base64');
+
+      headers.Authorization = `Basic ${credentials}`;
+    } else {
+      fields.client_id = provider.clientId;
+
+      if (provider.clientSecret) {
+        fields.client_secret = provider.clientSecret;
+      }
+    }
+
+    if (provider.tokenRequestFormat === 'json') {
+      headers['Content-Type'] = 'application/json';
+      return { headers, body: JSON.stringify(fields) };
+    }
+
+    headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    return { headers, body: new URLSearchParams(fields).toString() };
   }
 
   /**
