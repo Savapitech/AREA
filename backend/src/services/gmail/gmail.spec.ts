@@ -1,6 +1,6 @@
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
 import { GmailClient } from './gmail.client';
-import { GmailMailReceivedAction, GmailMailWithAttachmentAction } from './gmail.nodes';
+import { GmailMailReceivedAction, GmailMailWithAttachmentAction, GmailSendMailReaction } from './gmail.nodes';
 
 describe('GmailClient', () => {
   let client: GmailClient;
@@ -133,6 +133,97 @@ describe('GmailClient', () => {
     expect(url.searchParams.get('format')).toBe('full');
     expect(url.searchParams.has('metadataHeaders')).toBe(false);
     expect(result).toEqual(message);
+  });
+
+  it('sends a MIME email through the Gmail API', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(
+        Response.json({
+          emailAddress: 'sender@example.com',
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: 'message123',
+          threadId: 'thread123',
+        }),
+      );
+
+    const result = await client.sendMsg(
+      'gmail-token',
+      'recipient@example.com',
+      'Hello AREA',
+      'This is a test email.',
+    );
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    const [input, init] = fetchSpy.mock.calls[1];
+    const url = new URL(input instanceof Request ? input.url : input);
+    const headers = new Headers(init?.headers);
+
+    expect(url.pathname).toBe(
+      '/gmail/v1/users/me/messages/send',
+    );
+    expect(init?.method).toBe('POST');
+    expect(headers.get('Authorization')).toBe('Bearer gmail-token');
+
+    const payload = JSON.parse(init?.body as string) as {
+      raw: string;
+    };
+
+    const message = Buffer.from(
+      payload.raw,
+      'base64url',
+    ).toString('utf8');
+
+    expect(message).toContain('From: sender@example.com');
+    expect(message).toContain('To: recipient@example.com');
+    expect(message).toContain('Subject: Hello AREA');
+    expect(message).toContain('This is a test email.');
+
+    expect(result).toEqual({
+      id: 'message123',
+      threadId: 'thread123',
+    });
+  });
+
+  it('does not send an email when profile retrieval fails', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response(null, { status: 401 }),
+    );
+
+    await expect(
+      client.sendMsg(
+        'gmail-token',
+        'recipient@example.com',
+        'Hello',
+        'Test email',
+      ),
+    ).rejects.toThrow('Gmail API error 401');
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('propagates Gmail send errors', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(
+        Response.json({
+          emailAddress: 'sender@example.com',
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(null, { status: 403 }),
+      );
+
+    await expect(
+      client.sendMsg(
+        'gmail-token',
+        'recipient@example.com',
+        'Hello',
+        'Test email',
+      ),
+    ).rejects.toThrow('Gmail API error 403');
   });
 });
 
@@ -716,6 +807,223 @@ describe('GmailMailWithAttachmentAction', () => {
     await expect(
       action.poll({
         config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail API error 403');
+  });
+});
+
+describe('GmailSendMailReaction', () => {
+  let reaction: GmailSendMailReaction;
+
+  const gmailClient = {
+    sendMsg: jest.fn(),
+  };
+
+  const oauthConnection = {
+    getValidAccessToken: jest.fn(),
+  };
+
+  const validConfig = {
+    recipient: 'recipient@example.com',
+    subject: 'Hello AREA',
+    body: 'This is a test email.',
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+
+    oauthConnection.getValidAccessToken.mockResolvedValue(TOKEN);
+
+    gmailClient.sendMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+    });
+
+    reaction = new GmailSendMailReaction(
+      gmailClient as unknown as GmailClient,
+      oauthConnection as unknown as OAuthConnectionService,
+    );
+  });
+
+  it('accepts a valid configuration', () => {
+    expect(reaction.validate(validConfig)).toEqual([]);
+  });
+
+  it('rejects missing required parameters', () => {
+    expect(reaction.validate({})).not.toEqual([]);
+  });
+
+  it('rejects an invalid recipient', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        recipient: 'invalid-email',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('accepts a key path as recipient', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        recipient: '{{ trigger.recipient }}',
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects recipient header injection', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        recipient: 'recipient@example.com\r\nBcc: other@example.com',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('rejects subject header injection', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        subject: 'Hello\r\nBcc: other@example.com',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('rejects a blank subject', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        subject: '   ',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('rejects a blank body', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        body: '   ',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('accepts a multiline body', () => {
+    expect(
+      reaction.validate({
+        ...validConfig,
+        body: 'First line\nSecond line',
+      }),
+    ).toEqual([]);
+  });
+
+  it('retrieves a valid Gmail access token for the user', async () => {
+    await reaction.execute({
+      config: validConfig,
+      userId: USER_ID,
+    });
+
+    expect(
+      oauthConnection.getValidAccessToken,
+    ).toHaveBeenCalledWith(USER_ID, 'gmail');
+  });
+
+  it('sends an email using the resolved configuration', async () => {
+    await reaction.execute({
+      config: validConfig,
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.sendMsg).toHaveBeenCalledWith(
+      TOKEN,
+      validConfig.recipient,
+      validConfig.subject,
+      validConfig.body,
+    );
+  });
+
+  it('publishes the sent message metadata', async () => {
+    const result = await reaction.execute({
+      config: validConfig,
+      userId: USER_ID,
+    });
+
+    expect(result).toEqual({
+      messageId: 'message123',
+      threadId: 'thread123',
+      recipient: validConfig.recipient,
+      subject: validConfig.subject,
+    });
+
+    expect(Object.keys(result)).toEqual(reaction.outputKeys);
+  });
+
+  it('rejects an invalid resolved recipient during execution', async () => {
+    await expect(
+      reaction.execute({
+        config: {
+          ...validConfig,
+          recipient: 'invalid-email',
+        },
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Invalid Gmail recipient');
+
+    expect(gmailClient.sendMsg).not.toHaveBeenCalled();
+    expect(oauthConnection.getValidAccessToken).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid resolved subject during execution', async () => {
+    await expect(
+      reaction.execute({
+        config: {
+          ...validConfig,
+          subject: 'Hello\r\nBcc: other@example.com',
+        },
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Invalid Gmail subject');
+
+    expect(gmailClient.sendMsg).not.toHaveBeenCalled();
+  });
+
+  it('rejects an empty body during execution', async () => {
+    await expect(
+      reaction.execute({
+        config: {
+          ...validConfig,
+          body: '',
+        },
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail body is required');
+
+    expect(gmailClient.sendMsg).not.toHaveBeenCalled();
+  });
+
+  it('propagates OAuth connection errors', async () => {
+    oauthConnection.getValidAccessToken.mockRejectedValue(
+      new Error('Gmail connection required'),
+    );
+
+    await expect(
+      reaction.execute({
+        config: validConfig,
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail connection required');
+
+    expect(gmailClient.sendMsg).not.toHaveBeenCalled();
+  });
+
+  it('propagates Gmail API errors', async () => {
+    gmailClient.sendMsg.mockRejectedValue(
+      new Error('Gmail API error 403'),
+    );
+
+    await expect(
+      reaction.execute({
+        config: validConfig,
         userId: USER_ID,
       }),
     ).rejects.toThrow('Gmail API error 403');
