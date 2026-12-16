@@ -1,6 +1,6 @@
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
 import { GmailClient } from './gmail.client';
-import { GmailMailReceivedAction } from './gmail.nodes';
+import { GmailMailReceivedAction, GmailMailWithAttachmentAction } from './gmail.nodes';
 
 describe('GmailClient', () => {
   let client: GmailClient;
@@ -105,6 +105,34 @@ describe('GmailClient', () => {
     await expect(
       client.listMsg('gmail-token'),
     ).rejects.toThrow('Gmail API error 403');
+  });
+
+  it('retrieves a message with its MIME structure', async () => {
+    const message = {
+      id: 'message123',
+      threadId: 'thread123',
+      payload: {
+        parts: [
+          { filename: 'invoice.pdf' },
+          { filename: 'report.xlsx' },
+        ],
+      },
+    };
+
+    fetchSpy.mockResolvedValueOnce(Response.json(message));
+
+    const result = await client.getMsg(
+      'gmail-token',
+      'message123',
+      'full',
+    );
+
+    const [input] = fetchSpy.mock.calls[0];
+    const url = new URL(input instanceof Request ? input.url : input);
+
+    expect(url.searchParams.get('format')).toBe('full');
+    expect(url.searchParams.has('metadataHeaders')).toBe(false);
+    expect(result).toEqual(message);
   });
 });
 
@@ -446,5 +474,250 @@ describe('GmailMailReceivedAction', () => {
     ).rejects.toThrow('Gmail polling event limit exceeded');
 
     expect(gmailClient.getMsg).not.toHaveBeenCalled();
+  });
+});
+
+describe('GmailMailWithAttachmentAction', () => {
+  let action: GmailMailWithAttachmentAction;
+
+  const gmailClient = {
+    listMsg: jest.fn(),
+    getMsg: jest.fn(),
+  };
+
+  const oauthConnection = {
+    getValidAccessToken: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+
+    oauthConnection.getValidAccessToken.mockResolvedValue(TOKEN);
+
+    gmailClient.listMsg.mockResolvedValue({
+      messages: [
+        {
+          id: 'message123',
+          threadId: 'thread123',
+        },
+      ],
+    });
+
+    gmailClient.getMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+      payload: {
+        headers: [
+          { name: 'From', value: 'alice@example.com' },
+          { name: 'Subject', value: 'Documents' },
+        ],
+        parts: [
+          { filename: 'invoice.pdf' },
+          { filename: 'report.xlsx' },
+        ],
+      },
+    });
+
+    action = new GmailMailWithAttachmentAction(
+      gmailClient as unknown as GmailClient,
+      oauthConnection as unknown as OAuthConnectionService,
+    );
+  });
+
+  it('accepts an empty configuration', () => {
+    expect(action.validate({})).toEqual([]);
+  });
+
+  it('rejects unknown parameters', () => {
+    expect(action.validate({ unknown: 'value' })).not.toEqual([]);
+  });
+
+  it('retrieves a valid Gmail access token for the user', async () => {
+    await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(
+      oauthConnection.getValidAccessToken,
+    ).toHaveBeenCalledWith(USER_ID, 'gmail');
+  });
+
+  it('searches for messages containing attachments', async () => {
+    await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.listMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'newer_than:1d has:attachment',
+    );
+  });
+
+  it('retrieves messages using the full format', async () => {
+    await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.getMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'message123',
+      'full',
+    );
+  });
+
+  it('publishes attachment file names and message metadata', async () => {
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events).toEqual([
+      {
+        id: 'message123',
+        payload: {
+          messageId: 'message123',
+          threadId: 'thread123',
+          sender: 'alice@example.com',
+          subject: 'Documents',
+          fileNames: ['invoice.pdf', 'report.xlsx'],
+          attachmentCount: 2,
+        },
+      },
+    ]);
+  });
+
+  it('extracts file names from nested MIME parts', async () => {
+    gmailClient.getMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+      payload: {
+        parts: [
+          {
+            filename: '',
+          },
+          {
+            parts: [
+              { filename: 'invoice.pdf' },
+              {
+                parts: [
+                  { filename: 'image.png' },
+                  { filename: 'report.xlsx' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events[0].payload.fileNames).toEqual([
+      'invoice.pdf',
+      'image.png',
+      'report.xlsx',
+    ]);
+
+    expect(events[0].payload.attachmentCount).toBe(3);
+  });
+
+  it('ignores messages without attachment file names', async () => {
+    gmailClient.getMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+      payload: {
+        parts: [
+          { filename: '' },
+          {},
+        ],
+      },
+    });
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events).toEqual([]);
+  });
+
+  it('returns no events when no messages are found', async () => {
+    gmailClient.listMsg.mockResolvedValue({});
+
+    const events = await action.poll({
+      config: {},
+      userId: USER_ID,
+    });
+
+    expect(events).toEqual([]);
+    expect(gmailClient.getMsg).not.toHaveBeenCalled();
+  });
+
+  it('publishes all declared output keys during execution', async () => {
+    const event = {
+      messageId: 'message123',
+      threadId: 'thread123',
+      sender: 'alice@example.com',
+      subject: 'Documents',
+      fileNames: ['invoice.pdf', 'report.xlsx'],
+      attachmentCount: 2,
+    };
+
+    const result = await action.execute({
+      config: {},
+      userId: USER_ID,
+      event,
+    });
+
+    expect(result).toEqual(event);
+    expect(Object.keys(result)).toEqual(action.outputKeys);
+  });
+
+  it('ignores invalid file names during execution', async () => {
+    const result = await action.execute({
+      config: {},
+      userId: USER_ID,
+      event: {
+        fileNames: ['invoice.pdf', 123, null],
+        attachmentCount: 3,
+      },
+    });
+
+    expect(result.fileNames).toEqual(['invoice.pdf']);
+    expect(result.attachmentCount).toBe(1);
+  });
+
+  it('propagates OAuth connection errors', async () => {
+    oauthConnection.getValidAccessToken.mockRejectedValue(
+      new Error('Gmail connection required'),
+    );
+
+    await expect(
+      action.poll({
+        config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail connection required');
+
+    expect(gmailClient.listMsg).not.toHaveBeenCalled();
+  });
+
+  it('propagates Gmail API errors', async () => {
+    gmailClient.getMsg.mockRejectedValue(
+      new Error('Gmail API error 403'),
+    );
+
+    await expect(
+      action.poll({
+        config: {},
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail API error 403');
   });
 });
