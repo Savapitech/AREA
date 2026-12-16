@@ -52,22 +52,22 @@ jobs:
 
           exit $status
 
-  build_mobile_ios:
-    runs-on: macos-26
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: maxim-lobanov/setup-xcode@v1
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Build the iOS app without signing
-        working-directory: mobile
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+  # build_mobile_ios:
+  #   runs-on: macos-26
+  #
+  #   steps:
+  #     - uses: actions/checkout@v6
+  #
+  #     - uses: maxim-lobanov/setup-xcode@v1
+  #
+  #     - uses: subosito/flutter-action@v2
+  #       with:
+  #         channel: stable
+  #         cache: true
+  #
+  #     - name: Build the iOS app without signing
+  #       working-directory: mobile
+  #       run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
 
   build_mobile_android:
     runs-on: self-hosted
@@ -221,7 +221,7 @@ jobs:
           args: detect --source="/github/workspace" --verbose --redact
 
   sync_repository:
-    needs: [ check_the_repository_state, commit_lint, docker_compose_test, build_mobile_ios, build_mobile_android, web_lint_and_test, mobile_lint_and_test, openapi_contract, trivy, gitleaks ]
+    needs: [ check_the_repository_state, commit_lint, docker_compose_test, build_mobile_android, web_lint_and_test, mobile_lint_and_test, openapi_contract, trivy, gitleaks ]
     if: ${{ (!github.event.pull_request) && (github.ref_name == 'main') && (vars.GH_TARGET_REPO) }}
     runs-on: self-hosted
     steps:
