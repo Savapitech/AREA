@@ -103,7 +103,10 @@ class WorkflowListItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Switch(value: workflow.enabled, onChanged: onToggle),
+            Semantics(
+              label: t.workflowToggleSemantics(workflow.name),
+              child: Switch(value: workflow.enabled, onChanged: onToggle),
+            ),
             if (onDelete != null)
               IconButton(
                 icon: Icon(Icons.delete_outline, color: colorScheme.error),

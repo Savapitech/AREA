@@ -149,7 +149,10 @@ class WorkflowCarouselCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Switch(value: workflow.enabled, onChanged: onToggle),
+                Semantics(
+                  label: t.workflowToggleSemantics(workflow.name),
+                  child: Switch(value: workflow.enabled, onChanged: onToggle),
+                ),
               ],
             ),
           ],
