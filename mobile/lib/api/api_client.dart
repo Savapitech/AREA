@@ -69,6 +69,23 @@ class ApiClient {
     return LoginResponse.fromJson(data);
   }
 
+  Uri getGoogleMobileLoginUrl() {
+    return Uri.parse('$_baseUrl/auth/oidc/mobile/start');
+  }
+
+  Future<LoginResponse> exchangeGoogleMobileTicket(String ticket) async {
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/auth/oidc/mobile/exchange'),
+      headers: _headers(jsonBody: true),
+      body: jsonEncode({'ticket': ticket}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return LoginResponse.fromJson(data);
+  }
+
   Future<User> getMe() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/auth/me'),

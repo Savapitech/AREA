@@ -24,7 +24,7 @@ export function createGoogleAuth(
     baseURL: apiUrl,
     basePath: '/auth/oidc',
     secret,
-    trustedOrigins: [frontendUrl],
+    trustedOrigins: [frontendUrl, apiUrl],
 
     user: {
       modelName: 'ba_users',
@@ -57,7 +57,8 @@ export function createGoogleAuth(
     account: {
       modelName: 'ba_accounts',
       storeAccountCookie: false,
-      storeStateStrategy: 'cookie',
+      storeStateStrategy: 'database',
+      skipStateCookieCheck: true,
       accountLinking: {
         enabled: false,
       },

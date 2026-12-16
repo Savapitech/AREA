@@ -1,11 +1,17 @@
+import { randomBytes } from 'crypto';
 import {
+  BadRequestException,
+  Body,
+  ConflictException,
   Controller,
   Get,
-  Post,
-  Req,
-  Res,
   HttpCode,
   HttpStatus,
+  Post,
+  Query,
+  Req,
+  Res,
+  ServiceUnavailableException,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -13,23 +19,33 @@ import { toNodeHandler } from 'better-auth/node';
 import { GoogleAuthService } from './google-auth.service';
 import type { Request, Response } from 'express';
 import {
+  ApiBearerAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
+  ApiQuery,
   ApiResponse,
   ApiTags,
-  ApiBearerAuth,
-  ApiNoContentResponse,
 } from '@nestjs/swagger';
 import { AuthService } from '../auth.service';
 import { LoginResponseDto } from '../dto/auth-response.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ApiErrorResponse } from '../../openapi/api-error-response.decorator';
 
+
 type GoogleLinkRequest = Request & {
   user?: {
     id: string;
   };
 };
+
+const MOBILE_CALLBACK_URI = 'area://auth/google';
+const MOBILE_TICKET_TTL_MS = 60_000;
+
+interface MobileLoginTicket {
+  response: LoginResponseDto;
+  expiresAt: number;
+}
 
 @ApiTags('Auth')
 @Controller('auth/oidc')
@@ -59,6 +75,171 @@ export class GoogleAuthController {
   signIn(@Req() request: Request, @Res() response: Response): Promise<void> {
     const handler = toNodeHandler(this.googleAuthService.getAuth());
     return handler(request, response);
+  }
+
+  private readonly mobileTickets = new Map<string, MobileLoginTicket>();
+
+  private resolveApiUrl(request: Request): string {
+    const configured = process.env.API_URL?.trim();
+    if (configured) {
+      return configured.replace(/\/+$/, '');
+    }
+    return `${request.protocol}://${request.get('host')}`.replace(/\/+$/, '');
+  }
+
+  private issueMobileTicket(loginResponse: LoginResponseDto): string {
+    const now = Date.now();
+    for (const [key, entry] of this.mobileTickets.entries()) {
+      if (entry.expiresAt <= now) {
+        this.mobileTickets.delete(key);
+      }
+    }
+
+    const ticket = randomBytes(32).toString('base64url');
+    this.mobileTickets.set(ticket, {
+      response: loginResponse,
+      expiresAt: now + MOBILE_TICKET_TTL_MS,
+    });
+    return ticket;
+  }
+
+  /**
+   * Starts Google sign-in from a mobile system browser and redirects to Google.
+   */
+  @Get('mobile/start')
+  @ApiResponse({
+    status: 302,
+    description:
+      'Redirects to Google authorization or back to the mobile callback on error.',
+    headers: {
+      Location: {
+        description: 'Destination of the authentication redirect.',
+        schema: { type: 'string', format: 'uri' },
+      },
+    },
+  })
+  async mobileStart(
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    let auth: ReturnType<GoogleAuthService['getAuth']>;
+    try {
+      auth = this.googleAuthService.getAuth();
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        response.redirect(302, `${MOBILE_CALLBACK_URI}?error=unavailable`);
+        return;
+      }
+      throw error;
+    }
+
+    const apiUrl = this.resolveApiUrl(request);
+    const callbackURL = `${apiUrl}/auth/oidc/mobile/callback`;
+    const errorCallbackURL = `${callbackURL}?error=failed`;
+
+    const authResponse = await auth.api.signInSocial({
+      body: {
+        provider: 'google',
+        callbackURL,
+        errorCallbackURL,
+      },
+      asResponse: true,
+    });
+
+    const cookies = authResponse.headers.getSetCookie();
+    if (cookies.length > 0) {
+      response.setHeader('Set-Cookie', cookies);
+    }
+
+    const payload = (await authResponse.json()) as { url?: string };
+    if (!authResponse.ok || !payload.url) {
+      response.redirect(302, `${MOBILE_CALLBACK_URI}?error=failed`);
+      return;
+    }
+
+    response.redirect(302, payload.url);
+  }
+
+  /**
+   * Exchanges the Better Auth browser session for a one-time mobile ticket
+   * and redirects back to the mobile deep link.
+   */
+  @Get('mobile/callback')
+  @ApiQuery({
+    name: 'error',
+    required: false,
+    description: 'Error code forwarded when Google authentication failed.',
+  })
+  @ApiResponse({
+    status: 302,
+    description:
+      'Redirects back to the mobile deep link with a one-time ticket or error.',
+    headers: {
+      Location: {
+        description: 'Mobile deep link redirect target.',
+        schema: { type: 'string', format: 'uri' },
+      },
+    },
+  })
+  async mobileCallback(
+    @Req() request: Request,
+    @Res() response: Response,
+    @Query('error') error?: string,
+  ): Promise<void> {
+    if (error) {
+      response.redirect(
+        302,
+        `${MOBILE_CALLBACK_URI}?error=${encodeURIComponent(error)}`,
+      );
+      return;
+    }
+
+    try {
+      const identity = await this.googleAuthService.getIdentity(request);
+      const loginResponse = await this.authService.loginGoogle(identity);
+      const ticket = this.issueMobileTicket(loginResponse);
+      response.redirect(
+        302,
+        `${MOBILE_CALLBACK_URI}?ticket=${encodeURIComponent(ticket)}`,
+      );
+    } catch (err) {
+      let code = 'failed';
+      if (err instanceof ConflictException) {
+        code = 'conflict';
+      } else if (err instanceof ServiceUnavailableException) {
+        code = 'unavailable';
+      } else if (err instanceof UnauthorizedException) {
+        code = 'unauthorized';
+      }
+      response.redirect(302, `${MOBILE_CALLBACK_URI}?error=${code}`);
+    }
+  }
+
+  /**
+   * Exchanges a single-use mobile login ticket for an AREA access token.
+   */
+  @Post('mobile/exchange')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    type: LoginResponseDto,
+    description: 'Issues the AREA access token for the one-time mobile ticket.',
+  })
+  exchangeMobileTicket(
+    @Body() body: { ticket?: unknown },
+  ): LoginResponseDto {
+    const ticket = typeof body?.ticket === 'string' ? body.ticket.trim() : '';
+    if (!ticket) {
+      throw new BadRequestException('Ticket is required.');
+    }
+
+    const entry = this.mobileTickets.get(ticket);
+    this.mobileTickets.delete(ticket);
+
+    if (!entry || entry.expiresAt <= Date.now()) {
+      throw new UnauthorizedException('Invalid or expired login ticket.');
+    }
+
+    return entry.response;
   }
 
   /**

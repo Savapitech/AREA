@@ -11,17 +11,29 @@ const TRACK_ID = '4cOdK2wGLETKBW3PvgPWqT';
 const PLAYLIST_ID = '37i9dQZF1DXcBWIGoYBM5M';
 
 function makeDeps() {
+  const getLikedTracks = jest.fn();
+  const addTrackToPlaylist = jest.fn();
+  const likeTrack = jest.fn();
+  const getValidAccessToken = jest.fn().mockResolvedValue('spotify-token');
+
   const spotifyClient = {
-    getLikedTracks: jest.fn(),
-    addTrackToPlaylist: jest.fn(),
-    likeTrack: jest.fn(),
+    getLikedTracks,
+    addTrackToPlaylist,
+    likeTrack,
   } as unknown as jest.Mocked<SpotifyClient>;
 
   const oauthConnection = {
-    getValidAccessToken: jest.fn().mockResolvedValue('spotify-token'),
+    getValidAccessToken,
   } as unknown as jest.Mocked<OAuthConnectionService>;
 
-  return { spotifyClient, oauthConnection };
+  return {
+    spotifyClient,
+    oauthConnection,
+    getLikedTracks,
+    addTrackToPlaylist,
+    likeTrack,
+    getValidAccessToken,
+  };
 }
 
 describe('extractSpotifyId', () => {
@@ -91,8 +103,13 @@ describe('SpotifyTrackLikedAction', () => {
   });
 
   it('polls liked tracks using the user OAuth token', async () => {
-    const { spotifyClient, oauthConnection } = makeDeps();
-    spotifyClient.getLikedTracks.mockResolvedValue([
+    const {
+      spotifyClient,
+      oauthConnection,
+      getLikedTracks,
+      getValidAccessToken,
+    } = makeDeps();
+    getLikedTracks.mockResolvedValue([
       {
         id: TRACK_ID,
         uri: `spotify:track:${TRACK_ID}`,
@@ -107,11 +124,8 @@ describe('SpotifyTrackLikedAction', () => {
     const action = new SpotifyTrackLikedAction(spotifyClient, oauthConnection);
     const events = await action.poll({ config: {}, userId: 'user-1' });
 
-    expect(oauthConnection.getValidAccessToken).toHaveBeenCalledWith(
-      'user-1',
-      'spotify',
-    );
-    expect(spotifyClient.getLikedTracks).toHaveBeenCalledWith('spotify-token');
+    expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'spotify');
+    expect(getLikedTracks).toHaveBeenCalledWith('spotify-token');
     expect(events).toEqual([
       {
         id: `${TRACK_ID}:2026-12-15T12:00:00Z`,
@@ -163,8 +177,13 @@ describe('SpotifyAddTrackToPlaylistReaction', () => {
   });
 
   it('adds the normalized track URI to the playlist', async () => {
-    const { spotifyClient, oauthConnection } = makeDeps();
-    spotifyClient.addTrackToPlaylist.mockResolvedValue({
+    const {
+      spotifyClient,
+      oauthConnection,
+      addTrackToPlaylist,
+      getValidAccessToken,
+    } = makeDeps();
+    addTrackToPlaylist.mockResolvedValue({
       snapshotId: 'snap-42',
     });
 
@@ -181,11 +200,8 @@ describe('SpotifyAddTrackToPlaylistReaction', () => {
       },
     });
 
-    expect(oauthConnection.getValidAccessToken).toHaveBeenCalledWith(
-      'user-1',
-      'spotify',
-    );
-    expect(spotifyClient.addTrackToPlaylist).toHaveBeenCalledWith(
+    expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'spotify');
+    expect(addTrackToPlaylist).toHaveBeenCalledWith(
       'spotify-token',
       PLAYLIST_ID,
       `spotify:track:${TRACK_ID}`,
@@ -237,8 +253,9 @@ describe('SpotifyLikeTrackReaction', () => {
   });
 
   it('likes the normalized track ID', async () => {
-    const { spotifyClient, oauthConnection } = makeDeps();
-    spotifyClient.likeTrack.mockResolvedValue(undefined);
+    const { spotifyClient, oauthConnection, likeTrack, getValidAccessToken } =
+      makeDeps();
+    likeTrack.mockResolvedValue(undefined);
 
     const reaction = new SpotifyLikeTrackReaction(
       spotifyClient,
@@ -250,14 +267,8 @@ describe('SpotifyLikeTrackReaction', () => {
       config: { trackId: `spotify:track:${TRACK_ID}` },
     });
 
-    expect(oauthConnection.getValidAccessToken).toHaveBeenCalledWith(
-      'user-1',
-      'spotify',
-    );
-    expect(spotifyClient.likeTrack).toHaveBeenCalledWith(
-      'spotify-token',
-      TRACK_ID,
-    );
+    expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'spotify');
+    expect(likeTrack).toHaveBeenCalledWith('spotify-token', TRACK_ID);
     expect(output).toEqual({
       trackId: TRACK_ID,
       trackUri: `spotify:track:${TRACK_ID}`,
