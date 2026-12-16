@@ -11,6 +11,12 @@ export interface NotionPageItem {
   createdTime: string;
 }
 
+export interface NotionCreatedPage {
+  id: string;
+  title: string;
+  url: string;
+}
+
 interface NotionApiPage {
   id?: unknown;
   url?: unknown;
@@ -123,5 +129,32 @@ export class NotionClient {
       createdTime:
         typeof page.created_time === 'string' ? page.created_time : '',
     }));
+  }
+
+  /** Creates a page with a title in the first data source of a database. */
+  async createPage(
+    token: string,
+    databaseId: string,
+    title: string,
+  ): Promise<NotionCreatedPage> {
+    const dataSourceId = await this.getDataSourceId(token, databaseId);
+    const page = await this.request<{ id?: unknown; url?: unknown }>(
+      token,
+      '/pages',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          parent: { data_source_id: dataSourceId },
+          // The title property always has the id "title", whatever its name.
+          properties: { title: { title: [{ text: { content: title } }] } },
+        }),
+      },
+    );
+
+    return {
+      id: String(page.id),
+      title,
+      url: typeof page.url === 'string' ? page.url : '',
+    };
   }
 }

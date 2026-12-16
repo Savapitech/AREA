@@ -10,7 +10,10 @@ import { NotionClient } from './notion.client';
 import { NodeRegistry } from '../../nodes/node-registry.service';
 import { NodesModule } from '../../nodes/nodes.module';
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
-import { NotionPageAddedAction } from './notion.nodes';
+import {
+  NotionPageAddedAction,
+  NotionCreatePageReaction,
+} from './notion.nodes';
 
 describe('buildNotionOAuthProvider', () => {
   it('builds the Notion OAuth provider from NOTION_CLIENT_ID, NOTION_CLIENT_SECRET, and API_URL', () => {
@@ -242,6 +245,10 @@ describe('NotionModule', () => {
       moduleRef.get(NodeRegistry).get('notion', 'page_added'),
     ).toBeDefined();
 
+    expect(
+      moduleRef.get(NodeRegistry).get('notion', 'create_page'),
+    ).toBeDefined();
+
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(oauthRegistry.all()).toContain('notion');
     expect(oauthRegistry.allUnavailable()).not.toContain('notion');
@@ -409,5 +416,198 @@ describe('NotionClient', () => {
     await expect(client.getDataSourceId('token', DATABASE_ID)).rejects.toThrow(
       /^Notion API error 502$/,
     );
+  });
+
+  describe('Notion REAction nodes', () => {
+    const DATABASE_ID = 'd9824bdc-8445-4327-be8b-5b47500af6ce';
+
+    const createPage = jest.fn();
+    const getValidAccessToken = jest.fn();
+    const node = new NotionCreatePageReaction(
+      { createPage } as unknown as NotionClient,
+      { getValidAccessToken } as unknown as OAuthConnectionService,
+    );
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      getValidAccessToken.mockResolvedValue('notion-token');
+      createPage.mockResolvedValue({
+        id: 'new-page',
+        title: 'Write the docs',
+        url: 'https://www.notion.so/new-page',
+      });
+    });
+
+    it('accepts a database ID and a title', () => {
+      expect(
+        node.validate({ databaseId: DATABASE_ID, title: 'Write the docs' }),
+      ).toEqual([]);
+    });
+
+    it('accepts key paths in the database ID and in the title', () => {
+      expect(
+        node.validate({
+          databaseId: '{{ trigger.database }}',
+          title: 'Issue: {{ trigger.title }}',
+        }),
+      ).toEqual([]);
+    });
+
+    it.each([
+      ['a missing title', { databaseId: DATABASE_ID }],
+      ['an empty title', { databaseId: DATABASE_ID, title: '' }],
+      ['a blank title', { databaseId: DATABASE_ID, title: '   ' }],
+      [
+        'a title that is too long',
+        { databaseId: DATABASE_ID, title: 'a'.repeat(2001) },
+      ],
+      ['a title that is a number', { databaseId: DATABASE_ID, title: 42 }],
+      ['a missing database ID', { title: 'Write the docs' }],
+      ['an invalid database ID', { databaseId: '../users', title: 'Hi' }],
+      [
+        'an unknown parameter',
+        { databaseId: DATABASE_ID, title: 'Hi', color: 'red' },
+      ],
+    ])('rejects %s', (_, config) => {
+      expect(node.validate(config).length).toBeGreaterThan(0);
+    });
+
+    it('accepts a long title that holds a key path, as its size is not known yet', () => {
+      expect(
+        node.validate({
+          databaseId: DATABASE_ID,
+          title: `{{ trigger.title }}${'a'.repeat(2001)}`,
+        }),
+      ).toEqual([]);
+    });
+
+    it('creates the page with the Notion token of the user', async () => {
+      const output = await node.execute({
+        config: { databaseId: DATABASE_ID, title: 'Write the docs' },
+        userId: 'user-1',
+      });
+
+      expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'notion');
+      expect(createPage).toHaveBeenCalledWith(
+        'notion-token',
+        DATABASE_ID,
+        'Write the docs',
+      );
+      expect(Object.keys(output)).toEqual(node.outputKeys);
+      expect(output).toEqual({
+        id: 'new-page',
+        title: 'Write the docs',
+        url: 'https://www.notion.so/new-page',
+      });
+    });
+
+    it('refuses an invalid database ID before asking for a token', async () => {
+      await expect(
+        node.execute({
+          config: { databaseId: '../users', title: 'Hi' },
+          userId: 'user-1',
+        }),
+      ).rejects.toThrow('Invalid Notion database ID');
+
+      expect(getValidAccessToken).not.toHaveBeenCalled();
+      expect(createPage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['blank', '   ', 'title must not be blank'],
+      ['too long', 'a'.repeat(2001), 'title must be at most 2000 characters'],
+    ])(
+      'refuses a title that is %s once its key paths are replaced',
+      async (_, title, message) => {
+        await expect(
+          node.execute({
+            config: { databaseId: DATABASE_ID, title },
+            userId: 'user-1',
+          }),
+        ).rejects.toThrow(message);
+
+        expect(createPage).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not create a page when the user is not connected', async () => {
+      getValidAccessToken.mockRejectedValue(new Error('not connected'));
+
+      await expect(
+        node.execute({
+          config: { databaseId: DATABASE_ID, title: 'Hi' },
+          userId: 'user-1',
+        }),
+      ).rejects.toThrow('not connected');
+
+      expect(createPage).not.toHaveBeenCalled();
+    });
+  });
+
+  it('creates a page in the first data source of a database', async () => {
+    fetchSpy.mockResolvedValueOnce(databaseResponse()).mockResolvedValueOnce(
+      Response.json({
+        object: 'page',
+        id: 'new-page',
+        url: 'https://www.notion.so/new-page',
+      }),
+    );
+
+    const page = await client.createPage(
+      'token',
+      DATABASE_ID,
+      'Write the docs',
+    );
+
+    expect(page).toEqual({
+      id: 'new-page',
+      title: 'Write the docs',
+      url: 'https://www.notion.so/new-page',
+    });
+
+    const [url, init] = fetchSpy.mock.calls[1];
+
+    expect(url).toBe('https://api.notion.com/v1/pages');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(init?.body as string)).toEqual({
+      parent: { data_source_id: DATA_SOURCE_ID },
+      properties: {
+        title: { title: [{ text: { content: 'Write the docs' } }] },
+      },
+    });
+  });
+
+  it('sends the title as plain text, whatever it contains', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(databaseResponse())
+      .mockResolvedValueOnce(Response.json({ id: 'new-page' }));
+
+    const title = '**bold** [link](https://example.com) {{ not.a.key }}';
+
+    await client.createPage('token', DATABASE_ID, title);
+
+    const body = JSON.parse(fetchSpy.mock.calls[1][1]?.body as string);
+
+    expect(body.properties.title.title).toEqual([{ text: { content: title } }]);
+  });
+
+  it('does not create a page when the database cannot be read', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json(
+        {
+          object: 'error',
+          status: 404,
+          code: 'object_not_found',
+          message: 'Not shared.',
+        },
+        { status: 404 },
+      ),
+    );
+
+    await expect(client.createPage('token', DATABASE_ID, 'Hi')).rejects.toThrow(
+      'Notion API error 404 (object_not_found): Not shared.',
+    );
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
