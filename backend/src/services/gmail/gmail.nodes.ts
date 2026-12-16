@@ -354,3 +354,105 @@ export class GmailSendMailReaction implements NodeType {
     };
   }
 }
+
+@Injectable()
+export class GmailLabelOrArchiveReaction implements NodeType {
+  readonly service = 'gmail';
+  readonly operation = 'label_or_archive';
+  readonly kind = 'reaction';
+  readonly description = 'Adds a label to an email or archives it.';
+  readonly params = [
+    {
+      name: 'messageId',
+      type: 'string',
+      required: true,
+      description: 'Identifier of the Gmail message to modify.',
+    },
+    {
+      name: 'mode',
+      type: 'string',
+      required: true,
+      description: 'Operation to perform: label or archive.',
+    },
+    {
+      name: 'labelName',
+      type: 'string',
+      required: false,
+      description: 'Existing Gmail label name, required in label mode.',
+    },
+  ] as const;
+  readonly outputKeys = [
+    'messageId',
+    'threadId',
+    'mode',
+    'labelName',
+    'labelIds',
+  ];
+
+  constructor(
+    private readonly gmailClient: GmailClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = checkParams(this.params, config);
+
+    const messageId = asString(config.messageId);
+    const mode = asString(config.mode);
+    const labelName = asString(config.labelName);
+
+    if (
+      messageId &&
+      !messageId.includes('{{') &&
+      !/^[A-Za-z0-9_-]+$/.test(messageId)
+    ) {
+      errors.push('Invalid Gmail message identifier');
+    }
+
+    if (mode !== 'label' && mode !== 'archive') {
+      errors.push('mode must be label or archive');
+    }
+
+    if (mode === 'label' && !labelName.trim()) {
+      errors.push('labelName is required in label mode');
+    }
+
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const messageId = asString(config.messageId);
+    const mode = asString(config.mode);
+    const labelName = asString(config.labelName).trim();
+
+    if (!/^[A-Za-z0-9_-]+$/.test(messageId)) {
+      throw new Error('Invalid Gmail message identifier');
+    }
+
+    if (mode !== 'label' && mode !== 'archive') {
+      throw new Error('Invalid Gmail operation');
+    }
+
+    if (mode === 'label' && !labelName) {
+      throw new Error('Gmail label name is required');
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'gmail',
+    );
+
+    const message =
+      mode === 'archive'
+        ? await this.gmailClient.modifyMsg(token, messageId, [], ['INBOX'],)
+        : await this.gmailClient.labelMsg(token, messageId, labelName,);
+
+    return {
+      messageId: message.id,
+      threadId: message.threadId,
+      mode,
+      labelName: mode === 'label' ? labelName : '',
+      labelIds: message.labelIds ?? [],
+    };
+  }
+}

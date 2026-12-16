@@ -33,6 +33,12 @@ export interface GmailMessage {
   payload?: GmailMessagePart;
 }
 
+export interface GmailLabel {
+  id: string;
+  name: string;
+  type: 'system' | 'user';
+}
+
 @Injectable()
 export class GmailClient {
 
@@ -155,5 +161,78 @@ export class GmailClient {
         raw: message.toString('base64url'),
       }),
     });
+  }
+
+  /**
+   * Lists the labels available in the connected Gmail account.
+   *
+   * @param token - Valid Google OAuth access token.
+   * @returns The available Gmail labels.
+   */
+  async listLabels(token: string): Promise<GmailLabel[]> {
+    const result = await this.requestBuilder<{ labels?: GmailLabel[] }>(
+      token,
+      '/labels',
+    );
+
+    return result.labels ?? [];
+  }
+
+  /**
+   * Adds or removes labels from a Gmail message.
+   *
+   * @param token - Valid Google OAuth access token.
+   * @param messageId - Unique Gmail message identifier.
+   * @param addLabelIds - Labels to add.
+   * @param removeLabelIds - Labels to remove.
+   * @returns The modified Gmail message.
+   */
+  async modifyMsg(
+    token: string,
+    messageId: string,
+    addLabelIds: string[],
+    removeLabelIds: string[],
+  ): Promise<GmailMessage> {
+    if (!/^[A-Za-z0-9_-]+$/.test(messageId)) {
+      throw new Error('Invalid Gmail message identifier');
+    }
+
+    return this.requestBuilder<GmailMessage>(
+      token,
+      `/messages/${encodeURIComponent(messageId)}/modify`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          addLabelIds,
+          removeLabelIds,
+        }),
+      },
+    );
+  }
+
+  /**
+   * Adds an existing user-defined label to a Gmail message.
+   *
+   * @param token - Valid Google OAuth access token.
+   * @param messageId - Unique Gmail message identifier.
+   * @param labelName - Name of the label to add.
+   * @returns The modified Gmail message.
+   */
+  async labelMsg(
+    token: string,
+    messageId: string,
+    labelName: string,
+  ): Promise<GmailMessage> {
+    const labels = await this.listLabels(token);
+
+    const label = labels.find(
+      (item) => item.name === labelName && item.type === 'user',
+    );
+
+    if (!label) {
+      throw new Error('Gmail label not found');
+    }
+
+    return this.modifyMsg(token, messageId, [label.id], []);
   }
 }

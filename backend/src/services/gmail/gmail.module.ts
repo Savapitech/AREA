@@ -4,7 +4,7 @@ import { OauthModule } from '../../oauth/oauth.module';
 import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
 import { buildGmailOAuthProvider } from './gmail-oauth.provider';
 import { GmailClient } from './gmail.client';
-import { GmailMailReceivedAction, GmailMailWithAttachmentAction,
+import { GmailLabelOrArchiveReaction, GmailMailReceivedAction, GmailMailWithAttachmentAction,
 GmailSendMailReaction} from './gmail.nodes';
 import { NodeRegistry } from '../../nodes/node-registry.service';
 
@@ -18,6 +18,7 @@ import { NodeRegistry } from '../../nodes/node-registry.service';
     GmailMailReceivedAction,
     GmailMailWithAttachmentAction,
     GmailSendMailReaction,
+    GmailLabelOrArchiveReaction,
   ],
   exports: [GmailClient],
 })
@@ -30,6 +31,7 @@ export class GmailModule implements OnModuleInit {
     private readonly mailReceived: GmailMailReceivedAction,
     private readonly mailWithAttachmentAction: GmailMailWithAttachmentAction,
     private readonly sendMail: GmailSendMailReaction,
+    private readonly labelOrArchive: GmailLabelOrArchiveReaction,
   ) {}
 
   onModuleInit(): void {
@@ -37,6 +39,7 @@ export class GmailModule implements OnModuleInit {
     this.registry.register(this.mailReceived);
     this.registry.register(this.mailWithAttachmentAction);
     this.registry.register(this.sendMail);
+    this.registry.register(this.labelOrArchive);
 
     if (oAuthProvider) {
       this.oAuthProviderRegistry.register(oAuthProvider);
