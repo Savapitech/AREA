@@ -130,5 +130,12 @@
   "runStatusQueued": "Queued",
   "runStatusRunning": "Running",
   "runStatusSucceeded": "Succeeded",
-  "runStatusFailed": "Failed"
+  "runStatusFailed": "Failed",
+  "loginOr": "or",
+  "loginWithGoogle": "Continue with Google",
+  "loginWithGoogleLoading": "Signing in with Google...",
+  "errorGoogleLoginCancelled": "Google sign-in was cancelled.",
+  "errorGoogleLoginConflict": "An account already exists with this email. Log in with your password to link Google.",
+  "errorGoogleLoginUnavailable": "Google sign-in is currently unavailable.",
+  "errorGoogleLoginFailed": "Google sign-in failed. Please try again."
 }

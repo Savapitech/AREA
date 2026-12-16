@@ -116,5 +116,12 @@
   "runStatusQueued": "En attente",
   "runStatusRunning": "En cours",
   "runStatusSucceeded": "Réussi",
-  "runStatusFailed": "Échoué"
+  "runStatusFailed": "Échoué",
+  "loginOr": "ou",
+  "loginWithGoogle": "Continuer avec Google",
+  "loginWithGoogleLoading": "Connexion avec Google...",
+  "errorGoogleLoginCancelled": "La connexion avec Google a été annulée.",
+  "errorGoogleLoginConflict": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre mot de passe pour lier Google.",
+  "errorGoogleLoginUnavailable": "La connexion avec Google est actuellement indisponible.",
+  "errorGoogleLoginFailed": "La connexion avec Google a échoué. Veuillez réessayer."
 }
