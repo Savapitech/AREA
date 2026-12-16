@@ -1,6 +1,7 @@
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
 import { GmailClient } from './gmail.client';
-import { GmailMailReceivedAction, GmailMailWithAttachmentAction, GmailSendMailReaction } from './gmail.nodes';
+import { GmailMailReceivedAction, GmailMailWithAttachmentAction,
+  GmailSendMailReaction, GmailLabelOrArchiveReaction } from './gmail.nodes';
 
 describe('GmailClient', () => {
   let client: GmailClient;
@@ -225,6 +226,106 @@ describe('GmailClient', () => {
       ),
     ).rejects.toThrow('Gmail API error 403');
   });
+
+  it('lists Gmail labels', async () => {
+    const labels = [
+      {
+        id: 'Label_123',
+        name: 'Invoices',
+        type: 'user',
+      },
+    ];
+
+    fetchSpy.mockResolvedValueOnce(Response.json({ labels }));
+
+    expect(await client.listLabels(TOKEN)).toEqual(labels);
+  });
+
+  it('archives a Gmail message by removing the INBOX label', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        id: 'message123',
+        threadId: 'thread123',
+        labelIds: [],
+      }),
+    );
+
+    await client.modifyMsg(TOKEN, 'message123', [], ['INBOX']);
+
+    const [input, init] = fetchSpy.mock.calls[0];
+    const url = new URL(input instanceof Request ? input.url : input);
+
+    expect(url.pathname).toBe(
+      '/gmail/v1/users/me/messages/message123/modify',
+    );
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(init?.body as string)).toEqual({
+      addLabelIds: [],
+      removeLabelIds: ['INBOX'],
+    });
+  });
+
+  it('adds an existing user-defined label by name', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(
+        Response.json({
+          labels: [
+            {
+              id: 'Label_123',
+              name: 'Invoices',
+              type: 'user',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: 'message123',
+          threadId: 'thread123',
+          labelIds: ['Label_123'],
+        }),
+      );
+
+    await client.labelMsg(TOKEN, 'message123', 'Invoices');
+
+    const [, init] = fetchSpy.mock.calls[1];
+
+    expect(JSON.parse(init?.body as string)).toEqual({
+      addLabelIds: ['Label_123'],
+      removeLabelIds: [],
+    });
+  });
+
+  it('rejects unknown label names', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({ labels: [] }),
+    );
+
+    await expect(
+      client.labelMsg(TOKEN, 'message123', 'Unknown'),
+    ).rejects.toThrow('Gmail label not found');
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects invalid message identifiers during modification', async () => {
+    await expect(
+      client.modifyMsg(TOKEN, '../messages', [], ['INBOX']),
+    ).rejects.toThrow('Invalid Gmail message identifier');
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('propagates Gmail message modification errors', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response(null, { status: 403 }),
+    );
+
+    await expect(
+      client.modifyMsg(TOKEN, 'message123', [], ['INBOX']),
+    ).rejects.toThrow('Gmail API error 403');
+  });
+
 });
 
 const USER_ID = 'user-123';
@@ -1024,6 +1125,228 @@ describe('GmailSendMailReaction', () => {
     await expect(
       reaction.execute({
         config: validConfig,
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail API error 403');
+  });
+});
+
+describe('GmailLabelOrArchiveReaction', () => {
+  let reaction: GmailLabelOrArchiveReaction;
+
+  const gmailClient = {
+    modifyMsg: jest.fn(),
+    labelMsg: jest.fn(),
+  };
+
+  const oauthConnection = {
+    getValidAccessToken: jest.fn(),
+  };
+
+  const archiveConfig = {
+    messageId: 'message123',
+    mode: 'archive',
+  };
+
+  const labelConfig = {
+    messageId: 'message123',
+    mode: 'label',
+    labelName: 'Invoices',
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+
+    oauthConnection.getValidAccessToken.mockResolvedValue(TOKEN);
+
+    gmailClient.modifyMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+      labelIds: [],
+    });
+
+    gmailClient.labelMsg.mockResolvedValue({
+      id: 'message123',
+      threadId: 'thread123',
+      labelIds: ['INBOX', 'Label_123'],
+    });
+
+    reaction = new GmailLabelOrArchiveReaction(
+      gmailClient as unknown as GmailClient,
+      oauthConnection as unknown as OAuthConnectionService,
+    );
+  });
+
+  it('accepts a valid archive configuration', () => {
+    expect(reaction.validate(archiveConfig)).toEqual([]);
+  });
+
+  it('accepts a valid label configuration', () => {
+    expect(reaction.validate(labelConfig)).toEqual([]);
+  });
+
+  it('accepts a key path as message identifier', () => {
+    expect(
+      reaction.validate({
+        ...archiveConfig,
+        messageId: '{{ trigger.messageId }}',
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects missing required parameters', () => {
+    expect(reaction.validate({})).not.toEqual([]);
+  });
+
+  it('rejects an unsupported operation', () => {
+    expect(
+      reaction.validate({
+        ...archiveConfig,
+        mode: 'delete',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('rejects a missing label name in label mode', () => {
+    expect(
+      reaction.validate({
+        messageId: 'message123',
+        mode: 'label',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('rejects an invalid message identifier', () => {
+    expect(
+      reaction.validate({
+        ...archiveConfig,
+        messageId: '../messages',
+      }),
+    ).not.toEqual([]);
+  });
+
+  it('retrieves a valid Gmail access token for the user', async () => {
+    await reaction.execute({
+      config: archiveConfig,
+      userId: USER_ID,
+    });
+
+    expect(
+      oauthConnection.getValidAccessToken,
+    ).toHaveBeenCalledWith(USER_ID, 'gmail');
+  });
+
+  it('archives the requested message', async () => {
+    const result = await reaction.execute({
+      config: archiveConfig,
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.modifyMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'message123',
+      [],
+      ['INBOX'],
+    );
+
+    expect(gmailClient.labelMsg).not.toHaveBeenCalled();
+
+    expect(result).toEqual({
+      messageId: 'message123',
+      threadId: 'thread123',
+      mode: 'archive',
+      labelName: '',
+      labelIds: [],
+    });
+  });
+
+  it('adds the requested label to the message', async () => {
+    const result = await reaction.execute({
+      config: labelConfig,
+      userId: USER_ID,
+    });
+
+    expect(gmailClient.labelMsg).toHaveBeenCalledWith(
+      TOKEN,
+      'message123',
+      'Invoices',
+    );
+
+    expect(gmailClient.modifyMsg).not.toHaveBeenCalled();
+
+    expect(result).toEqual({
+      messageId: 'message123',
+      threadId: 'thread123',
+      mode: 'label',
+      labelName: 'Invoices',
+      labelIds: ['INBOX', 'Label_123'],
+    });
+
+    expect(Object.keys(result)).toEqual(reaction.outputKeys);
+  });
+
+  it('rejects an invalid resolved message identifier', async () => {
+    await expect(
+      reaction.execute({
+        config: {
+          ...archiveConfig,
+          messageId: '../messages',
+        },
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Invalid Gmail message identifier');
+
+    expect(oauthConnection.getValidAccessToken).not.toHaveBeenCalled();
+    expect(gmailClient.modifyMsg).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid operation during execution', async () => {
+    await expect(
+      reaction.execute({
+        config: {
+          ...archiveConfig,
+          mode: 'delete',
+        },
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Invalid Gmail operation');
+  });
+
+  it('rejects a blank resolved label name', async () => {
+    await expect(
+      reaction.execute({
+        config: {
+          ...labelConfig,
+          labelName: '   ',
+        },
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail label name is required');
+  });
+
+  it('propagates OAuth connection errors', async () => {
+    oauthConnection.getValidAccessToken.mockRejectedValue(
+      new Error('Gmail connection required'),
+    );
+
+    await expect(
+      reaction.execute({
+        config: archiveConfig,
+        userId: USER_ID,
+      }),
+    ).rejects.toThrow('Gmail connection required');
+
+    expect(gmailClient.modifyMsg).not.toHaveBeenCalled();
+  });
+
+  it('propagates Gmail API errors', async () => {
+    gmailClient.modifyMsg.mockRejectedValue(
+      new Error('Gmail API error 403'),
+    );
+
+    await expect(
+      reaction.execute({
+        config: archiveConfig,
         userId: USER_ID,
       }),
     ).rejects.toThrow('Gmail API error 403');
