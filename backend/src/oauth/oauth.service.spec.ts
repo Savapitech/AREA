@@ -241,6 +241,8 @@ describe('OAuthService', () => {
     expect(url.searchParams.get('state')).toBe('test-state');
     expect(url.searchParams.get('code_challenge')).toBeTruthy();
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+  });
+
   it('adds the extra parameters of the provider', async () => {
     providerRegistry.get.mockReturnValue({
       ...provider,
