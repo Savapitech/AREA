@@ -4,6 +4,7 @@ import { checkParams, type NodeInput, type NodeOutput, type NodeType, type PollI
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
 import { GmailClient, type GmailMessage, type GmailMessagePart } from './gmail.client';
 import { MAX_SEEN_EVENT_IDS } from '../../hooks/polling-state.service';
+import { isEmail } from 'class-validator';
 
 const MAIL_PARAMS = [
   {
@@ -246,5 +247,110 @@ export class GmailMailWithAttachmentAction implements NodeType {
       });
     }
     return events;
+  }
+}
+
+@Injectable()
+export class GmailSendMailReaction implements NodeType {
+  readonly service = 'gmail';
+  readonly operation = 'send_mail';
+  readonly kind = 'reaction';
+  readonly description = 'Sends an email through Gmail.';
+  readonly params = [
+    {
+      name: 'recipient',
+      type: 'string',
+      required: true,
+      description: 'Recipient email address.',
+    },
+    {
+      name: 'subject',
+      type: 'string',
+      required: true,
+      description: 'Email subject.',
+    },
+    {
+      name: 'body',
+      type: 'string',
+      required: true,
+      description: 'Plain-text email content.',
+    },
+  ] as const;
+  readonly outputKeys = [
+    'messageId',
+    'threadId',
+    'recipient',
+    'subject',
+  ];
+
+  constructor(
+    private readonly gmailClient: GmailClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = checkParams(this.params, config);
+
+    const recipient = asString(config.recipient);
+    const subject = asString(config.subject);
+    const body = asString(config.body);
+
+    if (
+      recipient &&
+      !recipient.includes('{{') &&
+      (!isEmail(recipient.trim()) || /[\r\n]/.test(recipient))
+    ) {
+      errors.push('recipient must be a valid email address');
+    }
+
+    if (subject && (!subject.trim() || /[\r\n]/.test(subject))) {
+      errors.push('subject must be a non-empty single line');
+    }
+
+    if (body && !body.trim()) {
+      errors.push('body must not be blank');
+    }
+
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const recipient = asString(config.recipient).trim();
+    const subject = asString(config.subject);
+    const body = asString(config.body);
+
+    if (
+      !isEmail(recipient) ||
+      /[\r\n]/.test(asString(config.recipient))
+    ) {
+      throw new Error('Invalid Gmail recipient');
+    }
+
+    if (!subject.trim() || /[\r\n]/.test(subject)) {
+      throw new Error('Invalid Gmail subject');
+    }
+
+    if (!body.trim()) {
+      throw new Error('Gmail body is required');
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'gmail',
+    );
+
+    const message = await this.gmailClient.sendMsg(
+      token,
+      recipient,
+      subject,
+      body,
+    );
+
+    return {
+      messageId: message.id,
+      threadId: message.threadId,
+      recipient,
+      subject,
+    };
   }
 }

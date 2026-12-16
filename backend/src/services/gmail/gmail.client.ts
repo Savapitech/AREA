@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { thirdPartyFetch } from '../../common/third-party-fetch';
-
+import * as nodemailer from 'nodemailer';
 const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
 export interface GmailMessageReference {
@@ -35,6 +35,12 @@ export interface GmailMessage {
 
 @Injectable()
 export class GmailClient {
+
+  private readonly mailComposer = nodemailer.createTransport({
+    streamTransport: true,
+    buffer: true,
+    newline: 'windows',
+  });
   /**
    * Sends an authenticated request to the Gmail API.
    *
@@ -108,5 +114,46 @@ export class GmailClient {
     }
     return this.requestBuilder<GmailMessage>(token,
       `/messages/${encodeURIComponent(messageId)}?${params.toString()}`);
+  }
+
+  /**
+   * Sends a plain-text email through the authenticated Gmail account.
+   *
+   * @param token - Valid Google OAuth access token.
+   * @param recipient - Recipient email address.
+   * @param subject - Email subject.
+   * @param body - Email content.
+   * @returns The sent Gmail message.
+   */
+  async sendMsg(
+    token: string,
+    recipient: string,
+    subject: string,
+    body: string,
+  ): Promise<GmailMessage> {
+    const profile = await this.requestBuilder<{ emailAddress: string }>(
+      token,
+      '/profile',
+    );
+
+    const result = await this.mailComposer.sendMail({
+      from: profile.emailAddress,
+      to: recipient,
+      subject,
+      text: body,
+    });
+
+    const message: unknown = result.message;
+
+    if (!Buffer.isBuffer(message)) {
+      throw new Error('Failed to compose Gmail message');
+    }
+
+    return this.requestBuilder<GmailMessage>(token, '/messages/send', {
+      method: 'POST',
+      body: JSON.stringify({
+        raw: message.toString('base64url'),
+      }),
+    });
   }
 }
