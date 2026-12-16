@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -118,6 +119,53 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
+  Future<void> _loginWithGoogle() async {
+    final authenticator =
+        widget.oauthAuthenticator ?? defaultOAuthBrowserAuthenticator;
+
+    final String callbackUrl;
+    try {
+      callbackUrl = await authenticator(
+        url: _api.getGoogleMobileLoginUrl().toString(),
+        callbackUrlScheme: areaOAuthCallbackScheme,
+      );
+    } on PlatformException catch (e) {
+      if (e.code.toUpperCase() == 'CANCELED') {
+        throw const GoogleLoginException('cancelled');
+      }
+      throw const GoogleLoginException('failed');
+    }
+
+    final uri = Uri.tryParse(callbackUrl);
+    if (uri == null || uri.scheme != areaOAuthCallbackScheme) {
+      throw const GoogleLoginException('failed');
+    }
+
+    final error = uri.queryParameters['error'];
+    if (error != null && error.isNotEmpty) {
+      throw GoogleLoginException(error);
+    }
+
+    final ticket = uri.queryParameters['ticket'];
+    if (ticket == null || ticket.isEmpty) {
+      throw const GoogleLoginException('failed');
+    }
+
+    final auth = await _api.exchangeGoogleMobileTicket(ticket);
+    _api.token = auth.accessToken;
+    await widget.storage.writeToken(auth.accessToken);
+
+    try {
+      final currentUser = await _api.getMe();
+      if (!mounted) return;
+      setState(() => _user = currentUser);
+    } catch (_) {
+      _api.token = null;
+      await widget.storage.deleteToken();
+      rethrow;
+    }
+  }
+
   Future<void> _logout() async {
     _api.token = null;
     await widget.storage.deleteToken();
@@ -145,6 +193,7 @@ class _MyAppState extends State<MyApp> {
     return switch (_authScreen) {
       _AuthScreen.login => LoginPage(
         onLogin: _login,
+        onGoogleLogin: _loginWithGoogle,
         onGoToRegister: () =>
             setState(() => _authScreen = _AuthScreen.register),
       ),
