@@ -116,5 +116,6 @@
   "runStatusQueued": "En attente",
   "runStatusRunning": "En cours",
   "runStatusSucceeded": "Réussi",
-  "runStatusFailed": "Échoué"
+  "runStatusFailed": "Échoué",
+  "workflowToggleSemantics": "Activer ou désactiver {name}"
 }

@@ -130,5 +130,13 @@
   "runStatusQueued": "Queued",
   "runStatusRunning": "Running",
   "runStatusSucceeded": "Succeeded",
-  "runStatusFailed": "Failed"
+  "runStatusFailed": "Failed",
+  "workflowToggleSemantics": "Toggle {name}",
+  "@workflowToggleSemantics": {
+  "placeholders": {
+    "name": {
+      "type": "String"
+      }
+    }
+  }
 }
