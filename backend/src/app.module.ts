@@ -25,6 +25,7 @@ import { HooksModule } from './hooks/hooks.module';
 import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 import { typeOrmOptions } from './database/typeorm-options';
+import { GmailModule } from './services/gmail/gmail.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { typeOrmOptions } from './database/typeorm-options';
     TelegramModule,
     NotionModule,
     SpotifyModule,
+    GmailModule,
     RunsModule,
     HooksModule,
     WorkflowsModule,

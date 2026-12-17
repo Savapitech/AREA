@@ -53,6 +53,95 @@ address is validated before any call.
 
 - [Reachy Mini REST API](https://huggingface.co/docs/reachy_mini/main/API/rest-api)
 
+## Gmail
+
+Gmail uses OAuth 2.0 to access the user's mailbox independently of
+Google OpenID Connect authentication.
+
+### Configuration
+
+Enable the Gmail API in Google Cloud and create an OAuth 2.0 web
+application with the following callback URI:
+
+`http://localhost:3000/oauth/gmail/callback`
+
+Configure the backend environment:
+
+- `GMAIL_CLIENT_ID`
+- `GMAIL_CLIENT_SECRET`
+- `GMAIL_REDIRECT_URI` (optional callback override)
+
+The connector requests the `gmail.modify` scope, which allows reading,
+sending and modifying messages.
+
+Offline access is requested so workflows can run without an active
+user session. Delegated credentials are encrypted and managed by the
+shared OAuth module (see @ref oauth_lifecycle and @ref token_encryption).
+
+### Actions and REActions
+
+| Node | Parameters | Output keys |
+| ---- | ---------- | ----------- |
+| `gmail.mail_received` (Action) | `sender`, `subject` (optional) | `messageId`, `threadId`, `sender`, `recipient`, `subject`, `date` |
+| `gmail.mail_with_attachment` (Action) | None | `messageId`, `threadId`, `sender`, `subject`, `fileNames`, `attachmentCount` |
+| `gmail.send_mail` (REAction) | `recipient`, `subject`, `body` | `messageId`, `threadId`, `recipient`, `subject` |
+| `gmail.label_or_archive` (REAction) | `messageId`, `mode`, `labelName` (required in label mode) | `messageId`, `threadId`, `mode`, `labelName`, `labelIds` |
+
+### Implementation
+
+The Gmail client uses the REST API and the shared HTTP timeout.
+
+The Actions poll the inbox for recent messages. The first poll
+initializes the polling state without triggering workflows.
+Subsequent polls enqueue previously unseen message identifiers.
+
+Attachment names are extracted recursively from the MIME structure.
+Attachment contents are not downloaded separately.
+
+Emails are composed with Nodemailer and submitted to Gmail as
+Base64URL-encoded MIME messages.
+
+Archiving removes the INBOX label without deleting the message.
+Labelling resolves an existing user-defined label by its name.
+
+### Security
+
+- OAuth credentials are obtained through OAuthConnectionService.
+- Access tokens and refresh tokens are encrypted at rest.
+- Message identifiers are validated before API calls.
+- Email addresses and headers are validated before sending.
+- Resolved workflow parameters are validated again during execution.
+- API errors do not include sensitive response contents.
+- Email metadata and configured message bodies may appear in run
+  history and must be treated as personal data.
+
+### Limits
+
+- Actions inspect messages from the last day in the inbox.
+- Each poll retrieves at most 50 matching messages.
+- The shared polling state keeps at most 1000 seen event identifiers.
+- Sending supports one recipient and plain-text content.
+- Custom labels must already exist.
+- Delivery and workflow effects are not guaranteed exactly once.
+- Google refresh tokens may expire after seven days while the OAuth
+  application is in testing mode.
+- Gmail restricted scopes may require Google verification before
+  public deployment.
+
+### Testing
+
+From the backend directory:
+
+\`\`\`sh
+npm run test -- gmail --runInBand
+npm run lint
+npm run build
+\`\`\`
+
+All Gmail API calls are mocked in unit tests.
+Real integration tests require a configured Google OAuth application
+and an authorized Gmail test account.
+
 ## Telegram
 
 Telegram is connected with the token of one bot of the server, created with
