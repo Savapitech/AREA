@@ -528,6 +528,9 @@ interface OAuthProvider {
   redirectUri: string;
   scopes: string[];
   supportsPkce: boolean;
+  authorizationParams?: Record<string, string>;
+  tokenAuthMethod?: 'client_secret_post' | 'client_secret_basic';
+  tokenRequestFormat?: 'form' | 'json';
 }
 ```
 
@@ -536,9 +539,24 @@ example, GitHub uses an application-token deletion endpoint requiring HTTP Basic
 authentication rather than the standard OAuth revocation request format. Such
 providers require dedicated adapters.
 
-Provider-specific behavior should not be implemented through hardcoded
-conditions throughout the generic OAuth services. A future extension can
-introduce dedicated token authentication and revocation strategies.
+A provider that differs from the standard authorization and token requests
+declares it with three optional fields. A provider that declares nothing gets
+the standard behavior.
+
+| Field | Default | Effect |
+| ----- | ------- | ------ |
+| `authorizationParams` | none | Extra query parameters of the authorization URL. They are set before `response_type`, `client_id`, `redirect_uri` and `state`, so a provider can never override them. |
+| `tokenAuthMethod` | `client_secret_post` | `client_secret_post` sends `client_id` and `client_secret` in the request body. `client_secret_basic` sends them in an HTTP Basic header and keeps the secret out of the body. |
+| `tokenRequestFormat` | `form` | Encoding of the token request body, for the exchange of the code and for the refresh: `application/x-www-form-urlencoded` or `application/json`. |
+
+Notion uses all three. It requires `owner=user` in the authorization URL, and
+HTTP Basic credentials with a JSON body at its token endpoint. It also has no
+scopes (`scopes: []`) and no PKCE.
+
+Provider-specific behavior is not implemented through hardcoded conditions in
+the generic OAuth services: `OAuthTokenService` builds every token request from
+these fields. A provider whose revocation differs still supplies its own
+`revokeToken` function, as GitHub and Discord do.
 
 ## 8. Security
 

@@ -186,3 +186,64 @@ that contains HTML or Markdown is shown, never interpreted.
   with its channels. The fix is to link a chat to a user: a link
   `https://t.me/<bot>?start=<one-time code>` that the bot receives as
   `/start <code>`, and the nodes then accept only the chats of their user.
+
+
+## Notion
+
+Notion is connected with OAuth 2.0, through a *public connection* created in the
+[developer portal](https://app.notion.com/developers/connections). Its callback
+is `<API_URL>/oauth/notion/callback` and its identifiers are written in
+`NOTION_CLIENT_ID` and `NOTION_CLIENT_SECRET`. Without them, the services page
+shows Notion as not configured and the server still starts.
+
+Notion has no scopes: what the connection may do (read and write content) is set
+on the connection, in the portal, and **the user chooses the pages the connection
+may reach** while authorizing it. A database created later must be shared with
+the connection, with the menu `···` of the page, then *Connections*.
+
+| Node | Parameters | Keys |
+| ---- | ---------- | ---- |
+| `notion.page_added` (Action) | `databaseId` | `id`, `title`, `url`, `createdTime` |
+| `notion.create_page` (REAction) | `databaseId`, `title` (2000 characters at most) | `id`, `title`, `url` |
+| `notion.append_content` (REAction) | `pageId`, `content` (10000 characters at most) | `pageId`, `blockCount` |
+
+An ID is the 32 hexadecimal characters in the address of a database or a page,
+with or without dashes. For a database, take the characters before `?v=`: the
+ones after are the ID of a view. A value that is not an ID is refused when the
+workflow is saved, and again when the node runs.
+
+Both REActions accept key paths in all their parameters, so `append_content` can
+write in the page that `create_page` just made, with `{{ reaction_1.id }}`.
+
+**How the Action reads the pages.** It asks for the 20 pages most recently
+created in the database. The first poll only records them and starts no run, then
+each new page starts one.
+
+**The API.** The client sends `Notion-Version: 2025-09-03`. Since Notion
+separated databases from their data sources, pages are listed and created in a
+data source: each call first reads the database to find its first data source,
+which is enough for a database that has only one.
+
+**Title and text.** A page is created with its title in the property whose ID is
+`title`: Notion gives this ID to the title property of every data source,
+whatever its name. Texts are sent as they are, never read as Markdown.
+`append_content` writes one paragraph for each line that is not empty, cuts a
+line of more than 2000 characters in several pieces of the same paragraph, and
+sends 100 paragraphs at most in a request. It stops at the first request that
+fails.
+
+### Limits
+
+- A database or a page that is not shared with the connection gives the error
+  `object_not_found`. For a REAction, the error is kept in the result of the
+  node. For an Action, only the logs of the server show it.
+- A run delivered again after a runner died executes its running node again, so
+  a page can be created twice, as for every REAction. Idempotent REActions are
+  planned.
+- The answer of Notion to the exchange of the code has no expiry date, so
+  `expires_at` stays empty and the server does not refresh the token ahead of
+  time.
+- The Action sees the 20 newest pages: when more are created between two polls,
+  the oldest ones are missed.
+- A content of more than 10000 characters is refused, to keep one run to a few
+  calls to Notion.

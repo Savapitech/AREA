@@ -4,11 +4,22 @@ import { thirdPartyFetch } from '../../common/third-party-fetch';
 const NOTION_API = 'https://api.notion.com/v1';
 const NOTION_VERSION = '2025-09-03';
 
+/** Longest text Notion accepts in one piece of rich text. */
+const MAX_RICH_TEXT_LENGTH = 2000;
+/** Most blocks Notion accepts in one request to add blocks to a page. */
+const MAX_BLOCKS_PER_REQUEST = 100;
+
 export interface NotionPageItem {
   id: string;
   title: string;
   url: string;
   createdTime: string;
+}
+
+export interface NotionCreatedPage {
+  id: string;
+  title: string;
+  url: string;
 }
 
 interface NotionApiPage {
@@ -33,6 +44,26 @@ function pageTitle(properties: NotionApiPage['properties']): string {
     }
   }
   return '';
+}
+
+/**
+ * One paragraph for each line of a text that is not empty. A line longer than
+ * Notion accepts in one piece is cut in several pieces of the same paragraph.
+ */
+function toParagraphs(text: string) {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const richText: { text: { content: string } }[] = [];
+
+      for (let start = 0; start < line.length; start += MAX_RICH_TEXT_LENGTH) {
+        richText.push({
+          text: { content: line.slice(start, start + MAX_RICH_TEXT_LENGTH) },
+        });
+      }
+      return { type: 'paragraph', paragraph: { rich_text: richText } };
+    });
 }
 
 /** What Notion answered when a call failed: its code and message if it sent them. */
@@ -123,5 +154,62 @@ export class NotionClient {
       createdTime:
         typeof page.created_time === 'string' ? page.created_time : '',
     }));
+  }
+
+  /** Creates a page with a title in the first data source of a database. */
+  async createPage(
+    token: string,
+    databaseId: string,
+    title: string,
+  ): Promise<NotionCreatedPage> {
+    const dataSourceId = await this.getDataSourceId(token, databaseId);
+    const page = await this.request<{ id?: unknown; url?: unknown }>(
+      token,
+      '/pages',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          parent: { data_source_id: dataSourceId },
+          // The title property always has the id "title", whatever its name.
+          properties: { title: { title: [{ text: { content: title } }] } },
+        }),
+      },
+    );
+
+    return {
+      id: String(page.id),
+      title,
+      url: typeof page.url === 'string' ? page.url : '',
+    };
+  }
+
+  /**
+   * Adds the text at the end of a page, one paragraph per line, and returns
+   * the number of paragraphs. Notion takes 100 blocks per request at most.
+   */
+  async appendContent(
+    token: string,
+    pageId: string,
+    text: string,
+  ): Promise<number> {
+    const blocks = toParagraphs(text);
+
+    for (
+      let start = 0;
+      start < blocks.length;
+      start += MAX_BLOCKS_PER_REQUEST
+    ) {
+      await this.request(
+        token,
+        `/blocks/${encodeURIComponent(pageId)}/children`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            children: blocks.slice(start, start + MAX_BLOCKS_PER_REQUEST),
+          }),
+        },
+      );
+    }
+    return blocks.length;
   }
 }

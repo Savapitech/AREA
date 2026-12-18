@@ -178,7 +178,7 @@
       },
       "content": {
         "label": "Contenu",
-        "description": "Texte du message, 2000 caractères au plus."
+        "description": "Texte à envoyer ou à ajouter : 2000 caractères au plus par message Discord, un paragraphe par ligne dans Notion."
       },
       "owner": {
         "label": "Propriétaire",
@@ -193,7 +193,10 @@
         "label": "Réaction",
         "description": "Emoji : +1, -1, laugh, confused, heart, hooray, rocket ou eyes."
       },
-      "title": { "label": "Titre", "description": "Titre de l'issue." },
+      "title": {
+        "label": "Titre",
+        "description": "Titre de l'issue ou de la page à créer."
+      },
       "body": {
         "label": "Texte",
         "description": "Texte du commentaire, de l'issue ou de la release."
@@ -210,6 +213,30 @@
       "expected": {
         "label": "Texte attendu",
         "description": "Texte à chercher, sans tenir compte des majuscules."
+      },
+      "databaseId": {
+        "label": "Base de données",
+        "description": "Identifiant de la base de données Notion : les 32 caractères de son adresse."
+      },
+      "pageId": {
+        "label": "Page",
+        "description": "Identifiant de la page Notion : les 32 caractères de son adresse."
+      },
+      "chatId": {
+        "label": "Conversation",
+        "description": "Identifiant de la conversation Telegram : un nombre, négatif pour un groupe. Le bot doit en faire partie."
+      },
+      "playlistId": {
+        "label": "Playlist",
+        "description": "Identifiant, URI ou adresse de la playlist Spotify."
+      },
+      "trackId": {
+        "label": "Morceau",
+        "description": "Identifiant, URI ou adresse du morceau Spotify."
+      },
+      "seconds": {
+        "label": "Secondes",
+        "description": "Nombre de secondes à attendre."
       }
     }
   }
