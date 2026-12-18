@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: area-config
+data:
+  PORT: {{ .Values.backend.port | quote }}
+  API_URL: {{ .Values.config.apiUrl | quote }}
+  FRONTEND_URL: {{ .Values.config.frontendUrl | quote }}
+  MOBILE_OAUTH_REDIRECT_URL: {{ .Values.config.mobileOauthRedirectUrl | quote }}
+  DB_HOST: "postgres"
+  DB_PORT: {{ .Values.postgres.port | quote }}
+  DB_USER: {{ .Values.postgres.user | quote }}
+  DB_NAME: {{ .Values.postgres.database | quote }}
+  REDIS_HOST: "redis"
+  REDIS_PORT: {{ .Values.redis.port | quote }}
+  RUNNER_CONCURRENCY: {{ .Values.config.runnerConcurrency | quote }}
+  POLL_INTERVAL_MS: {{ .Values.config.pollIntervalMs | quote }}
+  SMTP_HOST: {{ .Values.config.smtpHost | quote }}
+  SMTP_PORT: {{ .Values.config.smtpPort | quote }}
+  SMTP_FROM: {{ .Values.config.smtpFrom | quote }}
