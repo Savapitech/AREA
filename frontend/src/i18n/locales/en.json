@@ -171,7 +171,7 @@
       },
       "content": {
         "label": "Content",
-        "description": "Text of the message, 2000 characters at most."
+        "description": "Text to send or to add: 2000 characters at most in a Discord message, one paragraph per line in Notion."
       },
       "owner": {
         "label": "Owner",
@@ -189,7 +189,10 @@
         "label": "Reaction",
         "description": "Emoji: +1, -1, laugh, confused, heart, hooray, rocket or eyes."
       },
-      "title": { "label": "Title", "description": "Title of the issue." },
+      "title": {
+        "label": "Title",
+        "description": "Title of the issue or of the page to create."
+      },
       "body": {
         "label": "Text",
         "description": "Text of the comment, issue or release."
@@ -206,6 +209,30 @@
       "expected": {
         "label": "Expected text",
         "description": "Text to look for, upper and lower case are the same."
+      },
+      "databaseId": {
+        "label": "Database",
+        "description": "ID of the Notion database: the 32 characters of its address."
+      },
+      "pageId": {
+        "label": "Page",
+        "description": "ID of the Notion page: the 32 characters of its address."
+      },
+      "chatId": {
+        "label": "Chat",
+        "description": "ID of the Telegram chat: a number, negative for a group. The bot must be in the chat."
+      },
+      "playlistId": {
+        "label": "Playlist",
+        "description": "ID, URI or URL of the Spotify playlist."
+      },
+      "trackId": {
+        "label": "Track",
+        "description": "ID, URI or URL of the Spotify track."
+      },
+      "seconds": {
+        "label": "Seconds",
+        "description": "Number of seconds to wait."
       }
     }
   }
