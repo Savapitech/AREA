@@ -11,6 +11,7 @@ data:
   DB_PORT: {{ .Values.postgres.port | quote }}
   DB_USER: {{ .Values.postgres.user | quote }}
   DB_NAME: {{ .Values.postgres.database | quote }}
+  RUN_MIGRATIONS: "false"
   REDIS_HOST: "redis"
   REDIS_PORT: {{ .Values.redis.port | quote }}
   RUNNER_CONCURRENCY: {{ .Values.config.runnerConcurrency | quote }}

@@ -11,7 +11,7 @@ ingress:
     existingSecret: ""
 
 backend:
-  replicas: 1
+  replicas: 2
   image:
     repository: area-backend
     tag: latest
@@ -19,7 +19,7 @@ backend:
   port: 3000
 
 runner:
-  replicas: 1
+  replicas: 2
   image:
     repository: area-backend
     tag: latest
