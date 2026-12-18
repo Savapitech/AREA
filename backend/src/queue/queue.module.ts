@@ -1,8 +1,9 @@
 import { BullModule } from '@nestjs/bullmq';
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RUNS_QUEUE } from './runs-queue';
 
+@Global()
 @Module({
   imports: [
     BullModule.forRootAsync({
