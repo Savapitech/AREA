@@ -43,7 +43,7 @@ port=$(grep -E '^BACKEND_PORT=' .env | cut -d= -f2- || true)
 api_url=$(grep -E '^API_URL=' .env | cut -d= -f2- || true)
 api_url=${api_url:-http://localhost:${port:-3000}}
 
-for service in github discord; do
+for service in github discord notion; do
   key=$(echo "$service" | tr '[:lower:]' '[:upper:]')
   if is_empty backend/.env "${key}_CLIENT_ID"; then
     echo "optional: set ${key}_CLIENT_ID and ${key}_CLIENT_SECRET in" \
