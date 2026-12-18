@@ -149,6 +149,13 @@ default is `http://10.0.2.2:3000` on the Android emulator, which is the
 `localhost` of the computer, and `http://localhost:3000` elsewhere. A phone
 needs the address of the computer on the network.
 
+## Kubernetes
+
+A Helm chart for deploying the full stack (backend, runner, web client,
+PostgreSQL, Redis, Mailpit, and TLS Ingress) is in `k8s/`. Follow
+[k8s/README.md](k8s/README.md) to deploy on an empty cluster without creating
+any resource by hand.
+
 ## Public API
 
 The OpenAPI description is served at `/api/docs` (and `/api/docs-json`), and
