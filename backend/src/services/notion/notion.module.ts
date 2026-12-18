@@ -8,12 +8,18 @@ import { NodeRegistry } from '../../nodes/node-registry.service';
 import {
   NotionPageAddedAction,
   NotionCreatePageReaction,
+  NotionAppendContentReaction,
 } from './notion.nodes';
 
 /** Registers the Notion node types and OAuth provider, and exposes the Notion API client. */
 @Module({
   imports: [ConfigModule, OauthModule],
-  providers: [NotionClient, NotionPageAddedAction, NotionCreatePageReaction],
+  providers: [
+    NotionClient,
+    NotionPageAddedAction,
+    NotionCreatePageReaction,
+    NotionAppendContentReaction,
+  ],
   exports: [NotionClient],
 })
 export class NotionModule implements OnModuleInit {
@@ -23,11 +29,13 @@ export class NotionModule implements OnModuleInit {
     private readonly registry: NodeRegistry,
     private readonly pageAdded: NotionPageAddedAction,
     private readonly createPage: NotionCreatePageReaction,
+    private readonly appendContent: NotionAppendContentReaction,
   ) {}
 
   onModuleInit(): void {
     this.registry.register(this.pageAdded);
     this.registry.register(this.createPage);
+    this.registry.register(this.appendContent);
     const oauthProvider = buildNotionOAuthProvider(this.config);
 
     if (oauthProvider) {

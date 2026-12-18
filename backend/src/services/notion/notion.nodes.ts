@@ -38,43 +38,120 @@ const TITLE_PARAM = {
 /** Longest text Notion accepts in one piece of rich text, so in a title. */
 const MAX_TITLE_LENGTH = 2000;
 
-function validateDatabaseConfig(
+const PAGE_PARAM = {
+  name: 'pageId',
+  type: 'string',
+  required: true,
+  description: 'ID of the Notion page.',
+} as const;
+
+const CONTENT_PARAM = {
+  name: 'content',
+  type: 'string',
+  required: true,
+  description: 'Text to add at the end of the page, one paragraph per line.',
+} as const;
+
+/** Longest text added to a page in one go, to keep one run to a few calls. */
+const MAX_CONTENT_LENGTH = 10_000;
+
+/** The Notion id parameters, with what each one identifies. */
+const ID_PARAMS = { databaseId: 'database', pageId: 'page' } as const;
+
+function validateConfig(
   params: readonly ParamSpec[],
   config: Record<string, unknown>,
   allowKeyPaths = false,
 ): string[] {
-  const errors = checkParams(DATABASE_PARAMS, config);
-  const { databaseId } = config;
-  const skipCheck =
-    allowKeyPaths &&
-    typeof databaseId === 'string' &&
-    databaseId.includes('{{');
+  const errors = checkParams(params, config);
 
-  if (
-    typeof databaseId === 'string' &&
-    databaseId !== '' &&
-    !skipCheck &&
-    !NOTION_ID_PATTERN.test(databaseId)
-  ) {
-    errors.push(
-      'databaseId must be a Notion database ID (32 hexadecimal characters)',
-    );
+  for (const [name, kind] of Object.entries(ID_PARAMS)) {
+    const value = config[name];
+    const isKeyPath =
+      allowKeyPaths && typeof value === 'string' && value.includes('{{');
+
+    if (
+      typeof value === 'string' &&
+      value !== '' &&
+      !isKeyPath &&
+      !NOTION_ID_PATTERN.test(value)
+    ) {
+      errors.push(
+        `${name} must be a Notion ${kind} ID (32 hexadecimal characters)`,
+      );
+    }
   }
   return errors;
 }
 
 /** The problem with a title, or null when it can be used. */
-function titleError(title: string, allowKeyPaths: boolean): string | null {
-  if (title.trim() === '') {
-    return 'title must not be blank';
+/** The problem with a text parameter, or null when it can be used. */
+function textError(
+  name: string,
+  text: string,
+  maxLength: number,
+  allowKeyPaths: boolean,
+): string | null {
+  if (text.trim() === '') {
+    return `${name} must not be blank`;
   }
-  if (
-    !(allowKeyPaths && title.includes('{{')) &&
-    title.length > MAX_TITLE_LENGTH
-  ) {
-    return `title must be at most ${MAX_TITLE_LENGTH} characters`;
+  if (!(allowKeyPaths && text.includes('{{')) && text.length > maxLength) {
+    return `${name} must be at most ${maxLength} characters`;
   }
   return null;
+}
+
+/** Creates a page with a title in a Notion database. */
+@Injectable()
+export class NotionCreatePageReaction implements NodeType {
+  readonly service = 'notion';
+  readonly operation = 'create_page';
+  readonly kind = 'reaction';
+  readonly description = 'Creates a page in a Notion database.';
+  readonly params = [...DATABASE_PARAMS, TITLE_PARAM] as const;
+  readonly outputKeys = ['id', 'title', 'url'];
+
+  constructor(
+    private readonly notionClient: NotionClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = validateConfig(this.params, config, true);
+    const { title } = config;
+
+    if (typeof title === 'string' && title !== '') {
+      const error = textError('title', title, MAX_TITLE_LENGTH, true);
+
+      if (error) {
+        errors.push(error);
+      }
+    }
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const databaseId = asString(config.databaseId);
+    const title = asString(config.title);
+
+    if (!NOTION_ID_PATTERN.test(databaseId)) {
+      throw new Error('Invalid Notion database ID');
+    }
+
+    const error = textError('title', title, MAX_TITLE_LENGTH, false);
+
+    if (error) {
+      throw new Error(error);
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'notion',
+    );
+    const page = await this.notionClient.createPage(token, databaseId, title);
+
+    return { id: page.id, title: page.title, url: page.url };
+  }
 }
 
 /** Fires when a new page is added to a Notion database. */
@@ -93,7 +170,7 @@ export class NotionPageAddedAction implements NodeType {
   ) {}
 
   validate(config: Record<string, unknown>): string[] {
-    return validateDatabaseConfig(this.params, config);
+    return validateConfig(this.params, config);
   }
 
   async execute({ event }: NodeInput): Promise<NodeOutput> {
@@ -130,15 +207,15 @@ export class NotionPageAddedAction implements NodeType {
   }
 }
 
-/** Creates a page with a title in a Notion database. */
+/** Adds text at the end of a Notion page, one paragraph per line. */
 @Injectable()
-export class NotionCreatePageReaction implements NodeType {
+export class NotionAppendContentReaction implements NodeType {
   readonly service = 'notion';
-  readonly operation = 'create_page';
+  readonly operation = 'append_content';
   readonly kind = 'reaction';
-  readonly description = 'Creates a page in a Notion database.';
-  readonly params = [...DATABASE_PARAMS, TITLE_PARAM] as const;
-  readonly outputKeys = ['id', 'title', 'url'];
+  readonly description = 'Adds text at the end of a Notion page.';
+  readonly params = [PAGE_PARAM, CONTENT_PARAM] as const;
+  readonly outputKeys = ['pageId', 'blockCount'];
 
   constructor(
     private readonly notionClient: NotionClient,
@@ -146,11 +223,11 @@ export class NotionCreatePageReaction implements NodeType {
   ) {}
 
   validate(config: Record<string, unknown>): string[] {
-    const errors = validateDatabaseConfig(this.params, config, true);
-    const { title } = config;
+    const errors = validateConfig(this.params, config, true);
+    const { content } = config;
 
-    if (typeof title === 'string' && title !== '') {
-      const error = titleError(title, true);
+    if (typeof content === 'string' && content !== '') {
+      const error = textError('content', content, MAX_CONTENT_LENGTH, true);
 
       if (error) {
         errors.push(error);
@@ -160,14 +237,14 @@ export class NotionCreatePageReaction implements NodeType {
   }
 
   async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
-    const databaseId = asString(config.databaseId);
-    const title = asString(config.title);
+    const pageId = asString(config.pageId);
+    const content = asString(config.content);
 
-    if (!NOTION_ID_PATTERN.test(databaseId)) {
-      throw new Error('Invalid Notion database ID');
+    if (!NOTION_ID_PATTERN.test(pageId)) {
+      throw new Error('Invalid Notion page ID');
     }
 
-    const error = titleError(title, false);
+    const error = textError('content', content, MAX_CONTENT_LENGTH, false);
 
     if (error) {
       throw new Error(error);
@@ -177,8 +254,12 @@ export class NotionCreatePageReaction implements NodeType {
       userId,
       'notion',
     );
-    const page = await this.notionClient.createPage(token, databaseId, title);
+    const blockCount = await this.notionClient.appendContent(
+      token,
+      pageId,
+      content,
+    );
 
-    return { id: page.id, title: page.title, url: page.url };
+    return { pageId, blockCount };
   }
 }
