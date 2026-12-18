@@ -1,0 +1,72 @@
+namespace: area
+
+ingress:
+  enabled: true
+  className: nginx
+  frontendHost: area.local
+  apiHost: api.area.local
+  tls:
+    enabled: true
+    secretName: area-tls
+    existingSecret: ""
+
+backend:
+  replicas: 1
+  image:
+    repository: area-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 3000
+
+runner:
+  replicas: 1
+  image:
+    repository: area-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  terminationGracePeriodSeconds: 60
+
+frontend:
+  replicas: 1
+  image:
+    repository: area-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 4173
+
+postgres:
+  image: postgres:17
+  port: 5432
+  user: area
+  database: area
+  storage: 2Gi
+
+redis:
+  image: redis:8
+  port: 6379
+  storage: 1Gi
+
+mailpit:
+  enabled: true
+  image: axllent/mailpit:latest
+  smtpPort: 1025
+  httpPort: 8025
+
+config:
+  apiUrl: "https://api.area.local"
+  frontendUrl: "https://area.local"
+  mobileOauthRedirectUrl: "area://oauth/callback"
+  runnerConcurrency: "5"
+  pollIntervalMs: "10000"
+  smtpHost: "mailpit"
+  smtpPort: "1025"
+  smtpFrom: "no-reply@area.local"
+
+secrets:
+  existingSecret: ""
+  oauthSecretName: "area-oauth-secrets"
+  dbPassword: ""
+  redisPassword: ""
+  jwtSecret: ""
+  oauthTokenEncryptionKey: ""
+  betterAuthSecret: ""
