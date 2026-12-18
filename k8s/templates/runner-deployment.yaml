@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runner
+spec:
+  replicas: {{ .Values.runner.replicas }}
+  selector:
+    matchLabels:
+      app: runner
+  template:
+    metadata:
+      labels:
+        app: runner
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.runner.terminationGracePeriodSeconds }}
+      containers:
+        - name: runner
+          image: "{{ .Values.runner.image.repository }}:{{ .Values.runner.image.tag }}"
+          imagePullPolicy: {{ .Values.runner.image.pullPolicy }}
+          command: ["node", "dist/runner.js"]
+          envFrom:
+            - configMapRef:
+                name: area-config
+            - secretRef:
+                name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+            - secretRef:
+                name: {{ .Values.secrets.oauthSecretName | default "area-oauth-secrets" }}
+                optional: true
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "grep -q 'runner.js' /proc/1/cmdline"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "grep -q 'runner.js' /proc/1/cmdline"]
+            initialDelaySeconds: 15
+            periodSeconds: 15
