@@ -35,9 +35,14 @@ import { GmailModule } from './services/gmail/gmail.module';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      // Pending migrations run when the server starts, so a fresh database
-      // (Docker Compose, CI) gets its tables without a manual step.
-      useFactory: (config: ConfigService) => typeOrmOptions(config, true),
+      // Pending migrations run when the server starts by default (Docker Compose,
+      // CI). Set RUN_MIGRATIONS=false in Kubernetes so only the migration Job
+      // runs them once per deployment.
+      useFactory: (config: ConfigService) =>
+        typeOrmOptions(
+          config,
+          config.get<string>('RUN_MIGRATIONS') !== 'false',
+        ),
     }),
 
     TypeOrmModule.forFeature([
