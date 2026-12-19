@@ -26,6 +26,7 @@ import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 import { typeOrmOptions } from './database/typeorm-options';
 import { GmailModule } from './services/gmail/gmail.module';
+import { TodoistModule } from './services/todoist/todoist.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { GmailModule } from './services/gmail/gmail.module';
     DiscordModule,
     TelegramModule,
     NotionModule,
+    TodoistModule,
     SpotifyModule,
     GmailModule,
     RunsModule,
