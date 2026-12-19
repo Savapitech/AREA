@@ -154,4 +154,57 @@ describe('PollingSchedulerService', () => {
     jest.advanceTimersByTime(1);
     expect(tickSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('elects a single leader across multiple replicas using Redis and fails over on shutdown', async () => {
+    const actionNode = makeNode({ id: 'action-1', type: 'action' });
+    const workflow = makeWorkflow('wf-1', [actionNode]);
+    workflowsRepo.find.mockResolvedValue([workflow]);
+
+    let currentOwner: string | null = null;
+    const sharedRedisClient = {
+      defineCommand: jest.fn(),
+      runCommand: jest.fn(async (name: string, args: string[]) => {
+        const instanceId = args[1];
+        if (name === 'areaAcquirePollingLeader') {
+          if (!currentOwner || currentOwner === instanceId) {
+            currentOwner = instanceId;
+            return 1;
+          }
+          return 0;
+        }
+        if (name === 'areaReleasePollingLeader' && currentOwner === instanceId) {
+          currentOwner = null;
+          return 1;
+        }
+        return 0;
+      }),
+    };
+    const fakeQueue = {
+      getBackend: () => ({ client: Promise.resolve(sharedRedisClient) }),
+    };
+
+    const replicaA = new PollingSchedulerService(
+      workflowsRepo as unknown as Repository<Workflow>,
+      configService as unknown as ConfigService,
+      pollingService as unknown as PollingService,
+      fakeQueue as unknown as never,
+    );
+    const replicaB = new PollingSchedulerService(
+      workflowsRepo as unknown as Repository<Workflow>,
+      configService as unknown as ConfigService,
+      pollingService as unknown as PollingService,
+      fakeQueue as unknown as never,
+    );
+
+    expect(await replicaA.tick()).toBe(1);
+    expect(await replicaB.tick()).toBe(0);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(1);
+
+    replicaA.onApplicationShutdown();
+    await Promise.resolve();
+
+    expect(await replicaB.tick()).toBe(1);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(2);
+    replicaB.onApplicationShutdown();
+  });
 });

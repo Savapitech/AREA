@@ -1,24 +1,48 @@
+import { randomUUID } from 'node:crypto';
+import { InjectQueue } from '@nestjs/bullmq';
 import {
   Injectable,
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { Queue } from 'bullmq';
 import { Repository } from 'typeorm';
+import { RUNS_QUEUE } from '../queue/runs-queue';
 import { Node } from '../workflows/entities/node.entity';
 import { Workflow } from '../workflows/entities/workflow.entity';
 import { PollingService } from './polling.service';
 
 export const DEFAULT_POLL_INTERVAL_MS = 60_000;
+export const POLLING_LEADER_LOCK_KEY = 'area:polling:leader';
+
+const ACQUIRE_OR_RENEW_LEADER_LUA = `
+local current = redis.call("GET", KEYS[1])
+if (not current) or (current == ARGV[1]) then
+  redis.call("SET", KEYS[1], ARGV[1], "PX", ARGV[2])
+  return 1
+end
+return 0
+`;
+
+const RELEASE_LEADER_LUA = `
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+end
+return 0
+`;
 
 @Injectable()
 export class PollingSchedulerService
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
   private readonly logger = new Logger(PollingSchedulerService.name);
+  private readonly instanceId = randomUUID();
   private readonly inFlight = new Set<string>();
+  private redisCommandsRegistered = false;
   private clock: NodeJS.Timeout | null = null;
   private startedAt: Date | null = null;
   private lastTickAt: Date | null = null;
@@ -28,6 +52,9 @@ export class PollingSchedulerService
     private readonly workflows: Repository<Workflow>,
     private readonly config: ConfigService,
     private readonly pollingService: PollingService,
+    @Optional()
+    @InjectQueue(RUNS_QUEUE)
+    private readonly runsQueue?: Queue,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -36,6 +63,7 @@ export class PollingSchedulerService
 
   onApplicationShutdown(): void {
     this.stop();
+    void this.releaseLeaderLease().catch(() => undefined);
   }
 
   /** Whether the hooks run, and when they last checked the Actions. */
@@ -85,7 +113,65 @@ export class PollingSchedulerService
     }
   }
 
+  private getLeaderLeaseTtlMs(): number {
+    return Math.max(this.getPollIntervalMs() * 2, 15_000);
+  }
+
+  private async getRedisClient() {
+    if (!this.runsQueue) {
+      return null;
+    }
+    const client = await this.runsQueue.getBackend().client;
+    if (!this.redisCommandsRegistered) {
+      client.defineCommand('areaAcquirePollingLeader', {
+        numberOfKeys: 1,
+        lua: ACQUIRE_OR_RENEW_LEADER_LUA,
+      });
+      client.defineCommand('areaReleasePollingLeader', {
+        numberOfKeys: 1,
+        lua: RELEASE_LEADER_LUA,
+      });
+      this.redisCommandsRegistered = true;
+    }
+    return client;
+  }
+
+  private async tryAcquireOrRenewLeaderLease(): Promise<boolean> {
+    const client = await this.getRedisClient();
+    if (!client) {
+      return true;
+    }
+
+    const result: unknown = await client.runCommand(
+      'areaAcquirePollingLeader',
+      [
+        POLLING_LEADER_LOCK_KEY,
+        this.instanceId,
+        String(this.getLeaderLeaseTtlMs()),
+      ],
+    );
+    return Number(result) === 1;
+  }
+
+  private async releaseLeaderLease(): Promise<void> {
+    const client = await this.getRedisClient();
+    if (!client) {
+      return;
+    }
+
+    await client.runCommand('areaReleasePollingLeader', [
+      POLLING_LEADER_LOCK_KEY,
+      this.instanceId,
+    ]);
+  }
+
   async tick(): Promise<number> {
+    const isLeader = await this.tryAcquireOrRenewLeaderLease();
+    if (!isLeader) {
+      this.lastTickAt = new Date();
+      return 0;
+    }
+
     const activeWorkflows = await this.workflows.find({
       where: { enabled: true },
       relations: { nodes: true },

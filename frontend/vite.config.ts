@@ -49,6 +49,9 @@ export default defineConfig({
   server: {
     proxy: { '/auth': 'http://localhost:4242' },
   },
+  preview: {
+    allowedHosts: true,
+  },
   plugins: [react(), serveApk()],
   test: {
     environment: 'jsdom',

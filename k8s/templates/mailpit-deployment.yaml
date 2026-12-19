@@ -1,0 +1,36 @@
+{{- if .Values.mailpit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailpit
+  template:
+    metadata:
+      labels:
+        app: mailpit
+    spec:
+      containers:
+        - name: mailpit
+          image: {{ .Values.mailpit.image }}
+          ports:
+            - name: smtp
+              containerPort: {{ .Values.mailpit.smtpPort }}
+            - name: http
+              containerPort: {{ .Values.mailpit.httpPort }}
+          readinessProbe:
+            httpGet:
+              path: /livez
+              port: {{ .Values.mailpit.httpPort }}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: {{ .Values.mailpit.httpPort }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+{{- end }}
