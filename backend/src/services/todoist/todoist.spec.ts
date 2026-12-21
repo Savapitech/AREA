@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
 import { buildTodoistOAuthProvider } from './todoist';
 import { TodoistModule } from './todoist.module';
+import { TodoistClient, TodoistUnauthorizedError } from './todoist.client';
 
 describe('buildTodoistOAuthProvider', () => {
   it('builds the Todoist OAuth provider from TODOIST_CLIENT_ID, TODOIST_CLIENT_SECRET, and API_URL', () => {
@@ -180,6 +181,7 @@ describe('TodoistModule', () => {
     });
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
+    expect(moduleRef.get(TodoistClient)).toBeInstanceOf(TodoistClient);
     expect(oauthRegistry.all()).toContain('todoist');
     expect(oauthRegistry.allUnavailable()).not.toContain('todoist');
     expect(oauthRegistry.get('todoist').scopes).toEqual(['data:read_write']);
@@ -198,5 +200,182 @@ describe('TodoistModule', () => {
     expect(oauthRegistry.allUnavailable()).toContain('todoist');
 
     await moduleRef.close();
+  });
+});
+
+describe('TodoistClient', () => {
+  const originalFetch = global.fetch;
+  let client: TodoistClient;
+  let fetchSpy: jest.SpiedFunction<typeof fetch>;
+
+  beforeEach(() => {
+    global.fetch = originalFetch;
+    client = new TodoistClient();
+    fetchSpy = jest.spyOn(global, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+    global.fetch = originalFetch;
+  });
+
+  /** The URL of the first call, to read its path and its parameters. */
+  function firstUrl(): URL {
+    return new URL(fetchSpy.mock.calls[0][0] as string);
+  }
+
+  it('lists the tasks with a label, with Bearer authorization, and maps their fields', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        results: [
+          {
+            id: '6XGgmFVcrG5RRjVr',
+            content: 'Buy milk',
+            description: 'Two liters',
+            labels: ['urgent', 'home'],
+            added_at: '2026-12-19T09:00:00Z',
+          },
+          { id: '6fFPHV272WWh3gpW' },
+        ],
+        next_cursor: null,
+      }),
+    );
+
+    const tasks = await client.getTasksWithLabel('token', 'urgent');
+
+    expect(tasks).toEqual([
+      {
+        id: '6XGgmFVcrG5RRjVr',
+        content: 'Buy milk',
+        description: 'Two liters',
+        labels: ['urgent', 'home'],
+        addedAt: '2026-12-19T09:00:00Z',
+        completedAt: '',
+        url: 'https://app.todoist.com/app/task/6XGgmFVcrG5RRjVr',
+      },
+      {
+        id: '6fFPHV272WWh3gpW',
+        content: '',
+        description: '',
+        labels: [],
+        addedAt: '',
+        completedAt: '',
+        url: 'https://app.todoist.com/app/task/6fFPHV272WWh3gpW',
+      },
+    ]);
+
+    const [, init] = fetchSpy.mock.calls[0];
+
+    expect(firstUrl().origin + firstUrl().pathname).toBe(
+      'https://api.todoist.com/api/v1/tasks',
+    );
+    expect(firstUrl().searchParams.get('label')).toBe('urgent');
+    expect(firstUrl().searchParams.get('limit')).toBe('200');
+    expect(new Headers(init?.headers).get('Authorization')).toBe(
+      'Bearer token',
+    );
+  });
+
+  it('encodes a label so that it cannot change the request', async () => {
+    fetchSpy.mockResolvedValueOnce(Response.json({ results: [] }));
+
+    await client.getTasksWithLabel('token', 'a&limit=1#x');
+
+    expect(firstUrl().pathname).toBe('/api/v1/tasks');
+    expect(firstUrl().searchParams.get('label')).toBe('a&limit=1#x');
+    expect(firstUrl().searchParams.get('limit')).toBe('200');
+  });
+
+  it('lists the tasks completed between two dates, written without milliseconds', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({
+        items: [
+          {
+            id: '6XGgmFVcrG5RRjVr',
+            content: 'Buy milk',
+            labels: [],
+            completed_at: '2026-12-19T10:30:00Z',
+          },
+        ],
+      }),
+    );
+
+    const tasks = await client.getCompletedTasks(
+      'token',
+      new Date('2026-12-18T10:00:00.123Z'),
+      new Date('2026-12-19T10:00:00.456Z'),
+    );
+
+    expect(tasks).toEqual([
+      {
+        id: '6XGgmFVcrG5RRjVr',
+        content: 'Buy milk',
+        description: '',
+        labels: [],
+        addedAt: '',
+        completedAt: '2026-12-19T10:30:00Z',
+        url: 'https://app.todoist.com/app/task/6XGgmFVcrG5RRjVr',
+      },
+    ]);
+    expect(firstUrl().pathname).toBe(
+      '/api/v1/tasks/completed/by_completion_date',
+    );
+    expect(firstUrl().searchParams.get('since')).toBe('2026-12-18T10:00:00Z');
+    expect(firstUrl().searchParams.get('until')).toBe('2026-12-19T10:00:00Z');
+    expect(firstUrl().searchParams.get('limit')).toBe('200');
+  });
+
+  it('returns an empty list when Todoist sends no task', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(Response.json({}))
+      .mockResolvedValueOnce(Response.json({}));
+
+    await expect(client.getTasksWithLabel('token', 'urgent')).resolves.toEqual(
+      [],
+    );
+    await expect(
+      client.getCompletedTasks('token', new Date(), new Date()),
+    ).resolves.toEqual([]);
+  });
+
+  it('tells apart a token that Todoist refuses', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json(
+        {
+          error_tag: 'UNAUTHORIZED',
+          error_code: 477,
+          error: 'Unauthorized',
+          http_code: 401,
+        },
+        { status: 401 },
+      ),
+    );
+
+    await expect(
+      client.getTasksWithLabel('token', 'urgent'),
+    ).rejects.toBeInstanceOf(TodoistUnauthorizedError);
+  });
+
+  it('reports the message of the other errors of Todoist, never the token', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({ error: 'Forbidden' }, { status: 403 }),
+    );
+
+    const error = await client
+      .getTasksWithLabel('secret-token', 'urgent')
+      .catch((caught: Error) => caught);
+
+    expect((error as Error).message).toBe('Todoist API error 403 (Forbidden)');
+    expect((error as Error).message).not.toContain('secret-token');
+  });
+
+  it('reports only the status when the error is not JSON', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response('Bad gateway', { status: 502 }),
+    );
+
+    await expect(client.getTasksWithLabel('token', 'urgent')).rejects.toThrow(
+      /^Todoist API error 502$/,
+    );
   });
 });
