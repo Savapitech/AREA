@@ -232,6 +232,24 @@ line of more than 2000 characters in several pieces of the same paragraph, and
 sends 100 paragraphs at most in a request. It stops at the first request that
 fails.
 
+## Todoist
+
+Todoist is connected with OAuth 2.0, through an application created in the
+[App Management Console](https://app.todoist.com/app/settings/integrations/app-management)
+of Todoist. Its OAuth redirect URL is `<API_URL>/oauth/todoist/callback` and its
+identifiers are written in `TODOIST_CLIENT_ID` and `TODOIST_CLIENT_SECRET`.
+Without them, the services page shows Todoist as not configured and the server
+still starts.
+
+The connection asks for one permission, `data:read_write`: read the tasks, add
+tasks and complete them. It never asks to delete anything.
+
+An application created today gets access tokens that last one hour, with a
+refresh token that changes at each refresh: the server refreshes the token
+before it expires. An older application gets tokens that do not expire and have
+no refresh token. When the user disconnects Todoist, the server deletes the
+connection, then revokes the access token at Todoist.
+
 ### Limits
 
 - A database or a page that is not shared with the connection gives the error
