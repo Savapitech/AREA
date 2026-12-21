@@ -5,6 +5,7 @@ export interface OAuthTokens {
   accessToken: string;
   refreshToken: string | null;
   expiresAt: Date | null;
+  grantedScopes?: string[];
 }
 
 /**

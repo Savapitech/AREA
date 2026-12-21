@@ -62,6 +62,7 @@ export class OAuthConnectionService {
       }
       existing.expiresAt = tokens.expiresAt;
       existing.reconnectRequired = false;
+      existing.grantedScopes = tokens.grantedScopes ?? null;
       await this.subscriptionsRepository.save(existing);
       return;
     }
@@ -73,6 +74,7 @@ export class OAuthConnectionService {
       refreshToken: encryptedRefreshToken ?? null,
       expiresAt: tokens.expiresAt,
       reconnectRequired: false,
+      grantedScopes: tokens.grantedScopes ?? null,
     });
 
     await this.subscriptionsRepository.save(subscription);
@@ -170,6 +172,9 @@ export class OAuthConnectionService {
             accessToken,
             refreshToken: newRefreshToken,
             expiresAt: refreshedTokens.expiresAt,
+            ...(refreshedTokens.grantedScopes !== undefined
+              ? { grantedScopes: refreshedTokens.grantedScopes }
+              : {}),
             reconnectRequired: false,
           },
         );
