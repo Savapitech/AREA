@@ -232,6 +232,24 @@ line of more than 2000 characters in several pieces of the same paragraph, and
 sends 100 paragraphs at most in a request. It stops at the first request that
 fails.
 
+### Limits
+
+- A database or a page that is not shared with the connection gives the error
+  `object_not_found`. For a REAction, the error is kept in the result of the
+  node. For an Action, only the logs of the server show it.
+- A run delivered again after a runner died executes its running node again, so
+  a page can be created twice, as for every REAction. Idempotent REActions are
+  planned.
+- The answer of Notion to the exchange of the code has no expiry date, so
+  `expires_at` stays empty and the server does not refresh the token ahead of
+  time.
+- The Action sees the 20 newest pages: when more are created between two polls,
+  the oldest ones are missed.
+- A content of more than 10000 characters is refused, to keep one run to a few
+  calls to Notion.
+
+
+
 ## Todoist
 
 Todoist is connected with OAuth 2.0, through an application created in the
@@ -250,18 +268,46 @@ before it expires. An older application gets tokens that do not expire and have
 no refresh token. When the user disconnects Todoist, the server deletes the
 connection, then revokes the access token at Todoist.
 
+| Node | Parameters | Keys |
+| ---- | ---------- | ---- |
+| `todoist.task_created` (Action) | `label` | `id`, `content`, `description`, `labels`, `url`, `addedAt` |
+| `todoist.task_completed` (Action) | none | `id`, `content`, `description`, `labels`, `url`, `completedAt` |
+| `todoist.create_task` (REAction) | `content`; `description`, optional | `id`, `content`, `url` |
+| `todoist.complete_task` (REAction) | `taskId` | `id` |
+
+`labels` is a text such as `urgent, home`, so that it can be written in a
+message. A label can be given with or without the `@` of Todoist. The ID of a
+task is made of letters and digits. `create_task` publishes it, so
+`complete_task` can use it with `{{ reaction_1.id }}`. Both REActions accept key
+paths in all their parameters.
+
+**How the Actions read the tasks.** `task_created` asks for the active tasks
+that have the label, and `task_completed` for the tasks completed during the
+last 24 hours, one page of 200 at most. The first poll only records them and
+starts no run, then each new task starts one. The event of a completed task is
+identified by the task and by the time it was completed, so a recurring task
+that is completed again starts a new run.
+
+**A token that Todoist refuses.** When Todoist answers `401` to a node, for
+example because the user revoked the application, the server marks the
+connection as to be made again and the node fails. The next polls skip the
+Actions of Todoist without an error and without calling Todoist, the services
+page offers to reconnect, and connecting again clears the mark (see
+@ref oauth_lifecycle).
+
+
 ### Limits
 
-- A database or a page that is not shared with the connection gives the error
-  `object_not_found`. For a REAction, the error is kept in the result of the
-  node. For an Action, only the logs of the server show it.
+- `task_created` also starts when a label is added to a task that already
+  exists: the Action sees the tasks that have the label, not the moment they
+  were created.
+- A task that is completed before the workflow is enabled starts nothing, and
+  `task_completed` only looks back 24 hours.
+- Past 200 tasks with the label, or 200 tasks completed in 24 hours, the next
+  ones are not read.
+- Todoist reads the `@name` written in the content of a new task as a label,
+  and removes it from the content. A title that comes from a third party and
+  contains `@name` gives the task this label, and can start a `task_created`
+  workflow that watches it.
 - A run delivered again after a runner died executes its running node again, so
-  a page can be created twice, as for every REAction. Idempotent REActions are
-  planned.
-- The answer of Notion to the exchange of the code has no expiry date, so
-  `expires_at` stays empty and the server does not refresh the token ahead of
-  time.
-- The Action sees the 20 newest pages: when more are created between two polls,
-  the oldest ones are missed.
-- A content of more than 10000 characters is refused, to keep one run to a few
-  calls to Notion.
+  a task can be created twice, as for every REAction.
