@@ -9,7 +9,12 @@ import {
   type PolledEvent,
 } from '../../nodes/node-type';
 import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
-import { TodoistClient, type TodoistTaskItem } from './todoist.client';
+import {
+  TodoistClient,
+  TodoistUnauthorizedError,
+  type TodoistTaskItem,
+} from './todoist.client';
+import { OAuthReconnectRequiredException } from '../../oauth/exceptions/oauth-reconnect-required.exception';
 
 /** The tasks completed during this time are read at each poll. */
 const COMPLETED_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -52,6 +57,29 @@ function validateLabelConfig(
     }
   }
   return errors;
+}
+
+/**
+ * Runs a call with the Todoist token of the user. When Todoist refuses the
+ * token, the user must connect Todoist again: the connection is marked so, and
+ * the next calls stop before reaching Todoist.
+ */
+async function withTodoistToken<T>(
+  oauth: OAuthConnectionService,
+  userId: string,
+  call: (token: string) => Promise<T>,
+): Promise<T> {
+  const token = await oauth.getValidAccessToken(userId, 'todoist');
+
+  try {
+    return await call(token);
+  } catch (error) {
+    if (error instanceof TodoistUnauthorizedError) {
+      await oauth.markReconnectRequired(userId, 'todoist');
+      throw new OAuthReconnectRequiredException();
+    }
+    throw error;
+  }
 }
 
 /** What the next nodes can read about a task, the labels written in a text. */
@@ -110,16 +138,14 @@ export class TodoistTaskCreatedAction implements NodeType {
       throw new Error('Invalid Todoist label');
     }
 
-    const token = await this.oauthConnection.getValidAccessToken(
-      userId,
-      'todoist',
-    );
-    const tasks = await this.todoistClient.getTasksWithLabel(token, label);
+    return withTodoistToken(this.oauthConnection, userId, async (token) => {
+      const tasks = await this.todoistClient.getTasksWithLabel(token, label);
 
-    return tasks.map((task) => ({
-      id: task.id,
-      payload: { ...taskPayload(task), addedAt: task.addedAt },
-    }));
+      return tasks.map((task) => ({
+        id: task.id,
+        payload: { ...taskPayload(task), addedAt: task.addedAt },
+      }));
+    });
   }
 }
 
@@ -161,21 +187,20 @@ export class TodoistTaskCompletedAction implements NodeType {
   }
 
   async poll({ userId }: PollInput): Promise<PolledEvent[]> {
-    const token = await this.oauthConnection.getValidAccessToken(
-      userId,
-      'todoist',
-    );
     const until = new Date();
     const since = new Date(until.getTime() - COMPLETED_WINDOW_MS);
-    const tasks = await this.todoistClient.getCompletedTasks(
-      token,
-      since,
-      until,
-    );
-    return tasks.map((task) => ({
-      id: `${task.id}:${task.completedAt}`,
-      payload: { ...taskPayload(task), completedAt: task.completedAt },
-    }));
+    return withTodoistToken(this.oauthConnection, userId, async (token) => {
+      const tasks = await this.todoistClient.getCompletedTasks(
+        token,
+        since,
+        until,
+      );
+
+      return tasks.map((task) => ({
+        id: `${task.id}:${task.completedAt}`,
+        payload: { ...taskPayload(task), completedAt: task.completedAt },
+      }));
+    });
   }
 }
 
@@ -243,10 +268,12 @@ export class TodoistCreateTaskReaction implements NodeType {
       userId,
       'todoist',
     );
-    const task = await this.todoistClient.createTask(
-      token,
-      content,
-      asString(config.description),
+    const task = await withTodoistToken(this.oauthConnection, userId, (token) =>
+      this.todoistClient.createTask(
+        token,
+        content,
+        asString(config.description),
+      ),
     );
 
     return { id: task.id, content: task.content, url: task.url };
@@ -295,7 +322,9 @@ export class TodoistCompleteTaskReaction implements NodeType {
       'todoist',
     );
 
-    await this.todoistClient.closeTask(token, taskId);
+    await withTodoistToken(this.oauthConnection, userId, (token) =>
+      this.todoistClient.closeTask(token, taskId),
+    );
 
     return { id: taskId };
   }

@@ -17,6 +17,8 @@ import {
   TodoistCreateTaskReaction,
 } from './todoist.nodes';
 
+import { OAuthReconnectRequiredException } from '../../oauth/exceptions/oauth-reconnect-required.exception';
+
 describe('buildTodoistOAuthProvider', () => {
   it('builds the Todoist OAuth provider from TODOIST_CLIENT_ID, TODOIST_CLIENT_SECRET, and API_URL', () => {
     const config = new ConfigService({
@@ -528,6 +530,110 @@ describe('Todoist reaction nodes', () => {
       expect(closeTask).not.toHaveBeenCalled();
     });
   });
+});
+
+describe('Todoist nodes and a token that Todoist refuses', () => {
+  const getTasksWithLabel = jest.fn();
+  const getCompletedTasks = jest.fn();
+  const createTask = jest.fn();
+  const closeTask = jest.fn();
+  const getValidAccessToken = jest.fn();
+  const markReconnectRequired = jest.fn();
+  const client = {
+    getTasksWithLabel,
+    getCompletedTasks,
+    createTask,
+    closeTask,
+  } as unknown as TodoistClient;
+  const oauth = {
+    getValidAccessToken,
+    markReconnectRequired,
+  } as unknown as OAuthConnectionService;
+
+  const taskCreated = new TodoistTaskCreatedAction(client, oauth);
+  const taskCompleted = new TodoistTaskCompletedAction(client, oauth);
+  const createTaskNode = new TodoistCreateTaskReaction(client, oauth);
+  const completeTaskNode = new TodoistCompleteTaskReaction(client, oauth);
+
+  const calls: [string, () => Promise<unknown>][] = [
+    [
+      'task_created',
+      () => taskCreated.poll({ config: { label: 'urgent' }, userId: 'user-1' }),
+    ],
+    [
+      'task_completed',
+      () => taskCompleted.poll({ config: {}, userId: 'user-1' }),
+    ],
+    [
+      'create_task',
+      () =>
+        createTaskNode.execute({ config: { content: 'Hi' }, userId: 'user-1' }),
+    ],
+    [
+      'complete_task',
+      () =>
+        completeTaskNode.execute({
+          config: { taskId: 'task-1' },
+          userId: 'user-1',
+        }),
+    ],
+  ];
+
+  const clientCalls = [
+    getTasksWithLabel,
+    getCompletedTasks,
+    createTask,
+    closeTask,
+  ];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getValidAccessToken.mockResolvedValue('todoist-token');
+    markReconnectRequired.mockResolvedValue(undefined);
+  });
+
+  it.each(calls)(
+    '%s marks the connection to be made again',
+    async (_, call) => {
+      for (const clientCall of clientCalls) {
+        clientCall.mockRejectedValue(new TodoistUnauthorizedError());
+      }
+
+      await expect(call()).rejects.toBeInstanceOf(
+        OAuthReconnectRequiredException,
+      );
+      expect(markReconnectRequired).toHaveBeenCalledWith('user-1', 'todoist');
+    },
+  );
+
+  it.each(calls)(
+    '%s leaves the connection alone for any other error',
+    async (_, call) => {
+      for (const clientCall of clientCalls) {
+        clientCall.mockRejectedValue(new Error('boom'));
+      }
+
+      await expect(call()).rejects.toThrow('boom');
+      expect(markReconnectRequired).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(calls)(
+    '%s stops before Todoist once the connection must be made again',
+    async (_, call) => {
+      getValidAccessToken.mockRejectedValue(
+        new OAuthReconnectRequiredException(),
+      );
+
+      await expect(call()).rejects.toBeInstanceOf(
+        OAuthReconnectRequiredException,
+      );
+      for (const clientCall of clientCalls) {
+        expect(clientCall).not.toHaveBeenCalled();
+      }
+      expect(markReconnectRequired).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('TodoistModule', () => {
