@@ -14,6 +14,8 @@ import { TodoistClient, type TodoistTaskItem } from './todoist.client';
 /** The tasks completed during this time are read at each poll. */
 const COMPLETED_WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_LABEL_LENGTH = 100;
+/** What Todoist gives as the ID of a task: letters and digits. */
+const TASK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 const LABEL_PARAMS = [
   {
@@ -174,5 +176,127 @@ export class TodoistTaskCompletedAction implements NodeType {
       id: `${task.id}:${task.completedAt}`,
       payload: { ...taskPayload(task), completedAt: task.completedAt },
     }));
+  }
+}
+
+const CREATE_TASK_PARAMS = [
+  {
+    name: 'content',
+    type: 'string',
+    required: true,
+    description: 'Title of the new task.',
+  },
+  {
+    name: 'description',
+    type: 'string',
+    required: false,
+    description: 'Description of the new task.',
+  },
+] as const;
+
+const COMPLETE_TASK_PARAMS = [
+  {
+    name: 'taskId',
+    type: 'string',
+    required: true,
+    description: 'ID of the task to complete.',
+  },
+] as const;
+
+/** Creates a task in the Inbox of the user in Todoist. */
+@Injectable()
+export class TodoistCreateTaskReaction implements NodeType {
+  readonly service = 'todoist';
+  readonly operation = 'create_task';
+  readonly kind = 'reaction';
+  readonly description = 'Creates a task in Todoist.';
+  readonly params = CREATE_TASK_PARAMS;
+  readonly outputKeys = ['id', 'content', 'url'];
+
+  constructor(
+    private readonly todoistClient: TodoistClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = checkParams(this.params, config);
+    const { content } = config;
+
+    if (
+      typeof content === 'string' &&
+      content.trim() === '' &&
+      content !== ''
+    ) {
+      errors.push('content must not be blank');
+    }
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const content = asString(config.content);
+
+    if (content.trim() === '') {
+      throw new Error('content must not be blank');
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'todoist',
+    );
+    const task = await this.todoistClient.createTask(
+      token,
+      content,
+      asString(config.description),
+    );
+
+    return { id: task.id, content: task.content, url: task.url };
+  }
+}
+
+/** Completes a task in Todoist. */
+@Injectable()
+export class TodoistCompleteTaskReaction implements NodeType {
+  readonly service = 'todoist';
+  readonly operation = 'complete_task';
+  readonly kind = 'reaction';
+  readonly description = 'Completes a task in Todoist.';
+  readonly params = COMPLETE_TASK_PARAMS;
+  readonly outputKeys = ['id'];
+
+  constructor(
+    private readonly todoistClient: TodoistClient,
+    private readonly oauthConnection: OAuthConnectionService,
+  ) {}
+
+  validate(config: Record<string, unknown>): string[] {
+    const errors = checkParams(this.params, config);
+    const { taskId } = config;
+
+    if (
+      typeof taskId === 'string' &&
+      taskId !== '' &&
+      !taskId.includes('{{') &&
+      !TASK_ID_PATTERN.test(taskId)
+    ) {
+      errors.push('taskId must be a Todoist task ID');
+    }
+    return errors;
+  }
+
+  async execute({ config, userId }: NodeInput): Promise<NodeOutput> {
+    const taskId = asString(config.taskId);
+
+    if (!TASK_ID_PATTERN.test(taskId)) {
+      throw new Error('Invalid Todoist task ID');
+    }
+
+    const token = await this.oauthConnection.getValidAccessToken(
+      userId,
+      'todoist',
+    );
+
+    await this.todoistClient.closeTask(token, taskId);
+
+    return { id: taskId };
   }
 }

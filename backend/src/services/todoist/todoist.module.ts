@@ -8,6 +8,8 @@ import { TodoistClient } from './todoist.client';
 import {
   TodoistTaskCompletedAction,
   TodoistTaskCreatedAction,
+  TodoistCompleteTaskReaction,
+  TodoistCreateTaskReaction,
 } from './todoist.nodes';
 
 /** Registers the Todoist nodes types and OAuth provider and exposes the API client. */
@@ -17,6 +19,8 @@ import {
     TodoistClient,
     TodoistTaskCreatedAction,
     TodoistTaskCompletedAction,
+    TodoistCreateTaskReaction,
+    TodoistCompleteTaskReaction,
   ],
   exports: [TodoistClient],
 })
@@ -27,11 +31,15 @@ export class TodoistModule implements OnModuleInit {
     private readonly registry: NodeRegistry,
     private readonly taskCreated: TodoistTaskCreatedAction,
     private readonly taskCompleted: TodoistTaskCompletedAction,
+    private readonly createTask: TodoistCreateTaskReaction,
+    private readonly completeTask: TodoistCompleteTaskReaction,
   ) {}
 
   onModuleInit(): void {
     this.registry.register(this.taskCreated);
     this.registry.register(this.taskCompleted);
+    this.registry.register(this.createTask);
+    this.registry.register(this.completeTask);
     const oauthProvider = buildTodoistOAuthProvider(this.config);
 
     if (oauthProvider) {

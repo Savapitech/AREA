@@ -13,6 +13,8 @@ import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
 import {
   TodoistTaskCompletedAction,
   TodoistTaskCreatedAction,
+  TodoistCompleteTaskReaction,
+  TodoistCreateTaskReaction,
 } from './todoist.nodes';
 
 describe('buildTodoistOAuthProvider', () => {
@@ -363,6 +365,171 @@ describe('Todoist Action nodes', () => {
   });
 });
 
+describe('Todoist reaction nodes', () => {
+  const createTask = jest.fn();
+  const closeTask = jest.fn();
+  const getValidAccessToken = jest.fn();
+  const client = { createTask, closeTask } as unknown as TodoistClient;
+  const oauth = { getValidAccessToken } as unknown as OAuthConnectionService;
+  const createTaskNode = new TodoistCreateTaskReaction(client, oauth);
+  const completeTaskNode = new TodoistCompleteTaskReaction(client, oauth);
+
+  const TASK_ID = '6XGgmFVcrG5RRjVr';
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getValidAccessToken.mockResolvedValue('todoist-token');
+    createTask.mockResolvedValue({
+      id: TASK_ID,
+      content: 'Buy milk',
+      description: '',
+      labels: [],
+      addedAt: '',
+      completedAt: '',
+      url: `https://app.todoist.com/app/task/${TASK_ID}`,
+    });
+    closeTask.mockResolvedValue(undefined);
+  });
+
+  describe('create_task', () => {
+    it('accepts a content, with or without a description', () => {
+      expect(createTaskNode.validate({ content: 'Buy milk' })).toEqual([]);
+      expect(
+        createTaskNode.validate({
+          content: 'Buy milk',
+          description: 'Two liters',
+        }),
+      ).toEqual([]);
+    });
+
+    it('accepts key paths in the content and in the description', () => {
+      expect(
+        createTaskNode.validate({
+          content: '{{ trigger.subject }}',
+          description: 'From {{ trigger.from }}',
+        }),
+      ).toEqual([]);
+    });
+
+    it.each([
+      ['a missing content', {}],
+      ['an empty content', { content: '' }],
+      ['a blank content', { content: '   ' }],
+      ['a content that is a number', { content: 42 }],
+      ['a description that is a number', { content: 'Hi', description: 42 }],
+      ['an unknown parameter', { content: 'Hi', priority: 4 }],
+    ])('rejects %s', (_, config) => {
+      expect(createTaskNode.validate(config).length).toBeGreaterThan(0);
+    });
+
+    it('creates the task with the Todoist token of the user', async () => {
+      const output = await createTaskNode.execute({
+        config: { content: 'Buy milk', description: 'Two liters' },
+        userId: 'user-1',
+      });
+
+      expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'todoist');
+      expect(createTask).toHaveBeenCalledWith(
+        'todoist-token',
+        'Buy milk',
+        'Two liters',
+      );
+      expect(Object.keys(output)).toEqual(createTaskNode.outputKeys);
+      expect(output).toEqual({
+        id: TASK_ID,
+        content: 'Buy milk',
+        url: `https://app.todoist.com/app/task/${TASK_ID}`,
+      });
+    });
+
+    it('creates a task without description', async () => {
+      await createTaskNode.execute({
+        config: { content: 'Buy milk' },
+        userId: 'user-1',
+      });
+
+      expect(createTask).toHaveBeenCalledWith('todoist-token', 'Buy milk', '');
+    });
+
+    it('refuses a content that is blank once its key paths are replaced', async () => {
+      await expect(
+        createTaskNode.execute({ config: { content: '  ' }, userId: 'user-1' }),
+      ).rejects.toThrow('content must not be blank');
+
+      expect(getValidAccessToken).not.toHaveBeenCalled();
+      expect(createTask).not.toHaveBeenCalled();
+    });
+
+    it('does not create a task when the user is not connected', async () => {
+      getValidAccessToken.mockRejectedValue(new Error('not connected'));
+
+      await expect(
+        createTaskNode.execute({ config: { content: 'Hi' }, userId: 'user-1' }),
+      ).rejects.toThrow('not connected');
+
+      expect(createTask).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('complete_task', () => {
+    it.each([[TASK_ID], ['2995104339'], ['{{ reaction_1.id }}']])(
+      'accepts the task ID %j',
+      (taskId) => {
+        expect(completeTaskNode.validate({ taskId })).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['missing', {}],
+      ['empty', { taskId: '' }],
+      ['a path', { taskId: '../projects' }],
+      ['made of several words', { taskId: 'buy milk' }],
+      ['too long', { taskId: 'a'.repeat(65) }],
+      ['a number', { taskId: 42 }],
+      ['given with an unknown parameter', { taskId: TASK_ID, force: true }],
+    ])('rejects a task ID that is %s', (_, config) => {
+      expect(completeTaskNode.validate(config).length).toBeGreaterThan(0);
+    });
+
+    it('completes the task with the Todoist token of the user', async () => {
+      const output = await completeTaskNode.execute({
+        config: { taskId: TASK_ID },
+        userId: 'user-1',
+      });
+
+      expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'todoist');
+      expect(closeTask).toHaveBeenCalledWith('todoist-token', TASK_ID);
+      expect(Object.keys(output)).toEqual(completeTaskNode.outputKeys);
+      expect(output).toEqual({ id: TASK_ID });
+    });
+
+    it('refuses an invalid task ID before asking for a token', async () => {
+      await expect(
+        completeTaskNode.execute({
+          config: { taskId: '../projects' },
+          userId: 'user-1',
+        }),
+      ).rejects.toThrow('Invalid Todoist task ID');
+
+      expect(getValidAccessToken).not.toHaveBeenCalled();
+      expect(closeTask).not.toHaveBeenCalled();
+    });
+
+    it('does not complete anything when the user is not connected', async () => {
+      getValidAccessToken.mockRejectedValue(new Error('not connected'));
+
+      await expect(
+        completeTaskNode.execute({
+          config: { taskId: TASK_ID },
+          userId: 'user-1',
+        }),
+      ).rejects.toThrow('not connected');
+
+      expect(closeTask).not.toHaveBeenCalled();
+    });
+  });
+});
+
 describe('TodoistModule', () => {
   async function createTodoistTestModule(env: Record<string, string>) {
     const fakeDataSource = {
@@ -422,6 +589,12 @@ describe('TodoistModule', () => {
     ).toBeDefined();
     expect(
       moduleRef.get(NodeRegistry).get('todoist', 'task_completed'),
+    ).toBeDefined();
+    expect(
+      moduleRef.get(NodeRegistry).get('todoist', 'create_task'),
+    ).toBeDefined();
+    expect(
+      moduleRef.get(NodeRegistry).get('todoist', 'complete_task'),
     ).toBeDefined();
     expect(oauthRegistry.all()).toContain('todoist');
     expect(oauthRegistry.allUnavailable()).not.toContain('todoist');
@@ -618,5 +791,128 @@ describe('TodoistClient', () => {
     await expect(client.getTasksWithLabel('token', 'urgent')).rejects.toThrow(
       /^Todoist API error 502$/,
     );
+  });
+
+  describe('createTask', () => {
+    it('creates a task, with Bearer authorization, and returns it', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        Response.json({
+          id: '6XGgmFVcrG5RRjVr',
+          content: 'Buy milk',
+          description: 'Two liters',
+          labels: [],
+          added_at: '2026-12-22T09:00:00Z',
+        }),
+      );
+
+      const task = await client.createTask('token', 'Buy milk', 'Two liters');
+
+      expect(task).toEqual({
+        id: '6XGgmFVcrG5RRjVr',
+        content: 'Buy milk',
+        description: 'Two liters',
+        labels: [],
+        addedAt: '2026-12-22T09:00:00Z',
+        completedAt: '',
+        url: 'https://app.todoist.com/app/task/6XGgmFVcrG5RRjVr',
+      });
+
+      const [url, init] = fetchSpy.mock.calls[0];
+      const headers = new Headers(init?.headers);
+
+      expect(url).toBe('https://api.todoist.com/api/v1/tasks');
+      expect(init?.method).toBe('POST');
+      expect(headers.get('Authorization')).toBe('Bearer token');
+      expect(headers.get('Content-Type')).toBe('application/json');
+      expect(JSON.parse(init?.body as string)).toEqual({
+        content: 'Buy milk',
+        description: 'Two liters',
+      });
+    });
+
+    it('sends no description when there is none', async () => {
+      fetchSpy.mockResolvedValueOnce(Response.json({ id: 'task-1' }));
+
+      await client.createTask('token', 'Buy milk');
+
+      expect(JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)).toEqual({
+        content: 'Buy milk',
+      });
+    });
+
+    it('sends the content as it is', async () => {
+      fetchSpy.mockResolvedValueOnce(Response.json({ id: 'task-1' }));
+
+      await client.createTask('token', '**bold** {{ not.a.key }}');
+
+      expect(
+        JSON.parse(fetchSpy.mock.calls[0][1]?.body as string).content,
+      ).toBe('**bold** {{ not.a.key }}');
+    });
+
+    it('tells apart a token that Todoist refuses', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        Response.json({ error: 'Unauthorized' }, { status: 401 }),
+      );
+
+      await expect(client.createTask('token', 'Hi')).rejects.toBeInstanceOf(
+        TodoistUnauthorizedError,
+      );
+    });
+
+    it('reports the message of an error of Todoist', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        Response.json({ error: 'Content is too long' }, { status: 400 }),
+      );
+
+      await expect(client.createTask('token', 'Hi')).rejects.toThrow(
+        'Todoist API error 400 (Content is too long)',
+      );
+    });
+  });
+
+  describe('closeTask', () => {
+    it('completes a task, whatever the answer is empty or null', async () => {
+      fetchSpy
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json(null));
+
+      await expect(
+        client.closeTask('token', '6XGgmFVcrG5RRjVr'),
+      ).resolves.toBeUndefined();
+      await expect(
+        client.closeTask('token', '6XGgmFVcrG5RRjVr'),
+      ).resolves.toBeUndefined();
+
+      const [url, init] = fetchSpy.mock.calls[0];
+
+      expect(url).toBe(
+        'https://api.todoist.com/api/v1/tasks/6XGgmFVcrG5RRjVr/close',
+      );
+      expect(init?.method).toBe('POST');
+      expect(new Headers(init?.headers).get('Authorization')).toBe(
+        'Bearer token',
+      );
+    });
+
+    it('encodes the task ID in the path', async () => {
+      fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      await client.closeTask('token', 'a/b?c');
+
+      expect(fetchSpy.mock.calls[0][0]).toBe(
+        'https://api.todoist.com/api/v1/tasks/a%2Fb%3Fc/close',
+      );
+    });
+
+    it('reports the error when the task cannot be completed', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        Response.json({ error: 'Task not found' }, { status: 404 }),
+      );
+
+      await expect(client.closeTask('token', 'task-1')).rejects.toThrow(
+        'Todoist API error 404 (Task not found)',
+      );
+    });
   });
 });

@@ -98,7 +98,8 @@ export class TodoistClient {
       throw new Error(await errorMessage(res));
     }
 
-    return res.json() as Promise<T>;
+    const text = await res.text();
+    return (text === '' ? undefined : JSON.parse(text)) as T;
   }
 
   /** The active tasks that have a label, up to one page of Todoist. */
@@ -135,5 +136,30 @@ export class TodoistClient {
     );
 
     return (result.items ?? []).map(toTask);
+  }
+
+  /** Creates a task in the Inbox of the user, and returns it. */
+  async createTask(
+    token: string,
+    content: string,
+    description = '',
+  ): Promise<TodoistTaskItem> {
+    const task = await this.request<TodoistApiTask>(token, '/tasks', {
+      method: 'POST',
+      body: JSON.stringify(
+        description === '' ? { content } : { content, description },
+      ),
+    });
+
+    return toTask(task);
+  }
+
+  /** Completes a task. A recurring task goes to its next occurrence. */
+  async closeTask(token: string, taskId: string): Promise<void> {
+    await this.request<undefined>(
+      token,
+      `/tasks/${encodeURIComponent(taskId)}/close`,
+      { method: 'POST' },
+    );
   }
 }
