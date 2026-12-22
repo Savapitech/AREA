@@ -298,4 +298,23 @@ export class OAuthConnectionService {
 
     return [...available, ...unavailable];
   }
+
+  /**
+   * Records that a service refused the access token, so that the user must
+   * connect it again. The next calls stop before reaching the service, and the
+   * clients show the connection as to be made again. Nothing happens when the
+   * user has no connection to this service.
+   *
+   * @param userId - Authenticated AREA user identifier.
+   * @param serviceName - Service that refused the token.
+   */
+  async markReconnectRequired(
+    userId: string,
+    serviceName: string,
+  ): Promise<void> {
+    await this.subscriptionsRepository.update(
+      { userId, serviceName },
+      { reconnectRequired: true },
+    );
+  }
 }

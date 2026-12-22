@@ -178,7 +178,7 @@
       },
       "content": {
         "label": "Contenu",
-        "description": "Texte à envoyer ou à ajouter : 2000 caractères au plus par message Discord, un paragraphe par ligne dans Notion."
+        "description": "Texte à envoyer ou à ajouter : 2000 caractères au plus par message Discord, un paragraphe par ligne dans Notion, le titre d'une tâche Todoist."
       },
       "owner": {
         "label": "Propriétaire",
@@ -237,6 +237,18 @@
       "seconds": {
         "label": "Secondes",
         "description": "Nombre de secondes à attendre."
+      },
+      "label": {
+        "label": "Étiquette",
+        "description": "Nom de l'étiquette Todoist que les tâches doivent avoir, avec ou sans le @."
+      },
+      "description": {
+        "label": "Description",
+        "description": "Description de la tâche à créer."
+      },
+      "taskId": {
+        "label": "Tâche",
+        "description": "Identifiant de la tâche Todoist à terminer."
       }
     }
   }

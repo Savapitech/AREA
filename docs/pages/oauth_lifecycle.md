@@ -432,6 +432,27 @@ Not all refresh errors require reconnection.
 An HTTP `401` alone is not sufficient to conclude that the user revoked
 authorization. The provider must explicitly return `invalid_grant`.
 
+
+### 5.6 Access tokens refused by a service
+
+A token can be refused while the server still believes it is valid: the user
+revoked the application, or the provider gives tokens that never expire and no
+refresh token. The refresh logic cannot see it, only a call to the service
+answers `401`.
+
+A node that receives it calls
+`OAuthConnectionService.markReconnectRequired(userId, serviceName)`, which sets
+`reconnect_required` on the connection, then fails with
+`OAuthReconnectRequiredException`. From then on:
+
+- `getValidAccessToken` throws the same exception before any call to the
+  service;
+- the polling skips the Actions of the service without an error, and logs it at
+  the debug level;
+- `GET /oauth/connections` reports `reconnectRequired: true`, and the clients
+  offer to connect the service again;
+- connecting again stores new tokens and clears the mark.
+
 ## 6. Token revocation and disconnection (issue #49)
 
 ### 6.1 Disconnect endpoint

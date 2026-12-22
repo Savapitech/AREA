@@ -171,7 +171,7 @@
       },
       "content": {
         "label": "Content",
-        "description": "Text to send or to add: 2000 characters at most in a Discord message, one paragraph per line in Notion."
+        "description": "Text to send or to add: 2000 characters at most in a Discord message, one paragraph per line in Notion, the title of a Todoist task."
       },
       "owner": {
         "label": "Owner",
@@ -233,6 +233,18 @@
       "seconds": {
         "label": "Seconds",
         "description": "Number of seconds to wait."
+      },
+      "label": {
+        "label": "Label",
+        "description": "Name of the Todoist label the tasks must have, with or without the @."
+      },
+      "description": {
+        "label": "Description",
+        "description": "Description of the task to create."
+      },
+      "taskId": {
+        "label": "Task",
+        "description": "ID of the Todoist task to complete."
       }
     }
   }

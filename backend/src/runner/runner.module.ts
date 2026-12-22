@@ -16,6 +16,7 @@ import { TelegramModule } from '../services/telegram/telegram.module';
 import { NotionModule } from '../services/notion/notion.module';
 import { SpotifyModule } from '../services/spotify/spotify.module';
 import { GmailModule } from '../services/gmail/gmail.module';
+import { TodoistModule } from '../services/todoist/todoist.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { GmailModule } from '../services/gmail/gmail.module';
     TelegramModule,
     NotionModule,
     SpotifyModule,
+    TodoistModule,
   ],
   providers: [RunProcessor, RunExecutor],
 })

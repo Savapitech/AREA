@@ -4,6 +4,8 @@ import { RunsService } from '../runs/runs.service';
 import { Node } from '../workflows/entities/node.entity';
 import { Workflow } from '../workflows/entities/workflow.entity';
 import { PollingStateService } from './polling-state.service';
+import type { PolledEvent } from '../nodes/node-type';
+import { OAuthReconnectRequiredException } from '../oauth/exceptions/oauth-reconnect-required.exception';
 
 @Injectable()
 export class PollingService {
@@ -43,10 +45,22 @@ export class PollingService {
       return 0;
     }
 
-    const events = await nodeType.poll({
-      config: actionNode.config,
-      userId: workflow.userId,
-    });
+    let events: PolledEvent[];
+
+    try {
+      events = await nodeType.poll({
+        config: actionNode.config,
+        userId: workflow.userId,
+      });
+    } catch (error: unknown) {
+      if (error instanceof OAuthReconnectRequiredException) {
+        this.logger.debug(
+          `Skipping poll for workflow ${workflow.id} / node ${actionNode.id}: the connection to ${actionNode.service} must be made again`,
+        );
+        return 0;
+      }
+      throw error;
+    }
 
     const unseen = await this.pollingState.filterUnseen(
       actionNode.id,
