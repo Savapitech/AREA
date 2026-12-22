@@ -668,4 +668,16 @@ describe('OAuthConnectionService', () => {
 
     await expect(service.listConnections(USER_ID)).resolves.toEqual([]);
   });
+
+  /**
+   * Records that a service refused the access token.
+   */
+  it('marks a service connection to be made again', async () => {
+    await service.markReconnectRequired(USER_ID, SERVICE);
+
+    expect(repository.update).toHaveBeenCalledWith(
+      { userId: USER_ID, serviceName: SERVICE },
+      { reconnectRequired: true },
+    );
+  });
 });

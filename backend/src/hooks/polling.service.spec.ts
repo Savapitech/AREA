@@ -5,6 +5,7 @@ import type { Node } from '../workflows/entities/node.entity';
 import type { Workflow } from '../workflows/entities/workflow.entity';
 import type { PollingStateService } from './polling-state.service';
 import { PollingService } from './polling.service';
+import { OAuthReconnectRequiredException } from '../oauth/exceptions/oauth-reconnect-required.exception';
 
 function makeWorkflow(): Workflow {
   return {
@@ -142,5 +143,34 @@ describe('PollingService', () => {
       ['issue:2'],
       now,
     );
+  });
+
+  it('skips a node whose connection must be made again, without an error', async () => {
+    nodeRegistry.get.mockReturnValue({
+      service: 'todoist',
+      operation: 'task_created',
+      kind: 'action',
+      poll: jest.fn().mockRejectedValue(new OAuthReconnectRequiredException()),
+    } as unknown as NodeType);
+
+    await expect(
+      service.pollNode(makeWorkflow(), makeActionNode()),
+    ).resolves.toBe(0);
+
+    expect(pollingState.filterUnseen).not.toHaveBeenCalled();
+    expect(runs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('still reports the other errors of a node', async () => {
+    nodeRegistry.get.mockReturnValue({
+      service: 'github',
+      operation: 'issue_opened',
+      kind: 'action',
+      poll: jest.fn().mockRejectedValue(new Error('boom')),
+    } as unknown as NodeType);
+
+    await expect(
+      service.pollNode(makeWorkflow(), makeActionNode()),
+    ).rejects.toThrow('boom');
   });
 });
