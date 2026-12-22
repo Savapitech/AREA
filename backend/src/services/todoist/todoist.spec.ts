@@ -7,6 +7,13 @@ import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.regi
 import { buildTodoistOAuthProvider } from './todoist';
 import { TodoistModule } from './todoist.module';
 import { TodoistClient, TodoistUnauthorizedError } from './todoist.client';
+import { NodeRegistry } from '../../nodes/node-registry.service';
+import { NodesModule } from '../../nodes/nodes.module';
+import { OAuthConnectionService } from '../../oauth/oauth-connection.service';
+import {
+  TodoistTaskCompletedAction,
+  TodoistTaskCreatedAction,
+} from './todoist.nodes';
 
 describe('buildTodoistOAuthProvider', () => {
   it('builds the Todoist OAuth provider from TODOIST_CLIENT_ID, TODOIST_CLIENT_SECRET, and API_URL', () => {
@@ -129,6 +136,233 @@ describe('buildTodoistOAuthProvider', () => {
   });
 });
 
+describe('Todoist Action nodes', () => {
+  const getTasksWithLabel = jest.fn();
+  const getCompletedTasks = jest.fn();
+  const getValidAccessToken = jest.fn();
+  const client = {
+    getTasksWithLabel,
+    getCompletedTasks,
+  } as unknown as TodoistClient;
+  const oauth = { getValidAccessToken } as unknown as OAuthConnectionService;
+  const taskCreated = new TodoistTaskCreatedAction(client, oauth);
+  const taskCompleted = new TodoistTaskCompletedAction(client, oauth);
+
+  const task = {
+    id: '6XGgmFVcrG5RRjVr',
+    content: 'Buy milk',
+    description: 'Two liters',
+    labels: ['urgent', 'home'],
+    addedAt: '2026-12-22T09:00:00Z',
+    completedAt: '2026-12-22T10:30:00Z',
+    url: 'https://app.todoist.com/app/task/6XGgmFVcrG5RRjVr',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getValidAccessToken.mockResolvedValue('todoist-token');
+  });
+
+  describe('task_created', () => {
+    it.each([['urgent'], ['@urgent'], [' work_home '], ['a'.repeat(100)]])(
+      'accepts the label %j',
+      (label) => {
+        expect(taskCreated.validate({ label })).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['missing', {}],
+      ['empty', { label: '' }],
+      ['blank', { label: '   ' }],
+      ['only an @', { label: '@' }],
+      ['too long', { label: 'a'.repeat(101) }],
+      ['a number', { label: 42 }],
+      ['given with an unknown parameter', { label: 'urgent', color: 'red' }],
+    ])('rejects a label that is %s', (_, config) => {
+      expect(taskCreated.validate(config).length).toBeGreaterThan(0);
+    });
+
+    it('returns the exact declared outputKeys with consistent types', async () => {
+      const output = await taskCreated.execute({
+        config: { label: 'urgent' },
+        event: {
+          id: task.id,
+          content: task.content,
+          description: task.description,
+          labels: 'urgent, home',
+          url: task.url,
+          addedAt: task.addedAt,
+        },
+        userId: 'user-1',
+      });
+
+      expect(Object.keys(output)).toEqual(taskCreated.outputKeys);
+      expect(output).toEqual({
+        id: task.id,
+        content: 'Buy milk',
+        description: 'Two liters',
+        labels: 'urgent, home',
+        url: task.url,
+        addedAt: task.addedAt,
+      });
+
+      const fallback = await taskCreated.execute({
+        config: { label: 'urgent' },
+        userId: 'user-1',
+      });
+
+      expect(Object.keys(fallback)).toEqual(taskCreated.outputKeys);
+      expect(fallback.content).toBe('');
+    });
+
+    it('polls the tasks with the label, with the Todoist token of the user', async () => {
+      getTasksWithLabel.mockResolvedValue([task]);
+
+      const events = await taskCreated.poll({
+        config: { label: 'urgent' },
+        userId: 'user-1',
+      });
+
+      expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'todoist');
+      expect(getTasksWithLabel).toHaveBeenCalledWith('todoist-token', 'urgent');
+      expect(events).toEqual([
+        {
+          id: task.id,
+          payload: {
+            id: task.id,
+            content: 'Buy milk',
+            description: 'Two liters',
+            labels: 'urgent, home',
+            url: task.url,
+            addedAt: task.addedAt,
+          },
+        },
+      ]);
+    });
+
+    it('reads a label written with the @ of Todoist as the label itself', async () => {
+      getTasksWithLabel.mockResolvedValue([]);
+
+      await taskCreated.poll({
+        config: { label: ' @urgent ' },
+        userId: 'user-1',
+      });
+
+      expect(getTasksWithLabel).toHaveBeenCalledWith('todoist-token', 'urgent');
+    });
+
+    it('refuses a blank label before asking for a token', async () => {
+      await expect(
+        taskCreated.poll({ config: { label: '@' }, userId: 'user-1' }),
+      ).rejects.toThrow('Invalid Todoist label');
+
+      expect(getValidAccessToken).not.toHaveBeenCalled();
+      expect(getTasksWithLabel).not.toHaveBeenCalled();
+    });
+
+    it('does not call Todoist when the user is not connected', async () => {
+      getValidAccessToken.mockRejectedValue(new Error('not connected'));
+
+      await expect(
+        taskCreated.poll({ config: { label: 'urgent' }, userId: 'user-1' }),
+      ).rejects.toThrow('not connected');
+
+      expect(getTasksWithLabel).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('task_completed', () => {
+    it('takes no parameter', () => {
+      expect(taskCompleted.validate({})).toEqual([]);
+      expect(
+        taskCompleted.validate({ label: 'urgent' }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it('returns the exact declared outputKeys with consistent types', async () => {
+      const output = await taskCompleted.execute({
+        config: {},
+        event: {
+          id: task.id,
+          content: task.content,
+          description: task.description,
+          labels: 'urgent, home',
+          url: task.url,
+          completedAt: task.completedAt,
+        },
+        userId: 'user-1',
+      });
+
+      expect(Object.keys(output)).toEqual(taskCompleted.outputKeys);
+      expect(output.completedAt).toBe(task.completedAt);
+
+      const fallback = await taskCompleted.execute({
+        config: {},
+        userId: 'user-1',
+      });
+
+      expect(Object.keys(fallback)).toEqual(taskCompleted.outputKeys);
+      expect(fallback.completedAt).toBe('');
+    });
+
+    it('polls the tasks completed during the last 24 hours', async () => {
+      getCompletedTasks.mockResolvedValue([task]);
+
+      const before = Date.now();
+      const events = await taskCompleted.poll({ config: {}, userId: 'user-1' });
+      const after = Date.now();
+
+      expect(getValidAccessToken).toHaveBeenCalledWith('user-1', 'todoist');
+
+      const [token, since, until] = getCompletedTasks.mock.calls[0] as [
+        string,
+        Date,
+        Date,
+      ];
+
+      expect(token).toBe('todoist-token');
+      expect(until.getTime()).toBeGreaterThanOrEqual(before);
+      expect(until.getTime()).toBeLessThanOrEqual(after);
+      expect(until.getTime() - since.getTime()).toBe(24 * 60 * 60 * 1000);
+      expect(events).toEqual([
+        {
+          id: `${task.id}:${task.completedAt}`,
+          payload: {
+            id: task.id,
+            content: 'Buy milk',
+            description: 'Two liters',
+            labels: 'urgent, home',
+            url: task.url,
+            completedAt: task.completedAt,
+          },
+        },
+      ]);
+    });
+
+    it('gives a new event id each time a recurring task is completed', async () => {
+      getCompletedTasks.mockResolvedValue([
+        { ...task, completedAt: '2026-12-21T10:30:00Z' },
+        { ...task, completedAt: '2026-12-22T10:30:00Z' },
+      ]);
+
+      const events = await taskCompleted.poll({ config: {}, userId: 'user-1' });
+
+      expect(new Set(events.map((event) => event.id)).size).toBe(2);
+    });
+
+    it('does not call Todoist when the user is not connected', async () => {
+      getValidAccessToken.mockRejectedValue(new Error('not connected'));
+
+      await expect(
+        taskCompleted.poll({ config: {}, userId: 'user-1' }),
+      ).rejects.toThrow('not connected');
+
+      expect(getCompletedTasks).not.toHaveBeenCalled();
+    });
+  });
+});
+
 describe('TodoistModule', () => {
   async function createTodoistTestModule(env: Record<string, string>) {
     const fakeDataSource = {
@@ -166,6 +400,7 @@ describe('TodoistModule', () => {
           ],
         }),
         FakeDatabaseModule,
+        NodesModule,
         TodoistModule,
       ],
     }).compile();
@@ -182,6 +417,12 @@ describe('TodoistModule', () => {
 
     const oauthRegistry = moduleRef.get(OAuthProviderRegistry);
     expect(moduleRef.get(TodoistClient)).toBeInstanceOf(TodoistClient);
+    expect(
+      moduleRef.get(NodeRegistry).get('todoist', 'task_created'),
+    ).toBeDefined();
+    expect(
+      moduleRef.get(NodeRegistry).get('todoist', 'task_completed'),
+    ).toBeDefined();
     expect(oauthRegistry.all()).toContain('todoist');
     expect(oauthRegistry.allUnavailable()).not.toContain('todoist');
     expect(oauthRegistry.get('todoist').scopes).toEqual(['data:read_write']);
