@@ -108,4 +108,12 @@ export class PollingStateService {
     state.lastPolledAt = now;
     await this.pollingStates.save(state);
   }
+
+  /**
+   * Returns the timestamp of the last completed poll.
+   */
+  async getLastPolledAt(nodeId: string): Promise<Date | null> {
+    const state = await this.pollingStates.findOne({where: { nodeId },});
+    return state?.lastPolledAt ?? null;
+  }
 }
