@@ -10,7 +10,6 @@ ingress:
     enabled: true
     secretName: area-tls
     existingSecret: ""
-    # Set clusterIssuer (e.g. "letsencrypt-prod") so cert-manager issues and renews the TLS certificate automatically.
     clusterIssuer: ""
 
 backend:
@@ -37,17 +36,35 @@ frontend:
     pullPolicy: IfNotPresent
   port: 4173
 
-# External PostgreSQL connection (hosted outside Kubernetes to keep the cluster stateless).
 database:
   host: "host.minikube.internal"
   port: 5432
   user: area
   name: area
 
-# Stateless in-memory Redis (queue & ephemeral locks only, no PVC).
 redis:
-  image: redis:8
-  port: 6379
+  fullnameOverride: redis
+  architecture: replication
+  auth:
+    enabled: true
+    existingSecret: area-secrets
+    existingSecretPasswordKey: REDIS_PASSWORD
+  commonConfiguration: |-
+    appendonly no
+    save ""
+  sentinel:
+    enabled: true
+    masterSet: mymaster
+    quorum: 2
+    persistence:
+      enabled: false
+  master:
+    persistence:
+      enabled: false
+  replica:
+    replicaCount: 3
+    persistence:
+      enabled: false
 
 config:
   apiUrl: "https://api.area.local"
@@ -62,9 +79,6 @@ config:
 secrets:
   existingSecret: ""
   oauthSecretName: "area-oauth-secrets"
-  # Leave empty to auto-generate random secrets on first install (preserved across upgrades).
-  # Pass --set secrets.dbPassword=... to match your external PostgreSQL server.
-  # Never commit real production secrets in clear.
   dbPassword: ""
   redisPassword: ""
   jwtSecret: ""

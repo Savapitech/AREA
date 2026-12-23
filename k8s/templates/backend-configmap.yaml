@@ -12,8 +12,8 @@ data:
   DB_USER: {{ .Values.database.user | quote }}
   DB_NAME: {{ .Values.database.name | quote }}
   RUN_MIGRATIONS: "false"
-  REDIS_HOST: "redis"
-  REDIS_PORT: {{ .Values.redis.port | quote }}
+  REDIS_SENTINELS: {{ include "area.redisSentinels" . | quote }}
+  REDIS_SENTINEL_MASTER: {{ .Values.redis.sentinel.masterSet | quote }}
   POLL_INTERVAL_MS: {{ .Values.config.pollIntervalMs | quote }}
   SMTP_HOST: {{ .Values.config.smtpHost | quote }}
   SMTP_PORT: {{ .Values.config.smtpPort | quote }}
