@@ -17,9 +17,19 @@ import { Workflow } from '../workflows/entities/workflow.entity';
 import { PollingService } from './polling.service';
 
 export const DEFAULT_POLL_INTERVAL_MS = 60_000;
-export const POLLING_LEADER_LOCK_KEY = 'area:polling:leader';
 
-const ACQUIRE_OR_RENEW_LEADER_LUA = `
+/**
+ * Redis key holding the application-level distributed mutex for hook polling.
+ *
+ * When multiple NestJS backend replicas run concurrently in Kubernetes, only
+ * the replica holding this short-lived mutex polls third-party APIs (GitHub,
+ * Spotify, Discord, etc.) on a given tick so each external event triggers at
+ * most one workflow run (Issue #157). This mutex only coordinates AREA backend
+ * pods and does not manage Redis replication or master election.
+ */
+export const POLLING_MUTEX_KEY = 'area:hooks:polling-mutex';
+
+const ACQUIRE_OR_RENEW_MUTEX_LUA = `
 local current = redis.call("GET", KEYS[1])
 if (not current) or (current == ARGV[1]) then
   redis.call("SET", KEYS[1], ARGV[1], "PX", ARGV[2])
@@ -28,7 +38,7 @@ end
 return 0
 `;
 
-const RELEASE_LEADER_LUA = `
+const RELEASE_MUTEX_LUA = `
 if redis.call("GET", KEYS[1]) == ARGV[1] then
   return redis.call("DEL", KEYS[1])
 end
@@ -63,7 +73,7 @@ export class PollingSchedulerService
 
   onApplicationShutdown(): void {
     this.stop();
-    void this.releaseLeaderLease().catch(() => undefined);
+    void this.releasePollingMutex().catch(() => undefined);
   }
 
   /** Whether the hooks run, and when they last checked the Actions. */
@@ -113,7 +123,7 @@ export class PollingSchedulerService
     }
   }
 
-  private getLeaderLeaseTtlMs(): number {
+  private getPollingMutexTtlMs(): number {
     return Math.max(this.getPollIntervalMs() * 2, 15_000);
   }
 
@@ -123,51 +133,51 @@ export class PollingSchedulerService
     }
     const client = await this.runsQueue.getBackend().client;
     if (!this.redisCommandsRegistered) {
-      client.defineCommand('areaAcquirePollingLeader', {
+      client.defineCommand('areaAcquirePollingMutex', {
         numberOfKeys: 1,
-        lua: ACQUIRE_OR_RENEW_LEADER_LUA,
+        lua: ACQUIRE_OR_RENEW_MUTEX_LUA,
       });
-      client.defineCommand('areaReleasePollingLeader', {
+      client.defineCommand('areaReleasePollingMutex', {
         numberOfKeys: 1,
-        lua: RELEASE_LEADER_LUA,
+        lua: RELEASE_MUTEX_LUA,
       });
       this.redisCommandsRegistered = true;
     }
     return client;
   }
 
-  private async tryAcquireOrRenewLeaderLease(): Promise<boolean> {
+  private async tryAcquirePollingMutex(): Promise<boolean> {
     const client = await this.getRedisClient();
     if (!client) {
       return true;
     }
 
     const result: unknown = await client.runCommand(
-      'areaAcquirePollingLeader',
+      'areaAcquirePollingMutex',
       [
-        POLLING_LEADER_LOCK_KEY,
+        POLLING_MUTEX_KEY,
         this.instanceId,
-        String(this.getLeaderLeaseTtlMs()),
+        String(this.getPollingMutexTtlMs()),
       ],
     );
     return Number(result) === 1;
   }
 
-  private async releaseLeaderLease(): Promise<void> {
+  private async releasePollingMutex(): Promise<void> {
     const client = await this.getRedisClient();
     if (!client) {
       return;
     }
 
-    await client.runCommand('areaReleasePollingLeader', [
-      POLLING_LEADER_LOCK_KEY,
+    await client.runCommand('areaReleasePollingMutex', [
+      POLLING_MUTEX_KEY,
       this.instanceId,
     ]);
   }
 
   async tick(): Promise<number> {
-    const isLeader = await this.tryAcquireOrRenewLeaderLease();
-    if (!isLeader) {
+    const hasMutex = await this.tryAcquirePollingMutex();
+    if (!hasMutex) {
       this.lastTickAt = new Date();
       return 0;
     }

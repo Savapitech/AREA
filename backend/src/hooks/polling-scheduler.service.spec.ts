@@ -155,7 +155,7 @@ describe('PollingSchedulerService', () => {
     expect(tickSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('elects a single leader across multiple replicas using Redis and fails over on shutdown', async () => {
+  it('allows only one backend replica to poll at a time via Redis mutex and fails over on shutdown', async () => {
     const actionNode = makeNode({ id: 'action-1', type: 'action' });
     const workflow = makeWorkflow('wf-1', [actionNode]);
     workflowsRepo.find.mockResolvedValue([workflow]);
@@ -165,14 +165,14 @@ describe('PollingSchedulerService', () => {
       defineCommand: jest.fn(),
       runCommand: jest.fn(async (name: string, args: string[]) => {
         const instanceId = args[1];
-        if (name === 'areaAcquirePollingLeader') {
+        if (name === 'areaAcquirePollingMutex') {
           if (!currentOwner || currentOwner === instanceId) {
             currentOwner = instanceId;
             return 1;
           }
           return 0;
         }
-        if (name === 'areaReleasePollingLeader' && currentOwner === instanceId) {
+        if (name === 'areaReleasePollingMutex' && currentOwner === instanceId) {
           currentOwner = null;
           return 1;
         }
