@@ -1,19 +1,21 @@
 # AREA on Kubernetes
 
-This folder contains the Helm chart that deploys the full AREA stack onto a Kubernetes cluster with nothing created by hand:
+This folder contains the stateless Helm chart that deploys the AREA application onto a Kubernetes cluster:
 
-| Component | Kind | Service / Port | Probes |
-| --- | --- | --- | --- |
-| `backend` | Deployment (2 replicas) | `backend:3000` | Readiness & Liveness HTTP `GET /health` |
-| `runner` | Deployment (2 replicas) | — | Readiness & Liveness `exec` (`/proc/1/cmdline`) |
-| `area-migrations-<rev>` | Job (1 per release) | — | Runs TypeORM migrations once per deployment |
-| `frontend` | Deployment | `frontend:4173` | Readiness & Liveness HTTP `GET /` |
-| `postgres` | StatefulSet + PVC (`2Gi`) | `postgres:5432` (headless) | Readiness & Liveness `pg_isready` |
-| `redis` | StatefulSet + PVC (`1Gi`) | `redis:6379` | Readiness & Liveness `redis-cli ping` |
-| `mailpit` | Deployment (optional, enabled by default) | `mailpit:1025` (SMTP), `mailpit:8025` (UI) | Readiness & Liveness HTTP `GET /livez` |
-| `area-ingress` | Ingress (`nginx`, TLS enabled) | `https://area.local`, `https://api.area.local` | — |
+| Component | Kind | Service / Port | Configuration & Secrets (Least Privilege) | Probes |
+| --- | --- | --- | --- | --- |
+| `backend` | Deployment (2 replicas) | `backend:3000` | `backend-config`, `area-secrets`, `area-oauth-secrets` (optional) | Readiness & Liveness HTTP `GET /health` |
+| `runner` | Deployment (2 replicas) | — | `runner-config`, subset of `area-secrets` (`DB_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`, `OAUTH_TOKEN_ENCRYPTION_KEY`), `area-oauth-secrets` (optional) | Readiness & Liveness `exec` (`/proc/1/cmdline`) |
+| `area-migrations-<rev>` | Job (1 per release) | — | `migration-config` (`DB_*` only) + `DB_PASSWORD` only | Runs TypeORM migrations once per deployment |
+| `frontend` | Deployment | `frontend:4173` | None (zero backend/DB env vars exposed) | Readiness & Liveness HTTP `GET /` |
+| `redis` | Deployment (in-memory, no PVC) | `redis:6379` | `REDIS_PASSWORD` only | Readiness & Liveness `redis-cli ping` |
+| `area-ingress` | Ingress (`nginx`, TLS enabled) | `https://area.local`, `https://api.area.local` | `area-tls` (`cert-manager` or auto-generated self-signed fallback) | — |
 
-Configuration comes from the `area-config` ConfigMap and sensitive values from `area-secrets` (auto-generated on first install and preserved across upgrades via Helm `lookup`, with no secrets committed in clear). A self-signed TLS certificate (`area-tls`) is also auto-generated on first install unless `ingress.tls.existingSecret` is set.
+### Why the Kubernetes cluster is stateless
+- **PostgreSQL runs outside Kubernetes** (configured via `database.host`, `database.port`, `database.user`, `database.name` + `secrets.dbPassword`) on a dedicated database host/cluster to avoid network-attached PVC latency across multi-node clusters.
+- **Redis runs purely in RAM** (`Deployment` with `--save ""` and `--appendonly no`, no PVC): it only backs the ephemeral BullMQ job queue, short-lived mobile OIDC tickets, and the hook polling mutex, while durable run records live in PostgreSQL.
+- **Mailpit is not deployed in Kubernetes** (dev-only tool); SMTP points to an external mail server via `config.smtpHost` / `config.smtpPort` / `config.smtpFrom`.
+- **TLS with `cert-manager`**: set `ingress.tls.clusterIssuer` (e.g. `letsencrypt-prod`) so `cert-manager` automatically provisions and renews the TLS certificate. When both `clusterIssuer` and `existingSecret` are empty (local Minikube), Helm generates a self-signed certificate (`area-tls`) automatically and preserves it across upgrades via `lookup`.
 
 ---
 
@@ -23,18 +25,29 @@ Configuration comes from the `area-config` ConfigMap and sensitive values from `
 - `minikube`
 - `kubectl`
 - `helm`
+- An external PostgreSQL 17 instance reachable from the cluster (for local Minikube testing, a host container exposed on port `5432` is reachable at `host.minikube.internal:5432`).
 
 ---
 
 ## Deploy on an empty cluster (Minikube)
 
-1. **Start Minikube and enable the Ingress controller:**
+1. **Start an external PostgreSQL instance (outside Kubernetes) if you do not already have one:**
+   ```bash
+   docker run -d --name area-external-pg \
+     -e POSTGRES_USER=area \
+     -e POSTGRES_PASSWORD=area_ext_pw \
+     -e POSTGRES_DB=area \
+     -p 5432:5432 \
+     postgres:17
+   ```
+
+2. **Start Minikube and enable the Ingress controller:**
    ```bash
    minikube start
    minikube addons enable ingress
    ```
 
-2. **Build the application images and load them into Minikube:**
+3. **Build the application images and load them into Minikube:**
    ```bash
    docker build -t area-backend:latest backend/
    docker build --build-arg VITE_API_URL=https://api.area.local -t area-frontend:latest frontend/
@@ -42,32 +55,30 @@ Configuration comes from the `area-config` ConfigMap and sensitive values from `
    minikube image load area-frontend:latest
    ```
 
-3. **Install the Helm chart (creates namespace, secrets, TLS cert, PVCs, services, deployments, statefulsets, and ingress):**
+4. **Install the Helm chart:**
    ```bash
-   helm upgrade --install area k8s/ -n area --create-namespace --wait --timeout 180s
+   helm upgrade --install area k8s/ \
+     -n area --create-namespace \
+     --set database.host=host.minikube.internal \
+     --set secrets.dbPassword=area_ext_pw \
+     --wait --timeout 180s
    ```
+   *(For production with `cert-manager`, pass `--set ingress.tls.clusterIssuer=letsencrypt-prod --set ingress.frontendHost=area.example.com --set ingress.apiHost=api.area.example.com`.)*
 
-4. **Point the local hostnames to Minikube:**
+5. **Point the local hostnames to Minikube:**
    ```bash
    echo "$(minikube ip) area.local api.area.local" | sudo tee -a /etc/hosts
    ```
 
-5. **Open the product:**
+6. **Open the product:**
    - API health check: <https://api.area.local/health>
    - Web client: <https://area.local>
-   - Mailpit UI (to read verification emails):
-     ```bash
-     kubectl port-forward -n area svc/mailpit 8025:8025
-     ```
-     Then open <http://localhost:8025>.
-
-   > Because the default TLS certificate is self-signed, accept the browser security exception once on both `https://api.area.local/health` and `https://area.local`.
 
 ---
 
 ## Optional: Inject OAuth / third-party credentials
 
-`backend` and `runner` mount an optional secret (`area-oauth-secrets` by default) so OAuth credentials never need to be committed to Git. To load your local keys from `backend/.env`:
+`backend` and `runner` mount an optional secret (`area-oauth-secrets` by default) so OAuth credentials never need to be committed to Git:
 
 ```bash
 TMPENV=$(mktemp)
@@ -88,31 +99,9 @@ kubectl rollout restart deployment/backend deployment/runner -n area
 
 ## Verification
 
-### Check pods, services, ingress, and PVCs
+### Check pods, services, jobs, and ingress
 ```bash
-kubectl get pods,svc,ingress,pvc -n area
-```
-All pods should be `1/1 Running` and both PVCs (`postgres-data-postgres-0` and `redis-data-redis-0`) should be `Bound`.
-
-### Check health through the Ingress
-```bash
-curl -sk https://api.area.local/health
-curl -sk -o /dev/null -w "HTTP %{http_code}\n" https://area.local/
-```
-
-### Verify PostgreSQL persistence across pod restart
-```bash
-# 1. Create a user via the API or web client
-curl -sk -X POST https://api.area.local/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"persist@area.com","password":"Password123!"}'
-
-# 2. Delete the PostgreSQL pod
-kubectl delete pod postgres-0 -n area --wait=true
-kubectl wait --for=condition=Ready pod/postgres-0 -n area --timeout=120s
-
-# 3. Confirm the user is still present in PostgreSQL
-kubectl exec -n area postgres-0 -- psql -U area -d area -c "SELECT email FROM users WHERE email = 'persist@area.com';"
+kubectl get pods,svc,jobs,ingress,cm -n area
 ```
 
 ### Verify zero-downtime when deleting a backend pod (2+ replicas)
@@ -134,7 +123,7 @@ Requests continue returning `200` because the remaining backend replica(s) serve
 kubectl get jobs -n area
 kubectl logs -n area job/area-migrations-1 -c migrate
 ```
-`backend` pods run with `RUN_MIGRATIONS=false` from `area-config`; only the `area-migrations-<revision>` Job runs TypeORM migrations once per Helm release.
+`backend` pods run with `RUN_MIGRATIONS=false` from `backend-config`; only the `area-migrations-<revision>` Job runs TypeORM migrations once per Helm release (with access restricted to `migration-config` and `DB_PASSWORD`).
 
 ---
 
@@ -147,17 +136,18 @@ kubectl scale deployment/backend --replicas=3 -n area
 kubectl rollout status deployment/backend -n area
 ```
 
-1. **Distributed leader lease in Redis (`area:polling:leader`):**
-   On every tick, each backend replica attempts to atomically acquire or renew the Redis key `area:polling:leader` using its unique `instanceId` and a TTL of `max(2 * POLL_INTERVAL_MS, 15s)`. Only the single replica holding the lease polls external services; the other replicas skip polling and remain on standby.
+1. **Application-level distributed polling mutex in Redis (`area:hooks:polling-mutex`):**
+   *(Note: this coordinates AREA's NestJS backend replicas so only one backend pod polls external APIs at a time — it does not manage Redis master/replica failover.)*
+   On every tick, each backend replica attempts to atomically acquire or renew the Redis key `area:hooks:polling-mutex` using its unique `instanceId` and a TTL of `max(2 * POLL_INTERVAL_MS, 15s)`. Only the single backend replica holding the mutex polls external services; the other backend replicas skip polling on that tick.
 2. **Shared polling state in PostgreSQL (`polling_states`):**
-   Every seen event ID is persisted in PostgreSQL. When a new GitHub issue (or Spotify track, Discord message, etc.) appears, the leader detects it once, records its ID in `polling_states`, and enqueues **exactly one** BullMQ run in Redis.
+   Every seen event ID is persisted in the external PostgreSQL database. When a new GitHub issue (or Spotify track, Discord message, etc.) appears, the active polling replica detects it once, records its ID in `polling_states`, and enqueues **exactly one** BullMQ run in Redis.
 3. **What happens when the polling replica dies:**
-   - **Graceful shutdown (`kubectl delete pod`):** `onApplicationShutdown()` immediately releases `area:polling:leader` via a Lua check-and-delete script, so another replica becomes leader on its very next tick.
-   - **Hard crash (`SIGKILL` / OOMKilled / node loss):** The lease TTL expires automatically in Redis (`max(2 * POLL_INTERVAL_MS, 15s)`). On the next tick, one of the surviving replicas acquires the lease, reads `polling_states` from PostgreSQL, and resumes polling without re-triggering already-processed events.
+   - **Graceful shutdown (`kubectl delete pod`):** `onApplicationShutdown()` immediately releases `area:hooks:polling-mutex` via a Lua check-and-delete script, so another backend replica acquires the mutex on its next tick.
+   - **Hard crash (`SIGKILL` / OOMKilled / node loss):** The mutex TTL expires automatically in Redis (`max(2 * POLL_INTERVAL_MS, 15s)`). On the next tick, one of the surviving backend replicas acquires the mutex, reads `polling_states` from PostgreSQL, and resumes polling without re-triggering already-processed events.
 
-Check who currently holds the leader lease:
+Check which backend replica currently holds the polling mutex:
 ```bash
-kubectl exec -n area redis-0 -- sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning GET area:polling:leader'
+kubectl exec -n area deploy/redis -- sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning GET area:hooks:polling-mutex'
 ```
 
 ### Why Google sign-in works on any replica (no sticky sessions)
@@ -177,14 +167,13 @@ Every team member can reproduce and diagnose a failure using `kubectl`.
    ```
 2. **Observe the failure:**
    ```bash
-   kubectl get pods -n area
-   # A new backend pod stays in ImagePullBackOff / ErrImagePull
+   kubectl get pods -n area -l app=backend
    ```
 3. **Find the root cause:**
    ```bash
    BAD_POD=$(kubectl get pods -n area -l app=backend --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')
    kubectl describe pod "$BAD_POD" -n area
-   # Look at the Events section: "Failed to pull image area-backend:does-not-exist"
+   # Events section shows: Failed to pull image "area-backend:does-not-exist" / ImagePullBackOff
    ```
 4. **Fix / rollback:**
    ```bash
@@ -192,23 +181,23 @@ Every team member can reproduce and diagnose a failure using `kubectl`.
    kubectl rollout status deployment/backend -n area
    ```
 
-### Scenario B — Stopped database (backend readiness fails)
-1. **Stop PostgreSQL on purpose:**
+### Scenario B — Unreachable external database (backend readiness fails)
+1. **Point `backend-config` to an unreachable `DB_HOST` (or stop the external DB):**
    ```bash
-   kubectl scale statefulset/postgres --replicas=0 -n area
+   OLD_HOST=$(kubectl get cm backend-config -n area -o jsonpath='{.data.DB_HOST}')
+   kubectl patch cm backend-config -n area -p '{"data":{"DB_HOST":"unreachable-db.invalid"}}'
+   kubectl rollout restart deployment/backend -n area
    ```
-2. **Observe the failure:**
+2. **Diagnose with `kubectl`:**
    ```bash
-   kubectl get pods -n area
-   # backend pods transition to 0/1 Running (readiness probe /health returns 503)
-   kubectl get events -n area --sort-by=.lastTimestamp | tail -n 15
+   kubectl get pods -n area -l app=backend
    kubectl describe pod -n area -l app=backend | grep -A5 -i "unhealthy"
    kubectl logs -n area -l app=backend --tail=20
    ```
-3. **Restore PostgreSQL:**
+3. **Restore `DB_HOST`:**
    ```bash
-   kubectl scale statefulset/postgres --replicas=1 -n area
-   kubectl wait --for=condition=Ready pod/postgres-0 -n area --timeout=120s
+   kubectl patch cm backend-config -n area -p "{\"data\":{\"DB_HOST\":\"$OLD_HOST\"}}"
+   kubectl rollout restart deployment/backend -n area
    kubectl rollout status deployment/backend -n area
    ```
 
@@ -221,9 +210,9 @@ Every team member can reproduce and diagnose a failure using `kubectl`.
    ```
 2. **Diagnose with `kubectl`:**
    ```bash
-   kubectl get pods -n area
+   kubectl get pods -n area -l app=backend
    kubectl logs -n area -l app=backend --tail=30
-   # Shows PostgreSQL error: "password authentication failed for user \"area\""
+   # Shows PostgreSQL error: password authentication failed for user "area"
    ```
 3. **Restore the original secret:**
    ```bash
