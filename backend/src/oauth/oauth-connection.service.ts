@@ -180,6 +180,11 @@ export class OAuthConnectionService {
           ? this.tokenCipher.encrypt(refreshedTokens.refreshToken)
           : subscription.refreshToken;
 
+        const reconnectRequired = !hasRequiredScopes(
+          provider,
+          refreshedTokens.grantedScopes ?? subscription.grantedScopes,
+        );
+
         await manager.update(
           ServiceSubscription,
           { id: subscription.id },
@@ -190,9 +195,13 @@ export class OAuthConnectionService {
             ...(refreshedTokens.grantedScopes !== undefined
               ? { grantedScopes: refreshedTokens.grantedScopes }
               : {}),
-            reconnectRequired: false,
+            reconnectRequired,
           },
         );
+
+        if (reconnectRequired) {
+          return { reconnectRequired: true };
+        }
 
         return refreshedTokens.accessToken;
       })
@@ -217,9 +226,21 @@ export class OAuthConnectionService {
    * @param serviceName - Service to disconnect.
    */
   async disconnect(userId: string, serviceName: string): Promise<void> {
+    let provider: OAuthProvider | null = null;
+
+    try {
+      provider = this.providerRegistry.get(serviceName);
+    } catch {
+      this.logger.warn(
+        `OAuth provider "${serviceName}" is no longer registered`,
+      );
+    }
+
+    const connectionName = provider?.connectionName ?? serviceName;
+
     const credentials = await this.dataSource.transaction(async (manager) => {
       const subscription = await manager.findOne(ServiceSubscription, {
-        where: { userId, serviceName },
+        where: { userId, serviceName: connectionName },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -236,16 +257,6 @@ export class OAuthConnectionService {
 
       return credentials;
     });
-
-    let provider: OAuthProvider | null = null;
-
-    try {
-      provider = this.providerRegistry.get(serviceName);
-    } catch {
-      this.logger.warn(
-        `OAuth provider "${serviceName}" is no longer registered`,
-      );
-    }
 
     if (!provider?.revocationUrl && !provider?.revokeToken) {
       return;

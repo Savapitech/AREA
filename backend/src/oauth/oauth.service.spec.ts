@@ -268,4 +268,27 @@ describe('OAuthService', () => {
     expect(url.searchParams.get('state')).toBe('test-state');
     expect(url.searchParams.get('client_id')).toBe(provider.clientId);
   });
+
+  it('uses the Gmail callback state for Calendar connections', async () => {
+    providerRegistry.get.mockReturnValue({
+      ...provider,
+      name: 'google_calendar',
+      connectionName: 'gmail',
+      redirectUri: 'http://localhost:3000/oauth/gmail/callback',
+    });
+
+    const result = await service.connect(USER_ID, 'google_calendar');
+
+    expect(result.callbackService).toBe('gmail');
+
+    expect(stateService.create).toHaveBeenCalledWith(
+      USER_ID,
+      'gmail',
+      null,
+      'web',
+    );
+
+    expect(new URL(result.authorizationUrl).searchParams.get('redirect_uri'))
+      .toBe('http://localhost:3000/oauth/gmail/callback');
+  });
 });

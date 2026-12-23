@@ -796,5 +796,64 @@ describe('OAuthConnectionService', () => {
 
       expect(repository.save).not.toHaveBeenCalled();
     });
+
+    it('requires reconnection when refreshed tokens lose a required scope', async () => {
+      manager.findOne.mockResolvedValue({
+        id: 'subscription-id',
+        userId: USER_ID,
+        serviceName: 'gmail',
+        accessToken: 'encrypted:access-token',
+        refreshToken: 'encrypted:refresh-token',
+        reconnectRequired: false,
+        grantedScopes: scopes,
+        expiresAt: new Date(Date.now() - 60_000),
+      });
+
+      tokenService.refreshAccessToken.mockResolvedValue({
+        accessToken: 'new-access-token',
+        refreshToken: null,
+        expiresAt: new Date(Date.now() + 3_600_000),
+        grantedScopes: [scopes[0]],
+      });
+
+      await expect(
+        service.getValidAccessToken(USER_ID, 'google_calendar'),
+      ).rejects.toThrow(OAuthReconnectRequiredException);
+
+      expect(manager.update).toHaveBeenCalledWith(
+        expect.anything(),
+        {id: 'subscription-id'},
+        expect.objectContaining({
+          reconnectRequired: true,
+          grantedScopes: [scopes[0]],
+        }),
+      );
+    });
+
+    it('disconnects the shared Gmail subscription from Calendar', async () => {
+      manager.findOne.mockResolvedValue({
+        id: 'subscription-id',
+        serviceName: 'gmail',
+        accessToken: 'encrypted:access-token',
+        refreshToken: 'encrypted:refresh-token',
+      });
+
+      await service.disconnect(USER_ID, 'google_calendar');
+
+      expect(manager.findOne).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          where: {
+            userId: USER_ID,
+            serviceName: 'gmail',
+          },
+        }),
+      );
+
+      expect(manager.delete).toHaveBeenCalledWith(
+        expect.anything(),
+        {id: 'subscription-id'},
+      );
+    });
   });
 });
