@@ -52,10 +52,11 @@ export class PollingService {
       actionNode.id,
       events,
       now,
+      nodeType.pollingOptions,
     );
 
     if (unseen.length === 0) {
-      await this.pollingState.markSeen(actionNode.id, [], now);
+      await this.pollingState.markSeen(actionNode.id, [], now, nodeType.pollingOptions);
       return 0;
     }
 
@@ -74,7 +75,7 @@ export class PollingService {
       }
     }
 
-    await this.pollingState.markSeen(actionNode.id, enqueuedIds, now);
+    await this.pollingState.markSeen(actionNode.id, enqueuedIds, now, nodeType.pollingOptions);
     return enqueuedIds.length;
   }
 }

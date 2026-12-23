@@ -30,6 +30,8 @@ export interface NodeInput {
 export interface PollInput {
   config: Record<string, unknown>;
   userId: string;
+  lastPolledAt?: Date | null;
+  now?: Date;
 }
 
 export interface PolledEvent {
@@ -37,6 +39,12 @@ export interface PolledEvent {
   id: string;
   /** Raw event data passed to RunsService.enqueue() and Action.execute({ event }). */
   payload: Record<string, unknown>;
+}
+
+export interface PollingOptions {
+  triggerOnFirstPoll?: boolean;
+  retainEventIds?: boolean;
+  useLastPolledAt?: boolean;
 }
 
 export interface NodeType {
@@ -47,6 +55,7 @@ export interface NodeType {
   readonly kind: NodeKind;
   readonly description: string;
   readonly params: readonly ParamSpec[];
+  readonly pollingOptions?: PollingOptions;
   /**
    * The keys this node may publish. A key path to any other key of this node
    * is refused when the workflow is saved.
