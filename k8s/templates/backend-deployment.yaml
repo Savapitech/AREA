@@ -20,7 +20,7 @@ spec:
             - containerPort: {{ .Values.backend.port }}
           envFrom:
             - configMapRef:
-                name: area-config
+                name: backend-config
             - secretRef:
                 name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
             - secretRef:

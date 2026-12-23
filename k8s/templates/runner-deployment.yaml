@@ -20,12 +20,31 @@ spec:
           command: ["node", "dist/runner.js"]
           envFrom:
             - configMapRef:
-                name: area-config
-            - secretRef:
-                name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                name: runner-config
             - secretRef:
                 name: {{ .Values.secrets.oauthSecretName | default "area-oauth-secrets" }}
                 optional: true
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                  key: DB_PASSWORD
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                  key: REDIS_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                  key: JWT_SECRET
+            - name: OAUTH_TOKEN_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                  key: OAUTH_TOKEN_ENCRYPTION_KEY
           readinessProbe:
             exec:
               command: ["sh", "-c", "grep -q 'runner.js' /proc/1/cmdline"]

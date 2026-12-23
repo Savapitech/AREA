@@ -3,12 +3,15 @@ namespace: area
 ingress:
   enabled: true
   className: nginx
+  annotations: {}
   frontendHost: area.local
   apiHost: api.area.local
   tls:
     enabled: true
     secretName: area-tls
     existingSecret: ""
+    # Set clusterIssuer (e.g. "letsencrypt-prod") so cert-manager issues and renews the TLS certificate automatically.
+    clusterIssuer: ""
 
 backend:
   replicas: 2
@@ -34,23 +37,17 @@ frontend:
     pullPolicy: IfNotPresent
   port: 4173
 
-postgres:
-  image: postgres:17
+# External PostgreSQL connection (hosted outside Kubernetes to keep the cluster stateless).
+database:
+  host: "host.minikube.internal"
   port: 5432
   user: area
-  database: area
-  storage: 2Gi
+  name: area
 
+# Stateless in-memory Redis (queue & ephemeral locks only, no PVC).
 redis:
   image: redis:8
   port: 6379
-  storage: 1Gi
-
-mailpit:
-  enabled: true
-  image: axllent/mailpit:latest
-  smtpPort: 1025
-  httpPort: 8025
 
 config:
   apiUrl: "https://api.area.local"
@@ -58,13 +55,16 @@ config:
   mobileOauthRedirectUrl: "area://oauth/callback"
   runnerConcurrency: "5"
   pollIntervalMs: "10000"
-  smtpHost: "mailpit"
-  smtpPort: "1025"
-  smtpFrom: "no-reply@area.local"
+  smtpHost: "smtp.area.example.com"
+  smtpPort: "587"
+  smtpFrom: "no-reply@area.example.com"
 
 secrets:
   existingSecret: ""
   oauthSecretName: "area-oauth-secrets"
+  # Leave empty to auto-generate random secrets on first install (preserved across upgrades).
+  # Pass --set secrets.dbPassword=... to match your external PostgreSQL server.
+  # Never commit real production secrets in clear.
   dbPassword: ""
   redisPassword: ""
   jwtSecret: ""

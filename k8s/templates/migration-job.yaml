@@ -14,19 +14,24 @@ spec:
     spec:
       restartPolicy: OnFailure
       initContainers:
-        - name: wait-for-postgres
-          image: {{ .Values.postgres.image }}
+        - name: wait-for-database
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
           command:
-            - sh
-            - -c
+            - node
+            - -e
             - >
-              until pg_isready -h postgres -p {{ .Values.postgres.port }} -U "$DB_USER" -d "$DB_NAME"; do
-                echo "Waiting for PostgreSQL...";
-                sleep 2;
-              done
+              const net = require('node:net');
+              const host = process.env.DB_HOST;
+              const port = Number(process.env.DB_PORT || 5432);
+              const check = () => {
+                const s = net.createConnection({ host, port }, () => { s.end(); process.exit(0); });
+                s.on('error', () => { console.log(`Waiting for PostgreSQL at ${host}:${port}...`); setTimeout(check, 2000); });
+              };
+              check();
           envFrom:
             - configMapRef:
-                name: area-config
+                name: migration-config
       containers:
         - name: migrate
           image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
@@ -34,6 +39,10 @@ spec:
           command: ["node", "dist/database/run-migrations.js"]
           envFrom:
             - configMapRef:
-                name: area-config
-            - secretRef:
-                name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                name: migration-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "area-secrets" }}
+                  key: DB_PASSWORD
