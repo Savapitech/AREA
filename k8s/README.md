@@ -8,12 +8,12 @@ This folder contains the stateless Helm chart that deploys the AREA application 
 | `runner` | Deployment (2 replicas) | — | `runner-config`, subset of `area-secrets` (`DB_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`, `OAUTH_TOKEN_ENCRYPTION_KEY`), `area-oauth-secrets` (optional) | Readiness & Liveness `exec` (`/proc/1/cmdline`) |
 | `area-migrations-<rev>` | Job (1 per release) | — | `migration-config` (`DB_*` only) + `DB_PASSWORD` only | Runs TypeORM migrations once per deployment |
 | `frontend` | Deployment | `frontend:4173` | None (zero backend/DB env vars exposed) | Readiness & Liveness HTTP `GET /` |
-| `redis` | Deployment (in-memory, no PVC) | `redis:6379` | `REDIS_PASSWORD` only | Readiness & Liveness `redis-cli ping` |
+| `redis-node` | Bitnami sub-chart (3 nodes + Sentinel sidecars, no PVC) | `redis-headless:6379,26379`, `redis:6379,26379` | `REDIS_PASSWORD` from `area-secrets` | Readiness, Liveness & Startup probes (Redis + Sentinel) |
 | `area-ingress` | Ingress (`nginx`, TLS enabled) | `https://area.local`, `https://api.area.local` | `area-tls` (`cert-manager` or auto-generated self-signed fallback) | — |
 
 ### Why the Kubernetes cluster is stateless
 - **PostgreSQL runs outside Kubernetes** (configured via `database.host`, `database.port`, `database.user`, `database.name` + `secrets.dbPassword`) on a dedicated database host/cluster to avoid network-attached PVC latency across multi-node clusters.
-- **Redis runs purely in RAM** (`Deployment` with `--save ""` and `--appendonly no`, no PVC): it only backs the ephemeral BullMQ job queue, short-lived mobile OIDC tickets, and the hook polling mutex, while durable run records live in PostgreSQL.
+- **Redis runs purely in RAM with Redis Sentinel** (`bitnami/redis` sub-chart, `architecture: replication`, `sentinel.enabled: true`, `persistence.enabled: false` everywhere, `appendonly no`, `save ""`): 3 pods (`redis-node-0..2`) reachable over `redis-headless` each run Redis + a Sentinel sidecar (quorum 2). Sentinels elect and promote the Redis master automatically; `backend` and `runner` connect via `REDIS_SENTINELS` and never choose a Redis master themselves.
 - **Mailpit is not deployed in Kubernetes** (dev-only tool); SMTP points to an external mail server via `config.smtpHost` / `config.smtpPort` / `config.smtpFrom`.
 - **TLS with `cert-manager`**: set `ingress.tls.clusterIssuer` (e.g. `letsencrypt-prod`) so `cert-manager` automatically provisions and renews the TLS certificate. When both `clusterIssuer` and `existingSecret` are empty (local Minikube), Helm generates a self-signed certificate (`area-tls`) automatically and preserves it across upgrades via `lookup`.
 
@@ -145,9 +145,17 @@ kubectl rollout status deployment/backend -n area
    - **Graceful shutdown (`kubectl delete pod`):** `onApplicationShutdown()` immediately releases `area:hooks:polling-mutex` via a Lua check-and-delete script, so another backend replica acquires the mutex on its next tick.
    - **Hard crash (`SIGKILL` / OOMKilled / node loss):** The mutex TTL expires automatically in Redis (`max(2 * POLL_INTERVAL_MS, 15s)`). On the next tick, one of the surviving backend replicas acquires the mutex, reads `polling_states` from PostgreSQL, and resumes polling without re-triggering already-processed events.
 
-Check which backend replica currently holds the polling mutex:
+Check which backend replica currently holds the polling mutex, and verify Redis Sentinel master election / failover:
 ```bash
-kubectl exec -n area deploy/redis -- sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning GET area:hooks:polling-mutex'
+REDIS_PW=$(kubectl get secret area-secrets -n area -o jsonpath='{.data.REDIS_PASSWORD}' | base64 -d)
+
+# 1. Inspect the Redis master currently elected by Sentinel
+kubectl exec -n area redis-node-0 -c sentinel -- \
+  redis-cli -a "$REDIS_PW" --no-auth-warning -p 26379 sentinel get-master-addr-by-name mymaster
+
+# 2. Trigger a Redis master failover and verify Sentinel elects a new master while /health stays up
+kubectl exec -n area redis-node-0 -c sentinel -- \
+  redis-cli -a "$REDIS_PW" --no-auth-warning -p 26379 sentinel failover mymaster
 ```
 
 ### Why Google sign-in works on any replica (no sticky sessions)
