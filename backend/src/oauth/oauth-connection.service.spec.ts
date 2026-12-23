@@ -558,7 +558,7 @@ describe('OAuthConnectionService', () => {
     expect(repository.find).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: USER_ID },
-        select: { serviceName: true, reconnectRequired: true },
+        select: { serviceName: true, reconnectRequired: true, grantedScopes: true, },
       }),
     );
   });
@@ -667,5 +667,134 @@ describe('OAuthConnectionService', () => {
     ]);
 
     await expect(service.listConnections(USER_ID)).resolves.toEqual([]);
+  });
+
+  describe('Shared Google connection', () => {
+    const scopes = [
+      'https://www.googleapis.com/auth/gmail.modify',
+      'https://www.googleapis.com/auth/calendar.events',
+    ];
+
+    beforeEach(() => {
+      providerRegistry.all.mockReturnValue(['gmail', 'google_calendar']);
+
+      providerRegistry.get.mockImplementation((name: string) => ({
+        name,
+        connectionName: name === 'google_calendar' ? 'gmail' : undefined,
+        scopes,
+        requireGrantedScopes: true,
+      }));
+    });
+
+    it('requires reconnection for legacy Gmail subscriptions', async () => {
+      repository.find.mockResolvedValue([
+        {
+          serviceName: 'gmail',
+          reconnectRequired: false,
+          grantedScopes: null,
+        },
+      ]);
+
+      const connections = await service.listConnections(USER_ID);
+
+      expect(connections).toEqual([
+        {
+          service: 'gmail',
+          connected: true,
+          reconnectRequired: true,
+          available: true,
+        },
+        {
+          service: 'google_calendar',
+          connected: true,
+          reconnectRequired: true,
+          available: true,
+        },
+      ]);
+    });
+
+    it('shares an authorized connection between Gmail and Calendar', async () => {
+      repository.find.mockResolvedValue([
+        {
+          serviceName: 'gmail',
+          reconnectRequired: false,
+          grantedScopes: scopes,
+        },
+      ]);
+
+      const connections = await service.listConnections(USER_ID);
+
+      expect(connections).toEqual([
+        {
+          service: 'gmail',
+          connected: true,
+          reconnectRequired: false,
+          available: true,
+        },
+        {
+          service: 'google_calendar',
+          connected: true,
+          reconnectRequired: false,
+          available: true,
+        },
+      ]);
+    });
+
+    it('retrieves the Gmail access token for Calendar', async () => {
+      manager.findOne.mockResolvedValue({
+        id: 'subscription-id',
+        userId: USER_ID,
+        serviceName: 'gmail',
+        accessToken: 'encrypted:google-access-token',
+        reconnectRequired: false,
+        grantedScopes: scopes,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+
+      await expect(
+        service.getValidAccessToken(USER_ID, 'google_calendar'),
+      ).resolves.toBe('google-access-token');
+
+      expect(manager.findOne).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          where: {
+            userId: USER_ID,
+            serviceName: 'gmail',
+          },
+        }),
+      );
+    });
+
+    it('rejects Calendar access without the required scope', async () => {
+      manager.findOne.mockResolvedValue({
+        id: 'subscription-id',
+        userId: USER_ID,
+        serviceName: 'gmail',
+        accessToken: 'encrypted:google-access-token',
+        reconnectRequired: false,
+        grantedScopes: [scopes[0]],
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+
+      await expect(
+        service.getValidAccessToken(USER_ID, 'google_calendar'),
+      ).rejects.toThrow(OAuthReconnectRequiredException);
+
+      expect(cipher.decrypt).not.toHaveBeenCalled();
+    });
+
+    it('rejects an authorization with missing permissions', async () => {
+      await expect(
+        service.saveTokens(USER_ID, 'gmail', {
+          accessToken: 'google-access-token',
+          refreshToken: 'google-refresh-token',
+          expiresAt: null,
+          grantedScopes: [scopes[0]],
+        }),
+      ).rejects.toThrow(OAuthReconnectRequiredException);
+
+      expect(repository.save).not.toHaveBeenCalled();
+    });
   });
 });

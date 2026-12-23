@@ -15,6 +15,7 @@ import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-re
 import { DataSource } from 'typeorm';
 import { OAuthProvider } from './interfaces/oauth-provider.inteface';
 import { ServiceConnectionDto } from './dto/service-connection.dto';
+import { hasRequiredScopes } from './utils/ouath-scopes';
 
 /**
  * Persists delegated OAuth credentials for AREA users.
@@ -48,6 +49,21 @@ export class OAuthConnectionService {
     const existing = await this.subscriptionsRepository.findOne({
       where: { userId, serviceName },
     });
+
+    const provider = this.providerRegistry.get(serviceName);
+
+    if (!hasRequiredScopes(provider, tokens.grantedScopes)) {
+      throw new OAuthReconnectRequiredException();
+    }
+
+    if (
+      provider.requireGrantedScopes &&
+      !tokens.refreshToken &&
+      (!existing?.refreshToken ||
+        !hasRequiredScopes(provider, existing.grantedScopes))
+    ) {
+      throw new OAuthReconnectRequiredException();
+    }
 
     const encryptedAccessToken = this.tokenCipher.encrypt(tokens.accessToken);
 
@@ -90,14 +106,14 @@ export class OAuthConnectionService {
    * @param serviceName - Connected OAuth provider.
    * @returns A valid decrypted access token.
    */
-  async getValidAccessToken(
-    userId: string,
-    serviceName: string,
-  ): Promise<string> {
+  async getValidAccessToken(userId: string, serviceName: string,): Promise<string> {
+    const provider = this.providerRegistry.get(serviceName);
+    const connectionName = provider.connectionName ?? serviceName;
+
     return this.dataSource
       .transaction(async (manager) => {
         const subscription = await manager.findOne(ServiceSubscription, {
-          where: { userId, serviceName },
+          where: { userId, serviceName: connectionName },
           lock: { mode: 'pessimistic_write' },
         });
 
@@ -105,7 +121,7 @@ export class OAuthConnectionService {
           throw new NotFoundException('OAuth service not connected');
         }
 
-        if (subscription.reconnectRequired) {
+        if (subscription.reconnectRequired || !hasRequiredScopes(provider, subscription.grantedScopes)) {
           throw new OAuthReconnectRequiredException();
         }
 
@@ -133,7 +149,6 @@ export class OAuthConnectionService {
           return { reconnectRequired: true };
         }
 
-        const provider = this.providerRegistry.get(serviceName);
         const refreshToken = this.tokenCipher.decrypt(
           subscription.refreshToken,
         );
@@ -271,7 +286,7 @@ export class OAuthConnectionService {
   async listConnections(userId: string): Promise<ServiceConnectionDto[]> {
     const subscriptions = await this.subscriptionsRepository.find({
       where: { userId },
-      select: { serviceName: true, reconnectRequired: true },
+      select: { serviceName: true, reconnectRequired: true, grantedScopes: true,},
       order: { serviceName: 'ASC' },
     });
 
@@ -283,12 +298,15 @@ export class OAuthConnectionService {
     );
 
     const available = this.providerRegistry.all().map((service) => {
-      const subscription = byService.get(service);
+      const provider = this.providerRegistry.get(service);
+      const subscription = byService.get(provider.connectionName ?? service);
 
       return {
         service,
         connected: subscription !== undefined,
-        reconnectRequired: subscription?.reconnectRequired ?? false,
+        reconnectRequired: subscription !== undefined &&
+          (subscription.reconnectRequired ||
+            !hasRequiredScopes(provider, subscription.grantedScopes)),
         available: true,
       };
     });

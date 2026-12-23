@@ -239,7 +239,7 @@ export class OauthController {
 
     this.setOAuthCookies(
       response,
-      serviceName,
+      result.callbackService ?? serviceName,
       result.state,
       result.codeVerifier,
       'web',
@@ -300,7 +300,7 @@ export class OauthController {
 
       this.setOAuthCookies(
         response,
-        serviceName,
+        result.callbackService ?? serviceName,
         result.state,
         result.codeVerifier,
         'mobile',
