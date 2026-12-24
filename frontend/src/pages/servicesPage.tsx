@@ -74,7 +74,9 @@ export function ServicesPage() {
   }
 
   async function handleDisconnect(service: string) {
-    if (!window.confirm(t('services.disconnectConfirm', { name: service }))) {
+    const name = service === 'gmail' || service === 'google_calendar' ?
+      'Gmail / Google Calendar' : service;
+    if (!window.confirm(t('services.disconnectConfirm', { name}))) {
       return;
     }
     setPending(service);
@@ -82,13 +84,7 @@ export function ServicesPage() {
 
     try {
       await disconnectService(service);
-      setConnections((current) =>
-        current.map((c) =>
-          c.service === service
-            ? { ...c, connected: false, reconnectRequired: false }
-            : c,
-        ),
-      );
+      setConnections(await fetchConnections());
     } catch {
       setActionError({ service, key: 'services.errors.disconnect' });
     } finally {

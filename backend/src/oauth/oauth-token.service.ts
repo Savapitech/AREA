@@ -88,6 +88,9 @@ export class OAuthTokenService {
           ? tokenData.refresh_token
           : null,
       expiresAt,
+      ...(typeof tokenData.scope === 'string'
+        ? { grantedScopes: tokenData.scope.split(/\s+/).filter(Boolean) }
+        : {}),
     };
   }
 
@@ -181,6 +184,9 @@ export class OAuthTokenService {
           ? tokenData.refresh_token
           : null,
       expiresAt,
+      ...(typeof tokenData.scope === 'string'
+        ? { grantedScopes: tokenData.scope.split(/\s+/).filter(Boolean) }
+        : {}),
     };
   }
 

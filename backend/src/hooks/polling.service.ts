@@ -43,19 +43,24 @@ export class PollingService {
       return 0;
     }
 
+    const lastPolledAt = nodeType.pollingOptions?.useLastPolledAt
+      ? await this.pollingState.getLastPolledAt(actionNode.id) : null;
+
     const events = await nodeType.poll({
       config: actionNode.config,
       userId: workflow.userId,
+      ...(nodeType.pollingOptions?.useLastPolledAt ? { lastPolledAt, now } : {}),
     });
 
     const unseen = await this.pollingState.filterUnseen(
       actionNode.id,
       events,
       now,
+      nodeType.pollingOptions,
     );
 
     if (unseen.length === 0) {
-      await this.pollingState.markSeen(actionNode.id, [], now);
+      await this.pollingState.markSeen(actionNode.id, [], now, nodeType.pollingOptions);
       return 0;
     }
 
@@ -74,7 +79,16 @@ export class PollingService {
       }
     }
 
-    await this.pollingState.markSeen(actionNode.id, enqueuedIds, now);
+    const checkpoint = nodeType.pollingOptions?.useLastPolledAt &&
+      lastPolledAt && enqueuedIds.length !== unseen.length
+        ? lastPolledAt : now;
+
+    await this.pollingState.markSeen(
+      actionNode.id,
+      enqueuedIds,
+      checkpoint,
+      nodeType.pollingOptions,
+    );
     return enqueuedIds.length;
   }
 }

@@ -5,6 +5,7 @@ export interface OAuthTokens {
   accessToken: string;
   refreshToken: string | null;
   expiresAt: Date | null;
+  grantedScopes?: string[];
 }
 
 /**
@@ -36,4 +37,7 @@ export interface OAuthProvider {
     token: string,
     tokenType: 'access_token' | 'refresh_token',
   ) => Promise<void>;
+
+  connectionName?: string;
+  requireGrantedScopes?: boolean;
 }

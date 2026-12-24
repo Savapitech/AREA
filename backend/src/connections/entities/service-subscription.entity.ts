@@ -31,6 +31,9 @@ export class ServiceSubscription {
   @Column({ name: 'reconnect_required', type: 'boolean', default: false })
   reconnectRequired!: boolean;
 
+  @Column({name: 'granted_scopes', type: 'text', array: true, nullable: true})
+  grantedScopes!: string[] | null;
+
   @Column({ name: 'expires_at', type: 'timestamptz', nullable: true })
   expiresAt!: Date | null;
 

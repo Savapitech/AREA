@@ -15,6 +15,7 @@ import { OAuthReconnectRequiredException } from './exceptions/oauth-reconnect-re
 import { DataSource } from 'typeorm';
 import { OAuthProvider } from './interfaces/oauth-provider.inteface';
 import { ServiceConnectionDto } from './dto/service-connection.dto';
+import { hasRequiredScopes } from './utils/ouath-scopes';
 
 /**
  * Persists delegated OAuth credentials for AREA users.
@@ -49,6 +50,21 @@ export class OAuthConnectionService {
       where: { userId, serviceName },
     });
 
+    const provider = this.providerRegistry.get(serviceName);
+
+    if (!hasRequiredScopes(provider, tokens.grantedScopes)) {
+      throw new OAuthReconnectRequiredException();
+    }
+
+    if (
+      provider.requireGrantedScopes &&
+      !tokens.refreshToken &&
+      (!existing?.refreshToken ||
+        !hasRequiredScopes(provider, existing.grantedScopes))
+    ) {
+      throw new OAuthReconnectRequiredException();
+    }
+
     const encryptedAccessToken = this.tokenCipher.encrypt(tokens.accessToken);
 
     const encryptedRefreshToken = tokens.refreshToken
@@ -62,6 +78,7 @@ export class OAuthConnectionService {
       }
       existing.expiresAt = tokens.expiresAt;
       existing.reconnectRequired = false;
+      existing.grantedScopes = tokens.grantedScopes ?? null;
       await this.subscriptionsRepository.save(existing);
       return;
     }
@@ -73,6 +90,7 @@ export class OAuthConnectionService {
       refreshToken: encryptedRefreshToken ?? null,
       expiresAt: tokens.expiresAt,
       reconnectRequired: false,
+      grantedScopes: tokens.grantedScopes ?? null,
     });
 
     await this.subscriptionsRepository.save(subscription);
@@ -88,14 +106,14 @@ export class OAuthConnectionService {
    * @param serviceName - Connected OAuth provider.
    * @returns A valid decrypted access token.
    */
-  async getValidAccessToken(
-    userId: string,
-    serviceName: string,
-  ): Promise<string> {
+  async getValidAccessToken(userId: string, serviceName: string,): Promise<string> {
+    const provider = this.providerRegistry.get(serviceName);
+    const connectionName = provider.connectionName ?? serviceName;
+
     return this.dataSource
       .transaction(async (manager) => {
         const subscription = await manager.findOne(ServiceSubscription, {
-          where: { userId, serviceName },
+          where: { userId, serviceName: connectionName },
           lock: { mode: 'pessimistic_write' },
         });
 
@@ -103,7 +121,7 @@ export class OAuthConnectionService {
           throw new NotFoundException('OAuth service not connected');
         }
 
-        if (subscription.reconnectRequired) {
+        if (subscription.reconnectRequired || !hasRequiredScopes(provider, subscription.grantedScopes)) {
           throw new OAuthReconnectRequiredException();
         }
 
@@ -131,7 +149,6 @@ export class OAuthConnectionService {
           return { reconnectRequired: true };
         }
 
-        const provider = this.providerRegistry.get(serviceName);
         const refreshToken = this.tokenCipher.decrypt(
           subscription.refreshToken,
         );
@@ -163,6 +180,11 @@ export class OAuthConnectionService {
           ? this.tokenCipher.encrypt(refreshedTokens.refreshToken)
           : subscription.refreshToken;
 
+        const reconnectRequired = !hasRequiredScopes(
+          provider,
+          refreshedTokens.grantedScopes ?? subscription.grantedScopes,
+        );
+
         await manager.update(
           ServiceSubscription,
           { id: subscription.id },
@@ -170,9 +192,16 @@ export class OAuthConnectionService {
             accessToken,
             refreshToken: newRefreshToken,
             expiresAt: refreshedTokens.expiresAt,
-            reconnectRequired: false,
+            ...(refreshedTokens.grantedScopes !== undefined
+              ? { grantedScopes: refreshedTokens.grantedScopes }
+              : {}),
+            reconnectRequired,
           },
         );
+
+        if (reconnectRequired) {
+          return { reconnectRequired: true };
+        }
 
         return refreshedTokens.accessToken;
       })
@@ -197,9 +226,21 @@ export class OAuthConnectionService {
    * @param serviceName - Service to disconnect.
    */
   async disconnect(userId: string, serviceName: string): Promise<void> {
+    let provider: OAuthProvider | null = null;
+
+    try {
+      provider = this.providerRegistry.get(serviceName);
+    } catch {
+      this.logger.warn(
+        `OAuth provider "${serviceName}" is no longer registered`,
+      );
+    }
+
+    const connectionName = provider?.connectionName ?? serviceName;
+
     const credentials = await this.dataSource.transaction(async (manager) => {
       const subscription = await manager.findOne(ServiceSubscription, {
-        where: { userId, serviceName },
+        where: { userId, serviceName: connectionName },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -216,16 +257,6 @@ export class OAuthConnectionService {
 
       return credentials;
     });
-
-    let provider: OAuthProvider | null = null;
-
-    try {
-      provider = this.providerRegistry.get(serviceName);
-    } catch {
-      this.logger.warn(
-        `OAuth provider "${serviceName}" is no longer registered`,
-      );
-    }
 
     if (!provider?.revocationUrl && !provider?.revokeToken) {
       return;
@@ -266,7 +297,7 @@ export class OAuthConnectionService {
   async listConnections(userId: string): Promise<ServiceConnectionDto[]> {
     const subscriptions = await this.subscriptionsRepository.find({
       where: { userId },
-      select: { serviceName: true, reconnectRequired: true },
+      select: { serviceName: true, reconnectRequired: true, grantedScopes: true,},
       order: { serviceName: 'ASC' },
     });
 
@@ -278,12 +309,15 @@ export class OAuthConnectionService {
     );
 
     const available = this.providerRegistry.all().map((service) => {
-      const subscription = byService.get(service);
+      const provider = this.providerRegistry.get(service);
+      const subscription = byService.get(provider.connectionName ?? service);
 
       return {
         service,
         connected: subscription !== undefined,
-        reconnectRequired: subscription?.reconnectRequired ?? false,
+        reconnectRequired: subscription !== undefined &&
+          (subscription.reconnectRequired ||
+            !hasRequiredScopes(provider, subscription.grantedScopes)),
         available: true,
       };
     });

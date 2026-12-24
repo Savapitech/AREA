@@ -2,7 +2,7 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { OauthModule } from '../../oauth/oauth.module';
 import { OAuthProviderRegistry } from '../../oauth/providers/oauth-provider.registry';
-import { buildGmailOAuthProvider } from './gmail-oauth.provider';
+import { buildGmailOAuthProvider, GOOGLE_CALENDAR_SCOPE } from './gmail-oauth.provider';
 import { GmailClient } from './gmail.client';
 import { GmailLabelOrArchiveReaction, GmailMailReceivedAction, GmailMailWithAttachmentAction,
 GmailSendMailReaction} from './gmail.nodes';
@@ -43,8 +43,18 @@ export class GmailModule implements OnModuleInit {
 
     if (oAuthProvider) {
       this.oAuthProviderRegistry.register(oAuthProvider);
+      if (oAuthProvider.scopes.includes(GOOGLE_CALENDAR_SCOPE)) {
+        this.oAuthProviderRegistry.register({
+          ...oAuthProvider,
+          name: 'google_calendar',
+          connectionName: 'gmail',
+        });
+      } else {
+        this.oAuthProviderRegistry.markUnavailable('google_calendar');
+      }
     } else {
       this.oAuthProviderRegistry.markUnavailable('gmail');
+      this.oAuthProviderRegistry.markUnavailable('google_calendar');
     }
   }
 }
