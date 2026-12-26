@@ -8,8 +8,8 @@ data:
   DB_PORT: {{ .Values.database.port | quote }}
   DB_USER: {{ .Values.database.user | quote }}
   DB_NAME: {{ .Values.database.name | quote }}
-  REDIS_SENTINELS: {{ include "area.redisSentinels" . | quote }}
-  REDIS_SENTINEL_MASTER: {{ .Values.redis.sentinel.masterSet | quote }}
+  REDIS_HOST: "redis-master"
+  REDIS_PORT: "6379"
   RUNNER_CONCURRENCY: {{ .Values.config.runnerConcurrency | quote }}
   SMTP_HOST: {{ .Values.config.smtpHost | quote }}
   SMTP_PORT: {{ .Values.config.smtpPort | quote }}
