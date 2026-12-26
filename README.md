@@ -152,10 +152,10 @@ needs the address of the computer on the network.
 ## Kubernetes
 
 A stateless Helm chart for deploying AREA (backend, runner, web client,
-in-memory Redis replication with Sentinel over a headless Service, and TLS
-Ingress with optional `cert-manager` support) against an external PostgreSQL
-database is in `k8s/`. Follow [k8s/README.md](k8s/README.md) for deployment and
-troubleshooting steps.
+in-memory Redis replication with Sentinel over a headless Service, single-run
+migration Job, and TLS Ingress with optional `cert-manager` support) against an
+external PostgreSQL database is in `k8s/`. Follow [k8s/README.md](k8s/README.md)
+for deployment and troubleshooting steps.
 
 ## Public API
 

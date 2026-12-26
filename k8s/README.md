@@ -4,8 +4,9 @@ This folder contains the stateless Helm chart that deploys the AREA application 
 
 | Component | Kind | Service / Port | Configuration & Secrets (Least Privilege) | Probes |
 | --- | --- | --- | --- | --- |
-| `backend` | Deployment (2 replicas) | `backend:3000` | `backend-config`, `area-secrets`, `area-oauth-secrets` (optional) | Readiness HTTP `GET /health`, Liveness TCP `:3000` |
+| `backend` | Deployment (2 replicas) | `backend:3000` | `backend-config` (`RUN_MIGRATIONS=false`), `area-secrets`, `area-oauth-secrets` (optional) | Readiness HTTP `GET /health`, Liveness TCP `:3000` |
 | `runner` | Deployment (2 replicas) | — | `runner-config`, subset of `area-secrets` (`DB_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`, `OAUTH_TOKEN_ENCRYPTION_KEY`), `area-oauth-secrets` (optional) | Readiness & Liveness `exec` (`/proc/1/cmdline`) |
+| `area-migrations-<rev>` | Job (1 per release) | — | `migration-config` (`DB_*` only) + `DB_PASSWORD` only | Runs TypeORM migrations once per deployment |
 | `frontend` | Deployment | `frontend:4173` | None (zero backend/DB env vars exposed) | Readiness & Liveness HTTP `GET /` |
 | `redis-node` | Bitnami sub-chart (3 nodes + Sentinel sidecars, no PVC) | `redis-master:6379`, `redis-headless:6379,26379` | `REDIS_PASSWORD` from `area-secrets` | Readiness, Liveness & Startup probes (Redis + Sentinel) |
 | `area-ingress` | Ingress (`nginx`, TLS enabled) | `https://area.local`, `https://api.area.local` | `area-tls` (`cert-manager` or auto-generated self-signed fallback) | — |
@@ -116,6 +117,21 @@ POD=$(kubectl get pod -n area -l app=backend -o jsonpath='{.items[0].metadata.na
 kubectl delete pod "$POD" -n area
 ```
 Requests continue returning `200` because the remaining backend replica(s) serve traffic while Kubernetes recreates the deleted pod.
+
+### Multi-replica polling deduplication & stateless Google sign-in (3 replicas)
+
+- **Single migration per deployment**: `backend-config` sets `RUN_MIGRATIONS=false` so backend pods never race on schema DDL at startup; instead, the Kubernetes Job `area-migrations-<revision>` runs `node dist/database/run-migrations.js` once per Helm release (default outside Kubernetes remains `RUN_MIGRATIONS=true`).
+- **One run per event across replicas**: before polling active workflows, each backend replica attempts to acquire a PostgreSQL session advisory lock (`pg_try_advisory_lock`). Only the replica that acquires the lock executes the `poll -> filterUnseen -> enqueue -> markSeen` cycle and then releases the lock (`pg_advisory_unlock`); the other replicas skip that tick while keeping `/health` green.
+- **What happens when the polling replica dies**: because PostgreSQL advisory locks are bound to the database session, if the polling pod crashes or is deleted mid-tick, PostgreSQL closes the broken connection and releases the lock immediately. Another backend replica acquires the lock on the next tick and resumes polling automatically without manual intervention.
+- **Google sign-in across replicas**: web sign-in stores Better Auth sessions in PostgreSQL with a shared `BETTER_AUTH_SECRET`, and mobile sign-in stores short-lived one-time login tickets (60s TTL) in shared Redis (`SET` / `GET` / `DEL`) so `/auth/oidc/mobile/callback` and `/auth/oidc/mobile/exchange` succeed regardless of which replica handles each request.
+
+To verify with 3 backend replicas and a real GitHub issue:
+```bash
+kubectl scale deployment/backend --replicas=3 -n area
+kubectl rollout status deployment/backend -n area
+# Create a new issue on the watched GitHub repository, wait one poll interval,
+# and check the workflow run history: exactly 1 run is created.
+```
 
 ### Verify Redis Sentinel master election & failover
 ```bash
