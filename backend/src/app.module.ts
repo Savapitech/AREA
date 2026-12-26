@@ -26,6 +26,7 @@ import { RunsModule } from './runs/runs.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 import { typeOrmOptions } from './database/typeorm-options';
 import { GmailModule } from './services/gmail/gmail.module';
+import { GoogleCalendarModule } from './services/google-calendar/google-calendar.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { GmailModule } from './services/gmail/gmail.module';
     NotionModule,
     SpotifyModule,
     GmailModule,
+    GoogleCalendarModule,
     RunsModule,
     HooksModule,
     WorkflowsModule,

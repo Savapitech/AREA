@@ -87,7 +87,7 @@ describe('PollingService', () => {
       userId: 'user-1',
     });
     expect(runs.enqueue).not.toHaveBeenCalled();
-    expect(pollingState.markSeen).toHaveBeenCalledWith('node-1', [], now);
+    expect(pollingState.markSeen).toHaveBeenCalledWith('node-1', [], now, undefined);
   });
 
   it('enqueues a run for each unseen event and marks them seen', async () => {
@@ -116,6 +116,7 @@ describe('PollingService', () => {
       'node-1',
       ['issue:1', 'issue:2'],
       now,
+      undefined,
     );
   });
 
@@ -141,6 +142,7 @@ describe('PollingService', () => {
       'node-1',
       ['issue:2'],
       now,
+      undefined,
     );
   });
 });

@@ -7,6 +7,7 @@ const GMAIL_AUTHORIZATION_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GMAIL_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GMAIL_REVOCATION_URL = 'https://oauth2.googleapis.com/revoke';
 const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.modify'];
+export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 
 const logger = new Logger('GmailOauthProvider');
 
@@ -60,6 +61,8 @@ export function buildGmailOAuthProvider(config: ConfigService,): OAuthProvider |
   authorizationUrl.searchParams.set('access_type', 'offline');
   authorizationUrl.searchParams.set('prompt', 'consent');
 
+  const calendarEnabled = Boolean(config.get<string>('GOOGLE_CLIENT_ID')?.trim());
+
   return {
     name: 'gmail',
     authorizationUrl: authorizationUrl.toString(),
@@ -67,7 +70,8 @@ export function buildGmailOAuthProvider(config: ConfigService,): OAuthProvider |
     clientId,
     clientSecret,
     redirectUri,
-    scopes: [...GMAIL_SCOPES],
+    scopes: calendarEnabled ? [...GMAIL_SCOPES, GOOGLE_CALENDAR_SCOPE] : [...GMAIL_SCOPES],
+    requireGrantedScopes: calendarEnabled,
     supportsPkce: true,
     revokeToken: (token) => revokeGmailToken(token),
   };

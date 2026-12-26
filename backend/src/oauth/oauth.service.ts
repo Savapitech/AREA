@@ -21,6 +21,7 @@ export interface OAuthAuthorizationResult {
   authorizationUrl: string;
   state: string;
   codeVerifier: string | null;
+  callbackService?: string;
 }
 
 /**
@@ -66,7 +67,7 @@ export class OauthService {
 
     const state = await this.stateService.create(
       userId,
-      serviceName,
+      provider.connectionName ?? serviceName,
       null,
       client,
     );
@@ -94,6 +95,7 @@ export class OauthService {
       authorizationUrl: url.toString(),
       state,
       codeVerifier,
+      ...(provider.connectionName ? { callbackService: provider.connectionName} : {}),
     };
   }
 
@@ -172,7 +174,7 @@ export class OauthService {
       codeVerifier,
     );
 
-    await this.connectionService.saveTokens(userId, serviceName, tokens);
+    await this.connectionService.saveTokens(userId, provider.connectionName ?? serviceName, tokens);
   }
 
   /**

@@ -128,4 +128,43 @@ describe('PollingStateService', () => {
     expect(saved.seenEventIds.slice(-2)).toEqual(['evt-new-1', 'evt-new-2']);
     expect(saved.lastPolledAt).toEqual(now);
   });
+
+  it('allows events to trigger on the first poll when configured', async () => {
+    const events = [{id: 'event-1'}];
+
+    const unseen = await service.filterUnseen(
+      'node-1',
+      events,
+      new Date('2026-12-24T13:00:00Z'),
+      {triggerOnFirstPoll: true},
+    );
+
+    expect(unseen).toEqual(events);
+  });
+
+  it('retains all event identifiers when configured', async () => {
+    const existingIds = Array.from(
+      {length: MAX_SEEN_EVENT_IDS},
+      (_, i) => `event-${i}`,
+    );
+
+    repo.findOne.mockResolvedValue({
+      nodeId: 'node-1',
+      seenEventIds: existingIds,
+      lastPolledAt: new Date('2026-12-24T13:00:00Z'),
+    });
+
+    await service.markSeen(
+      'node-1',
+      ['new-event'],
+      new Date('2026-12-24T13:01:00Z'),
+      {retainEventIds: true},
+    );
+
+    expect(repo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        seenEventIds: [...existingIds, 'new-event'],
+      }),
+    );
+  });
 });
