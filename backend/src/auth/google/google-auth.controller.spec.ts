@@ -313,4 +313,54 @@ describe('GoogleAuthController HTTP', () => {
       expect(getAuth).not.toHaveBeenCalled();
     },
   );
+
+  it('stores and consumes one-time mobile tickets via shared Redis across replicas', async () => {
+    const store = new Map<string, string>();
+    const redisClient = {
+      set: jest.fn(async (key: string, value: string) => {
+        store.set(key, value);
+        return 'OK';
+      }),
+      get: jest.fn(async (key: string) => store.get(key) ?? null),
+      del: jest.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
+    };
+    const fakeQueue = {
+      getBackend: () => ({ client: Promise.resolve(redisClient) }),
+    };
+
+    const replicaA = new GoogleAuthController(
+      { getAuth, getIdentity } as unknown as GoogleAuthService,
+      { loginGoogle, linkGoogle } as unknown as AuthService,
+      fakeQueue as never,
+    );
+    const replicaB = new GoogleAuthController(
+      { getAuth, getIdentity } as unknown as GoogleAuthService,
+      { loginGoogle, linkGoogle } as unknown as AuthService,
+      fakeQueue as never,
+    );
+
+    let redirectLocation = '';
+    await replicaA.mobileCallback(
+      {} as never,
+      {
+        redirect: (_status: number, url: string) => {
+          redirectLocation = url;
+        },
+      } as never,
+    );
+
+    const ticket = new URL(redirectLocation).searchParams.get('ticket');
+    expect(ticket).toBeTruthy();
+
+    const exchanged = await replicaB.exchangeMobileTicket({ ticket });
+    expect(exchanged).toEqual({
+      access_token: 'area-token',
+      token_type: 'Bearer',
+      expires_in: 3600,
+    });
+
+    await expect(replicaA.exchangeMobileTicket({ ticket })).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
 });

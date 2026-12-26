@@ -1,9 +1,10 @@
 import type { ConfigService } from '@nestjs/config';
-import type { Repository } from 'typeorm';
+import type { DataSource, Repository } from 'typeorm';
 import type { Node } from '../workflows/entities/node.entity';
 import type { Workflow } from '../workflows/entities/workflow.entity';
 import {
   DEFAULT_POLL_INTERVAL_MS,
+  POLLING_ADVISORY_LOCK_KEY,
   PollingSchedulerService,
 } from './polling-scheduler.service';
 import type { PollingService } from './polling.service';
@@ -153,5 +154,72 @@ describe('PollingSchedulerService', () => {
 
     jest.advanceTimersByTime(1);
     expect(tickSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('acquires and releases the PostgreSQL advisory lock when DataSource is present', async () => {
+    const queryRunner = {
+      connect: jest.fn().mockResolvedValue(undefined),
+      query: jest
+        .fn()
+        .mockResolvedValueOnce([{ locked: true }])
+        .mockResolvedValueOnce([{ pg_advisory_unlock: true }]),
+      release: jest.fn().mockResolvedValue(undefined),
+    };
+    const dataSource = {
+      createQueryRunner: jest.fn().mockReturnValue(queryRunner),
+    };
+    const actionNode = makeNode({ id: 'action-1', type: 'action' });
+    const workflow = makeWorkflow('wf-1', [actionNode]);
+    workflowsRepo.find.mockResolvedValue([workflow]);
+
+    const lockedService = new PollingSchedulerService(
+      workflowsRepo as unknown as Repository<Workflow>,
+      configService as unknown as ConfigService,
+      pollingService as unknown as PollingService,
+      dataSource as unknown as DataSource,
+    );
+
+    const count = await lockedService.tick();
+
+    expect(count).toBe(1);
+    expect(pollingService.pollNode).toHaveBeenCalledTimes(1);
+    expect(queryRunner.query).toHaveBeenNthCalledWith(
+      1,
+      'SELECT pg_try_advisory_lock($1) AS locked',
+      [POLLING_ADVISORY_LOCK_KEY],
+    );
+    expect(queryRunner.query).toHaveBeenNthCalledWith(
+      2,
+      'SELECT pg_advisory_unlock($1)',
+      [POLLING_ADVISORY_LOCK_KEY],
+    );
+    expect(queryRunner.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips polling when another replica holds the advisory lock', async () => {
+    const queryRunner = {
+      connect: jest.fn().mockResolvedValue(undefined),
+      query: jest.fn().mockResolvedValueOnce([{ locked: false }]),
+      release: jest.fn().mockResolvedValue(undefined),
+    };
+    const dataSource = {
+      createQueryRunner: jest.fn().mockReturnValue(queryRunner),
+    };
+
+    const lockedService = new PollingSchedulerService(
+      workflowsRepo as unknown as Repository<Workflow>,
+      configService as unknown as ConfigService,
+      pollingService as unknown as PollingService,
+      dataSource as unknown as DataSource,
+    );
+
+    const count = await lockedService.tick();
+
+    expect(count).toBe(0);
+    expect(workflowsRepo.find).not.toHaveBeenCalled();
+    expect(pollingService.pollNode).not.toHaveBeenCalled();
+    expect(lockedService.state().lastTickAt).not.toBeNull();
+    expect(queryRunner.query).toHaveBeenCalledTimes(1);
+    expect(queryRunner.release).toHaveBeenCalledTimes(1);
   });
 });
