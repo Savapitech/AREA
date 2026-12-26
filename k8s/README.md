@@ -4,16 +4,15 @@ This folder contains the stateless Helm chart that deploys the AREA application 
 
 | Component | Kind | Service / Port | Configuration & Secrets (Least Privilege) | Probes |
 | --- | --- | --- | --- | --- |
-| `backend` | Deployment (2 replicas) | `backend:3000` | `backend-config`, `area-secrets`, `area-oauth-secrets` (optional) | Readiness & Liveness HTTP `GET /health` |
+| `backend` | Deployment (2 replicas) | `backend:3000` | `backend-config`, `area-secrets`, `area-oauth-secrets` (optional) | Readiness HTTP `GET /health`, Liveness TCP `:3000` |
 | `runner` | Deployment (2 replicas) | — | `runner-config`, subset of `area-secrets` (`DB_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`, `OAUTH_TOKEN_ENCRYPTION_KEY`), `area-oauth-secrets` (optional) | Readiness & Liveness `exec` (`/proc/1/cmdline`) |
-| `area-migrations-<rev>` | Job (1 per release) | — | `migration-config` (`DB_*` only) + `DB_PASSWORD` only | Runs TypeORM migrations once per deployment |
 | `frontend` | Deployment | `frontend:4173` | None (zero backend/DB env vars exposed) | Readiness & Liveness HTTP `GET /` |
-| `redis-node` | Bitnami sub-chart (3 nodes + Sentinel sidecars, no PVC) | `redis-headless:6379,26379`, `redis:6379,26379` | `REDIS_PASSWORD` from `area-secrets` | Readiness, Liveness & Startup probes (Redis + Sentinel) |
+| `redis-node` | Bitnami sub-chart (3 nodes + Sentinel sidecars, no PVC) | `redis-master:6379`, `redis-headless:6379,26379` | `REDIS_PASSWORD` from `area-secrets` | Readiness, Liveness & Startup probes (Redis + Sentinel) |
 | `area-ingress` | Ingress (`nginx`, TLS enabled) | `https://area.local`, `https://api.area.local` | `area-tls` (`cert-manager` or auto-generated self-signed fallback) | — |
 
 ### Why the Kubernetes cluster is stateless
 - **PostgreSQL runs outside Kubernetes** (configured via `database.host`, `database.port`, `database.user`, `database.name` + `secrets.dbPassword`) on a dedicated database host/cluster to avoid network-attached PVC latency across multi-node clusters.
-- **Redis runs purely in RAM with Redis Sentinel** (`bitnami/redis` sub-chart, `architecture: replication`, `sentinel.enabled: true`, `persistence.enabled: false` everywhere, `appendonly no`, `save ""`): 3 pods (`redis-node-0..2`) reachable over `redis-headless` each run Redis + a Sentinel sidecar (quorum 2). Sentinels elect and promote the Redis master automatically; `backend` and `runner` connect via `REDIS_SENTINELS` and never choose a Redis master themselves.
+- **Redis runs purely in RAM with Redis Sentinel** (`bitnami/redis` sub-chart, `architecture: replication`, `sentinel.enabled: true`, `sentinel.masterService.enabled: true`, `persistence.enabled: false` everywhere, `appendonly no`, `save ""`): 3 pods (`redis-node-0..2`) reachable over `redis-headless` each run Redis + a Sentinel sidecar (quorum 2). Sentinel automatically labels the elected master pod with `isMaster="true"`, and `Service/redis-master:6379` routes traffic to it with zero application-side Redis failover code (`REDIS_HOST=redis-master`).
 - **Mailpit is not deployed in Kubernetes** (dev-only tool); SMTP points to an external mail server via `config.smtpHost` / `config.smtpPort` / `config.smtpFrom`.
 - **TLS with `cert-manager`**: set `ingress.tls.clusterIssuer` (e.g. `letsencrypt-prod`) so `cert-manager` automatically provisions and renews the TLS certificate. When both `clusterIssuer` and `existingSecret` are empty (local Minikube), Helm generates a self-signed certificate (`area-tls`) automatically and preserves it across upgrades via `lookup`.
 
@@ -61,7 +60,7 @@ This folder contains the stateless Helm chart that deploys the AREA application 
      -n area --create-namespace \
      --set database.host=host.minikube.internal \
      --set secrets.dbPassword=area_ext_pw \
-     --wait --timeout 180s
+     --wait --timeout 240s
    ```
    *(For production with `cert-manager`, pass `--set ingress.tls.clusterIssuer=letsencrypt-prod --set ingress.frontendHost=area.example.com --set ingress.apiHost=api.area.example.com`.)*
 
@@ -99,9 +98,9 @@ kubectl rollout restart deployment/backend deployment/runner -n area
 
 ## Verification
 
-### Check pods, services, jobs, and ingress
+### Check pods, services, ingress, and ConfigMaps
 ```bash
-kubectl get pods,svc,jobs,ingress,cm -n area
+kubectl get pods,svc,ingress,cm -n area
 ```
 
 ### Verify zero-downtime when deleting a backend pod (2+ replicas)
@@ -118,49 +117,22 @@ kubectl delete pod "$POD" -n area
 ```
 Requests continue returning `200` because the remaining backend replica(s) serve traffic while Kubernetes recreates the deleted pod.
 
-### Verify migrations run once per deployment
-```bash
-kubectl get jobs -n area
-kubectl logs -n area job/area-migrations-1 -c migrate
-```
-`backend` pods run with `RUN_MIGRATIONS=false` from `backend-config`; only the `area-migrations-<revision>` Job runs TypeORM migrations once per Helm release (with access restricted to `migration-config` and `DB_PASSWORD`).
-
----
-
-## Multi-replica event deduplication & stateless Google OIDC
-
-### How polling works with 3 backend replicas
-Scale the backend to 3 replicas:
-```bash
-kubectl scale deployment/backend --replicas=3 -n area
-kubectl rollout status deployment/backend -n area
-```
-
-1. **Application-level distributed polling mutex in Redis (`area:hooks:polling-mutex`):**
-   *(Note: this coordinates AREA's NestJS backend replicas so only one backend pod polls external APIs at a time — it does not manage Redis master/replica failover.)*
-   On every tick, each backend replica attempts to atomically acquire or renew the Redis key `area:hooks:polling-mutex` using its unique `instanceId` and a TTL of `max(2 * POLL_INTERVAL_MS, 15s)`. Only the single backend replica holding the mutex polls external services; the other backend replicas skip polling on that tick.
-2. **Shared polling state in PostgreSQL (`polling_states`):**
-   Every seen event ID is persisted in the external PostgreSQL database. When a new GitHub issue (or Spotify track, Discord message, etc.) appears, the active polling replica detects it once, records its ID in `polling_states`, and enqueues **exactly one** BullMQ run in Redis.
-3. **What happens when the polling replica dies:**
-   - **Graceful shutdown (`kubectl delete pod`):** `onApplicationShutdown()` immediately releases `area:hooks:polling-mutex` via a Lua check-and-delete script, so another backend replica acquires the mutex on its next tick.
-   - **Hard crash (`SIGKILL` / OOMKilled / node loss):** The mutex TTL expires automatically in Redis (`max(2 * POLL_INTERVAL_MS, 15s)`). On the next tick, one of the surviving backend replicas acquires the mutex, reads `polling_states` from PostgreSQL, and resumes polling without re-triggering already-processed events.
-
-Check which backend replica currently holds the polling mutex, and verify Redis Sentinel master election / failover:
+### Verify Redis Sentinel master election & failover
 ```bash
 REDIS_PW=$(kubectl get secret area-secrets -n area -o jsonpath='{.data.REDIS_PASSWORD}' | base64 -d)
 
-# 1. Inspect the Redis master currently elected by Sentinel
-kubectl exec -n area redis-node-0 -c sentinel -- \
-  redis-cli -a "$REDIS_PW" --no-auth-warning -p 26379 sentinel get-master-addr-by-name mymaster
+# 1. Inspect the pod currently labeled isMaster=true and the redis-master Service endpoint
+kubectl get pods -n area -l isMaster=true -o custom-columns=NAME:.metadata.name,IP:.status.podIP
+kubectl get endpoints redis-master -n area
 
-# 2. Trigger a Redis master failover and verify Sentinel elects a new master while /health stays up
+# 2. Trigger a Sentinel master failover and verify redis-master updates automatically
 kubectl exec -n area redis-node-0 -c sentinel -- \
   redis-cli -a "$REDIS_PW" --no-auth-warning -p 26379 sentinel failover mymaster
+sleep 8
+kubectl get pods -n area -l isMaster=true -o custom-columns=NAME:.metadata.name,IP:.status.podIP
+kubectl get endpoints redis-master -n area
+curl -sk https://api.area.local/health
 ```
-
-### Why Google sign-in works on any replica (no sticky sessions)
-- **Web Google OIDC:** Better Auth stores OAuth state (`ba_verifications`) and temporary sessions (`ba_sessions`) in PostgreSQL, shared by all backend replicas.
-- **Mobile Google OIDC:** One-time login tickets (`area:oidc:mobile-ticket:<ticket>`, 60s TTL) are stored in Redis and atomically consumed with `GET` + `DEL`, so `/auth/oidc/mobile/callback` and `/auth/oidc/mobile/exchange` can hit different replicas.
 
 ---
 
