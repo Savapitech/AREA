@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+data:
+  PORT: {{ .Values.backend.port | quote }}
+  API_URL: {{ .Values.config.apiUrl | quote }}
+  FRONTEND_URL: {{ .Values.config.frontendUrl | quote }}
+  MOBILE_OAUTH_REDIRECT_URL: {{ .Values.config.mobileOauthRedirectUrl | quote }}
+  DB_HOST: {{ .Values.database.host | quote }}
+  DB_PORT: {{ .Values.database.port | quote }}
+  DB_USER: {{ .Values.database.user | quote }}
+  DB_NAME: {{ .Values.database.name | quote }}
+  RUN_MIGRATIONS: "false"
+  REDIS_HOST: "redis-master"
+  REDIS_PORT: "6379"
+  POLL_INTERVAL_MS: {{ .Values.config.pollIntervalMs | quote }}
+  SMTP_HOST: {{ .Values.config.smtpHost | quote }}
+  SMTP_PORT: {{ .Values.config.smtpPort | quote }}
+  SMTP_FROM: {{ .Values.config.smtpFrom | quote }}

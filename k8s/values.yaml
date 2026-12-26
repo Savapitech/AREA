@@ -1,0 +1,91 @@
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  frontendHost: area.local
+  apiHost: api.area.local
+  tls:
+    enabled: true
+    secretName: area-tls
+    existingSecret: ""
+    clusterIssuer: ""
+
+backend:
+  replicas: 2
+  image:
+    repository: area-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 3000
+
+runner:
+  replicas: 2
+  image:
+    repository: area-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  terminationGracePeriodSeconds: 60
+
+frontend:
+  replicas: 1
+  image:
+    repository: area-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 4173
+
+database:
+  host: "host.minikube.internal"
+  port: 5432
+  user: area
+  name: area
+
+redis:
+  fullnameOverride: redis
+  architecture: replication
+  rbac:
+    create: true
+  serviceAccount:
+    create: true
+  auth:
+    enabled: true
+    existingSecret: area-secrets
+    existingSecretPasswordKey: REDIS_PASSWORD
+  commonConfiguration: |-
+    appendonly no
+    save ""
+  sentinel:
+    enabled: true
+    masterSet: mymaster
+    quorum: 2
+    masterService:
+      enabled: true
+    persistence:
+      enabled: false
+  master:
+    persistence:
+      enabled: false
+  replica:
+    replicaCount: 3
+    automountServiceAccountToken: true
+    persistence:
+      enabled: false
+
+config:
+  apiUrl: "https://api.area.local"
+  frontendUrl: "https://area.local"
+  mobileOauthRedirectUrl: "area://oauth/callback"
+  runnerConcurrency: "5"
+  pollIntervalMs: "10000"
+  smtpHost: "smtp.area.example.com"
+  smtpPort: "587"
+  smtpFrom: "no-reply@area.example.com"
+
+secrets:
+  existingSecret: ""
+  oauthSecretName: "area-oauth-secrets"
+  dbPassword: ""
+  redisPassword: ""
+  jwtSecret: ""
+  oauthTokenEncryptionKey: ""
+  betterAuthSecret: ""

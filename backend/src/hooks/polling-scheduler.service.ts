@@ -3,15 +3,23 @@ import {
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Node } from '../workflows/entities/node.entity';
 import { Workflow } from '../workflows/entities/workflow.entity';
 import { PollingService } from './polling.service';
 
 export const DEFAULT_POLL_INTERVAL_MS = 60_000;
+
+/**
+ * Fixed PostgreSQL advisory lock key ensuring only one backend replica polls
+ * action nodes at a time. Because it is a session-level lock, PostgreSQL
+ * releases it automatically if the polling pod crashes or disconnects.
+ */
+export const POLLING_ADVISORY_LOCK_KEY = 70117011;
 
 @Injectable()
 export class PollingSchedulerService
@@ -28,6 +36,9 @@ export class PollingSchedulerService
     private readonly workflows: Repository<Workflow>,
     private readonly config: ConfigService,
     private readonly pollingService: PollingService,
+    @Optional()
+    @InjectDataSource()
+    private readonly dataSource?: DataSource,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -86,6 +97,44 @@ export class PollingSchedulerService
   }
 
   async tick(): Promise<number> {
+    if (!this.dataSource) {
+      return this.runTickWork();
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    let locked = false;
+
+    try {
+      const rows = (await queryRunner.query(
+        'SELECT pg_try_advisory_lock($1) AS locked',
+        [POLLING_ADVISORY_LOCK_KEY],
+      )) as Array<{ locked: boolean }>;
+      locked = Boolean(rows[0]?.locked);
+
+      if (!locked) {
+        this.lastTickAt = new Date();
+        return 0;
+      }
+
+      return await this.runTickWork();
+    } finally {
+      if (locked) {
+        await queryRunner
+          .query('SELECT pg_advisory_unlock($1)', [POLLING_ADVISORY_LOCK_KEY])
+          .catch((error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : 'Unknown unlock error';
+            this.logger.warn(
+              `Failed to release polling advisory lock: ${message}`,
+            );
+          });
+      }
+      await queryRunner.release();
+    }
+  }
+
+  private async runTickWork(): Promise<number> {
     const activeWorkflows = await this.workflows.find({
       where: { enabled: true },
       relations: { nodes: true },

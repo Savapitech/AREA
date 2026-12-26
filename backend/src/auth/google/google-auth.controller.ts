@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
   Body,
@@ -7,6 +8,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Optional,
   Post,
   Query,
   Req,
@@ -15,6 +17,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import type { Queue } from 'bullmq';
 import { toNodeHandler } from 'better-auth/node';
 import { GoogleAuthService } from './google-auth.service';
 import type { Request, Response } from 'express';
@@ -31,6 +34,7 @@ import { AuthService } from '../auth.service';
 import { LoginResponseDto } from '../dto/auth-response.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ApiErrorResponse } from '../../openapi/api-error-response.decorator';
+import { RUNS_QUEUE } from '../../queue/runs-queue';
 
 
 type GoogleLinkRequest = Request & {
@@ -41,6 +45,7 @@ type GoogleLinkRequest = Request & {
 
 const MOBILE_CALLBACK_URI = 'area://auth/google';
 const MOBILE_TICKET_TTL_MS = 60_000;
+const MOBILE_TICKET_KEY_PREFIX = 'area:oidc:mobile-ticket:';
 
 interface MobileLoginTicket {
   response: LoginResponseDto;
@@ -53,6 +58,9 @@ export class GoogleAuthController {
   constructor(
     private readonly googleAuthService: GoogleAuthService,
     private readonly authService: AuthService,
+    @Optional()
+    @InjectQueue(RUNS_QUEUE)
+    private readonly runsQueue?: Queue,
   ) {}
 
   /**
@@ -87,7 +95,21 @@ export class GoogleAuthController {
     return `${request.protocol}://${request.get('host')}`.replace(/\/+$/, '');
   }
 
-  private issueMobileTicket(loginResponse: LoginResponseDto): string {
+  private async issueMobileTicket(
+    loginResponse: LoginResponseDto,
+  ): Promise<string> {
+    const ticket = randomBytes(32).toString('base64url');
+
+    if (this.runsQueue) {
+      const client = await this.runsQueue.getBackend().client;
+      await client.set(
+        `${MOBILE_TICKET_KEY_PREFIX}${ticket}`,
+        JSON.stringify(loginResponse),
+        { PX: MOBILE_TICKET_TTL_MS },
+      );
+      return ticket;
+    }
+
     const now = Date.now();
     for (const [key, entry] of this.mobileTickets.entries()) {
       if (entry.expiresAt <= now) {
@@ -95,7 +117,6 @@ export class GoogleAuthController {
       }
     }
 
-    const ticket = randomBytes(32).toString('base64url');
     this.mobileTickets.set(ticket, {
       response: loginResponse,
       expiresAt: now + MOBILE_TICKET_TTL_MS,
@@ -197,7 +218,7 @@ export class GoogleAuthController {
     try {
       const identity = await this.googleAuthService.getIdentity(request);
       const loginResponse = await this.authService.loginGoogle(identity);
-      const ticket = this.issueMobileTicket(loginResponse);
+      const ticket = await this.issueMobileTicket(loginResponse);
       response.redirect(
         302,
         `${MOBILE_CALLBACK_URI}?ticket=${encodeURIComponent(ticket)}`,
@@ -224,12 +245,26 @@ export class GoogleAuthController {
     type: LoginResponseDto,
     description: 'Issues the AREA access token for the one-time mobile ticket.',
   })
-  exchangeMobileTicket(
+  async exchangeMobileTicket(
     @Body() body: { ticket?: unknown },
-  ): LoginResponseDto {
+  ): Promise<LoginResponseDto> {
     const ticket = typeof body?.ticket === 'string' ? body.ticket.trim() : '';
     if (!ticket) {
       throw new BadRequestException('Ticket is required.');
+    }
+
+    if (this.runsQueue) {
+      const client = await this.runsQueue.getBackend().client;
+      const key = `${MOBILE_TICKET_KEY_PREFIX}${ticket}`;
+      const raw = await client.get(key);
+      if (raw === null) {
+        throw new UnauthorizedException('Invalid or expired login ticket.');
+      }
+      const deleted = await client.del(key);
+      if (deleted === 0) {
+        throw new UnauthorizedException('Invalid or expired login ticket.');
+      }
+      return JSON.parse(raw) as LoginResponseDto;
     }
 
     const entry = this.mobileTickets.get(ticket);
