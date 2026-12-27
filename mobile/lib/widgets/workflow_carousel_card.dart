@@ -10,6 +10,7 @@ class WorkflowCarouselCard extends StatelessWidget {
     required this.isFocused,
     required this.onToggle,
     this.onTap,
+    this.onEdit,
     this.onDelete,
   });
 
@@ -17,6 +18,7 @@ class WorkflowCarouselCard extends StatelessWidget {
   final bool isFocused;
   final ValueChanged<bool> onToggle;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
   @override
@@ -84,6 +86,12 @@ class WorkflowCarouselCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                if (onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: t.builderEditTooltip,
+                    onPressed: onEdit,
+                  ),
                 if (onDelete != null)
                   IconButton(
                     icon: Icon(Icons.delete_outline, color: colorScheme.error),
