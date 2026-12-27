@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/models.dart';
 import '../../controllers/workflow_builder_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../service_logo.dart';
 import 'builder_helpers.dart';
 
 class NodeConfigSheet extends StatefulWidget {
@@ -176,10 +177,9 @@ class _NodeConfigSheetState extends State<NodeConfigSheet> {
                         .length;
                     final isCurrent = service.name == _service;
                     return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: colors.surfaceContainerHighest,
-                        foregroundColor: colors.onSurface,
-                        child: Icon(serviceIcon(service.name)),
+                      leading: ServiceAvatar(
+                        service: service.name,
+                        radius: 20,
                       ),
                       title: Text(
                         formatServiceName(service.name),
@@ -493,9 +493,12 @@ class _NodeConfigSheetState extends State<NodeConfigSheet> {
                             ? formatServiceName(_service)
                             : null,
                         placeholder: t.builderConfigServicePlaceholder,
-                        icon: _service.isNotEmpty
-                            ? serviceIcon(_service)
-                            : Icons.extension_outlined,
+                        leading: _service.isNotEmpty
+                            ? ServiceLogo(service: _service, size: 22)
+                            : Icon(
+                                Icons.extension_outlined,
+                                color: colors.onSurface,
+                              ),
                         onTap: _openServicePicker,
                       ),
                       const SizedBox(height: 12),
@@ -506,7 +509,10 @@ class _NodeConfigSheetState extends State<NodeConfigSheet> {
                             : null,
                         placeholder: t.builderConfigOperationPlaceholder,
                         subtitle: op?.description,
-                        icon: nodeKindIcon(widget.node.type),
+                        leading: Icon(
+                          nodeKindIcon(widget.node.type),
+                          color: colors.onSurface,
+                        ),
                         enabled: _service.isNotEmpty,
                         onTap: _openOperationPicker,
                       ),
@@ -693,7 +699,7 @@ class _SelectorTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.placeholder,
-    required this.icon,
+    required this.leading,
     required this.onTap,
     this.subtitle,
     this.enabled = true,
@@ -703,7 +709,7 @@ class _SelectorTile extends StatelessWidget {
   final String? value;
   final String placeholder;
   final String? subtitle;
-  final IconData icon;
+  final Widget leading;
   final VoidCallback onTap;
   final bool enabled;
 
@@ -729,7 +735,7 @@ class _SelectorTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
-                  Icon(icon, color: colors.onSurface),
+                  leading,
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import 'service_logo.dart';
 
 class WorkflowCarouselCard extends StatelessWidget {
   const WorkflowCarouselCard({
@@ -129,8 +130,8 @@ class WorkflowCarouselCard extends StatelessWidget {
                 children: workflow.services
                     .map(
                       (service) => Chip(
-                        label: Text(service),
-                        avatar: const Icon(Icons.extension_outlined, size: 16),
+                        label: Text(formatServiceDisplayName(service)),
+                        avatar: ServiceLogo(service: service, size: 16),
                         visualDensity: VisualDensity.compact,
                       ),
                     )

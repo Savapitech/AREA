@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../service_logo.dart';
 import 'builder_helpers.dart';
 
 class BuilderNodeCard extends StatelessWidget {
@@ -130,17 +131,15 @@ class BuilderNodeCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 6),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: colors.surfaceContainerHighest,
-                      foregroundColor: colors.onSurface,
-                      child: Icon(
-                        configured
-                            ? serviceIcon(node.service)
-                            : nodeKindIcon(node.type),
-                        size: 20,
+                    if (configured)
+                      ServiceAvatar(service: node.service, radius: 20)
+                    else
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: colors.surfaceContainerHighest,
+                        foregroundColor: colors.onSurface,
+                        child: Icon(nodeKindIcon(node.type), size: 20),
                       ),
-                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
