@@ -6,6 +6,7 @@ import '../controllers/workflows_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/workflow_carousel_card.dart';
 import '../widgets/workflow_list_item.dart';
+import 'workflow_builder_page.dart';
 import 'workflow_runs_page.dart';
 
 class WorkflowsScreen extends StatefulWidget {
@@ -77,6 +78,20 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _openBuilder({String? workflowId}) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => WorkflowBuilderPage(
+          api: widget.api,
+          workflowId: workflowId,
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      await _controller.refresh();
+    }
   }
 
   Future<void> _handleToggle(Workflow workflow, bool enable) async {
@@ -188,6 +203,12 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
               isList ? Icons.view_carousel_outlined : Icons.view_list_outlined,
             ),
           ),
+          const SizedBox(width: 6),
+          IconButton.filled(
+            onPressed: () => _openBuilder(),
+            tooltip: t.builderCreateTooltip,
+            icon: const Icon(Icons.add),
+          ),
         ],
       ),
     );
@@ -218,6 +239,11 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
         icon: Icons.account_tree_outlined,
         title: t.workflowsEmptyTitle,
         subtitle: t.workflowsEmptySubtitle,
+        action: FilledButton.icon(
+          onPressed: () => _openBuilder(),
+          icon: const Icon(Icons.add),
+          label: Text(t.builderCreateFirstAction),
+        ),
       );
     }
 
@@ -255,6 +281,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
           workflow: workflow,
           onTap: () => _openRuns(workflow),
           onToggle: (value) => _handleToggle(workflow, value),
+          onEdit: () => _openBuilder(workflowId: workflow.id),
           onDelete: widget.enableDelete ? () => _handleDelete(workflow) : null,
         );
       },
@@ -308,6 +335,7 @@ class _WorkflowsScreenState extends State<WorkflowsScreen> {
                           isFocused: index == _currentPage,
                           onTap: () => _openRuns(workflow),
                           onToggle: (value) => _handleToggle(workflow, value),
+                          onEdit: () => _openBuilder(workflowId: workflow.id),
                           onDelete: widget.enableDelete
                               ? () => _handleDelete(workflow)
                               : null,

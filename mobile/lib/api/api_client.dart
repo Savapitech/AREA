@@ -14,6 +14,64 @@ class ApiException implements Exception {
   String toString() => 'ApiException($statusCode): $body';
 }
 
+class SaveWorkflowException implements Exception {
+  const SaveWorkflowException({
+    required this.statusCode,
+    this.messages = const [],
+    this.locked = false,
+  });
+
+  final int statusCode;
+  final List<String> messages;
+  final bool locked;
+
+  static const _lockedMessages = {
+    'Disable the workflow before modifying its graph',
+    'Cannot replace the graph of a workflow with execution history',
+  };
+
+  factory SaveWorkflowException.fromResponse(
+    int statusCode,
+    String body, {
+    bool checkLocked = false,
+  }) {
+    final messages = _extractMessages(body);
+    final locked =
+        checkLocked && messages.any(_lockedMessages.contains);
+    return SaveWorkflowException(
+      statusCode: statusCode,
+      messages: messages,
+      locked: locked,
+    );
+  }
+
+  static List<String> _extractMessages(String body) {
+    if (body.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final raw = decoded['message'];
+        if (raw is String && raw.isNotEmpty) {
+          return [raw];
+        }
+        if (raw is List) {
+          return raw
+              .whereType<String>()
+              .where((m) => m.isNotEmpty)
+              .toList(growable: false);
+        }
+      }
+    } catch (_) {
+      // Ignore non-JSON error bodies.
+    }
+    return const [];
+  }
+
+  @override
+  String toString() =>
+      'SaveWorkflowException($statusCode, locked=$locked, messages=$messages)';
+}
+
 class ApiClient {
   ApiClient({required String baseUrl, this.token, http.Client? httpClient})
     : _baseUrl = _normalizeUrl(baseUrl),
@@ -242,5 +300,84 @@ class ApiClient {
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return WorkflowRunDetail.fromJson(data);
+  }
+
+  Future<List<CatalogueService>> getCatalogue() async {
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/about.json'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) return const [];
+    final server = decoded['server'];
+    if (server is! Map<String, dynamic>) return const [];
+    final services = server['services'];
+    if (services is! List) return const [];
+
+    return services
+        .whereType<Map<String, dynamic>>()
+        .map(CatalogueService.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<WorkflowDetail> getWorkflow(String id) async {
+    final encodedId = Uri.encodeComponent(id);
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/workflows/$encodedId'),
+      headers: _headers(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, response.body);
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return WorkflowDetail.fromJson(data);
+  }
+
+  Future<Workflow> createWorkflow({
+    required String name,
+    required WorkflowGraph graph,
+  }) async {
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/workflows'),
+      headers: _headers(jsonBody: true),
+      body: jsonEncode({'name': name, 'graph': graph.toJson()}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SaveWorkflowException.fromResponse(
+        response.statusCode,
+        response.body,
+      );
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return Workflow.fromJson(data);
+  }
+
+  Future<Workflow> updateWorkflow(
+    String id, {
+    required String name,
+    required WorkflowGraph graph,
+  }) async {
+    final encodedId = Uri.encodeComponent(id);
+    final response = await _http.patch(
+      Uri.parse('$_baseUrl/workflows/$encodedId'),
+      headers: _headers(jsonBody: true),
+      body: jsonEncode({'name': name, 'graph': graph.toJson()}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SaveWorkflowException.fromResponse(
+        response.statusCode,
+        response.body,
+        checkLocked: true,
+      );
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return Workflow.fromJson(data);
   }
 }

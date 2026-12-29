@@ -9,12 +9,14 @@ class WorkflowListItem extends StatelessWidget {
     required this.workflow,
     required this.onToggle,
     this.onTap,
+    this.onEdit,
     this.onDelete,
   });
 
   final Workflow workflow;
   final ValueChanged<bool> onToggle;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
   @override
@@ -107,6 +109,12 @@ class WorkflowListItem extends StatelessWidget {
               label: t.workflowToggleSemantics(workflow.name),
               child: Switch(value: workflow.enabled, onChanged: onToggle),
             ),
+            if (onEdit != null)
+              IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: t.builderEditTooltip,
+                onPressed: onEdit,
+              ),
             if (onDelete != null)
               IconButton(
                 icon: Icon(Icons.delete_outline, color: colorScheme.error),

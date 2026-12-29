@@ -18,6 +18,7 @@ dependencies:
   intl: any
   flutter_secure_storage: ^10.0.0
   flutter_web_auth_2: ^6.1.0
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +28,5 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/services/

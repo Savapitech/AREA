@@ -128,6 +128,103 @@ Labelling resolves an existing user-defined label by its name.
 - Gmail restricted scopes may require Google verification before
   public deployment.
 
+## Google Calendar
+
+Google Calendar shares its delegated OAuth 2.0 connection with Gmail.
+Both services use the same encrypted access and refresh tokens and the
+same authorization callback, `/oauth/gmail/callback`.
+
+### Configuration
+
+Enable the Google Calendar API in the Google Cloud project used by Gmail
+and add the following OAuth scope:
+
+`https://www.googleapis.com/auth/calendar.events`
+
+This permission allows AREA to read and create calendar events.
+
+Calendar requires `GOOGLE_CLIENT_ID` to be configured, as well as the
+delegated Gmail OAuth credentials. Without them, the services page shows
+Calendar as not configured and the server still starts.
+
+The delegated connection is separate from the Google OpenID Connect
+authentication used to sign in to AREA.
+
+### Existing connections
+
+Existing Gmail connections must be authorized again when Calendar is
+enabled, because their previously granted permissions do not necessarily
+include Calendar access.
+
+The server stores the scopes granted by Google and checks them before
+using an access token. If a required permission is missing, the user
+must reconnect the service.
+
+Disconnecting either Gmail or Calendar disconnects both services because
+they share the same authorization.
+
+### Available nodes
+
+| Node | Parameters | Keys |
+| ---- | ---------- | ---- |
+| `google_calendar.event_starting_soon` (Action) | `minutes` (1 to 10080) | `eventId`, `title`, `start`, `end`, `created`, `htmlLink` |
+| `google_calendar.event_created` (Action) | None | `eventId`, `title`, `start`, `end`, `created`, `htmlLink` |
+| `google_calendar.create_event` (REAction) | `title`, `start`, `end` | `eventId`, `htmlLink` |
+
+### Event starting soon
+
+The Action detects events starting within the configured number of
+minutes. Event times are compared as UTC instants, independently of
+the timezone of the event or the server.
+
+All-day events, cancelled events and events that have already started
+are ignored.
+
+Previously detected event identifiers are retained by the polling
+state, preventing repeated runs across consecutive polls.
+
+Unlike other polling Actions, this Action can trigger on its first
+poll when an upcoming event matches the configured interval.
+
+### Event created
+
+The first poll establishes a timestamp checkpoint and starts no run.
+
+Subsequent polls retrieve recently updated events and compare their
+creation timestamps with the previous checkpoint. Editing an existing
+event does not trigger a workflow.
+
+All-day events are supported. Recurring events are detected as newly
+created series rather than individual occurrences.
+
+### Create an event
+
+The REAction creates an event in the user's primary calendar. Its title,
+start and end parameters support key paths.
+
+Dates must use ISO 8601 date-time strings with an explicit UTC offset,
+for example:
+
+- Start: `2026-12-25T14:00:00+01:00`
+- End: `2026-12-25T15:00:00+01:00`
+
+The end must be strictly after the start. Validation is performed both
+when saving the workflow and when executing the node, after resolving
+key paths.
+
+The event identifier and Google Calendar link are published as outputs.
+
+### Limits
+
+- Only the user's primary calendar is supported.
+- Detection depends on the configured polling interval. An upcoming
+  event can be missed if it starts between two polls.
+- Event identifiers are retained to prevent repeated notifications,
+  increasing the size of the polling state over time.
+- As with other REActions, event creation is not idempotent when a run
+  is executed again after a runner failure.
+
+
 ### Testing
 
 From the backend directory:

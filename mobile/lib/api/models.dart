@@ -1,4 +1,19 @@
+import 'dart:math';
+
 export 'schema_dtos.dart';
+
+String generateUuidV4([Random? random]) {
+  final rng = random ?? Random.secure();
+  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-'
+      '${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-'
+      '${hex.substring(16, 20)}-'
+      '${hex.substring(20, 32)}';
+}
 
 class LoginResponse {
   const LoginResponse({
@@ -305,4 +320,282 @@ class WorkflowRunDetail {
   final WorkflowRun run;
   final Map<String, dynamic> event;
   final List<NodeResult> nodes;
+}
+
+enum WorkflowNodeType {
+  action('action'),
+  condition('condition'),
+  reaction('reaction');
+
+  const WorkflowNodeType(this.wireName);
+
+  final String wireName;
+
+  static WorkflowNodeType fromWire(String raw) {
+    return switch (raw) {
+      'action' => WorkflowNodeType.action,
+      'condition' => WorkflowNodeType.condition,
+      'reaction' => WorkflowNodeType.reaction,
+      _ => WorkflowNodeType.reaction,
+    };
+  }
+}
+
+class CatalogueParam {
+  const CatalogueParam({
+    required this.name,
+    required this.type,
+    required this.required,
+    required this.description,
+  });
+
+  factory CatalogueParam.fromJson(Map<String, dynamic> json) {
+    return CatalogueParam(
+      name: (json['name'] ?? '').toString(),
+      type: (json['type'] ?? 'string').toString(),
+      required: json['required'] == true,
+      description: (json['description'] ?? '').toString(),
+    );
+  }
+
+  final String name;
+  final String type;
+  final bool required;
+  final String description;
+}
+
+class CatalogueOperation {
+  const CatalogueOperation({
+    required this.name,
+    required this.description,
+    this.params = const [],
+    this.outputKeys = const [],
+  });
+
+  factory CatalogueOperation.fromJson(Map<String, dynamic> json) {
+    final rawParams = json['params'];
+    final params = rawParams is List
+        ? rawParams
+              .whereType<Map<String, dynamic>>()
+              .map(CatalogueParam.fromJson)
+              .toList(growable: false)
+        : const <CatalogueParam>[];
+
+    final rawOutputs = json['outputKeys'];
+    final outputKeys = rawOutputs is List
+        ? rawOutputs.map((e) => e.toString()).toList(growable: false)
+        : const <String>[];
+
+    return CatalogueOperation(
+      name: (json['name'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      params: params,
+      outputKeys: outputKeys,
+    );
+  }
+
+  final String name;
+  final String description;
+  final List<CatalogueParam> params;
+  final List<String> outputKeys;
+}
+
+class CatalogueService {
+  const CatalogueService({
+    required this.name,
+    this.actions = const [],
+    this.reactions = const [],
+    this.conditions = const [],
+  });
+
+  factory CatalogueService.fromJson(Map<String, dynamic> json) {
+    List<CatalogueOperation> parseOps(Object? raw) {
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map<String, dynamic>>()
+          .map(CatalogueOperation.fromJson)
+          .toList(growable: false);
+    }
+
+    return CatalogueService(
+      name: (json['name'] ?? '').toString(),
+      actions: parseOps(json['actions']),
+      reactions: parseOps(json['reactions']),
+      conditions: parseOps(json['conditions']),
+    );
+  }
+
+  final String name;
+  final List<CatalogueOperation> actions;
+  final List<CatalogueOperation> reactions;
+  final List<CatalogueOperation> conditions;
+
+  List<CatalogueOperation> operationsFor(WorkflowNodeType type) {
+    return switch (type) {
+      WorkflowNodeType.action => actions,
+      WorkflowNodeType.condition => conditions,
+      WorkflowNodeType.reaction => reactions,
+    };
+  }
+}
+
+class WorkflowNode {
+  const WorkflowNode({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.service,
+    required this.operation,
+    this.config = const {},
+    this.position = 0,
+  });
+
+  factory WorkflowNode.fromJson(Map<String, dynamic> json) {
+    final rawConfig = json['config'];
+    return WorkflowNode(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      type: WorkflowNodeType.fromWire((json['type'] ?? 'reaction').toString()),
+      service: (json['service'] ?? '').toString(),
+      operation: (json['operation'] ?? '').toString(),
+      config: rawConfig is Map<String, dynamic>
+          ? Map<String, dynamic>.from(rawConfig)
+          : const {},
+      position: json['position'] is int ? json['position'] as int : 0,
+    );
+  }
+
+  final String id;
+  final String name;
+  final WorkflowNodeType type;
+  final String service;
+  final String operation;
+  final Map<String, dynamic> config;
+  final int position;
+
+  bool get isConfigured => service.isNotEmpty && operation.isNotEmpty;
+
+  WorkflowNode copyWith({
+    String? id,
+    String? name,
+    WorkflowNodeType? type,
+    String? service,
+    String? operation,
+    Map<String, dynamic>? config,
+    int? position,
+  }) {
+    return WorkflowNode(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      service: service ?? this.service,
+      operation: operation ?? this.operation,
+      config: config ?? this.config,
+      position: position ?? this.position,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'type': type.wireName,
+    'service': service,
+    'operation': operation,
+    'config': config,
+    'position': position,
+  };
+}
+
+class WorkflowEdge {
+  const WorkflowEdge({
+    required this.sourceNodeId,
+    required this.targetNodeId,
+    this.branch,
+  });
+
+  factory WorkflowEdge.fromJson(Map<String, dynamic> json) {
+    final rawBranch = json['branch'];
+    return WorkflowEdge(
+      sourceNodeId: (json['sourceNodeId'] ?? '').toString(),
+      targetNodeId: (json['targetNodeId'] ?? '').toString(),
+      branch: rawBranch == 'true' || rawBranch == 'false'
+          ? rawBranch as String
+          : null,
+    );
+  }
+
+  final String sourceNodeId;
+  final String targetNodeId;
+  final String? branch;
+
+  Map<String, dynamic> toJson() => {
+    'sourceNodeId': sourceNodeId,
+    'targetNodeId': targetNodeId,
+    'branch': branch,
+  };
+}
+
+class WorkflowGraph {
+  const WorkflowGraph({required this.nodes, required this.edges});
+
+  factory WorkflowGraph.fromJson(Map<String, dynamic> json) {
+    final rawNodes = json['nodes'];
+    final rawEdges = json['edges'];
+    return WorkflowGraph(
+      nodes: rawNodes is List
+          ? rawNodes
+                .whereType<Map<String, dynamic>>()
+                .map(WorkflowNode.fromJson)
+                .toList(growable: false)
+          : const [],
+      edges: rawEdges is List
+          ? rawEdges
+                .whereType<Map<String, dynamic>>()
+                .map(WorkflowEdge.fromJson)
+                .toList(growable: false)
+          : const [],
+    );
+  }
+
+  final List<WorkflowNode> nodes;
+  final List<WorkflowEdge> edges;
+
+  WorkflowGraph withNewIds([Random? random]) {
+    final idMap = <String, String>{
+      for (final node in nodes) node.id: generateUuidV4(random),
+    };
+    return WorkflowGraph(
+      nodes: nodes
+          .map((node) => node.copyWith(id: idMap[node.id]!))
+          .toList(growable: false),
+      edges: edges
+          .map(
+            (edge) => WorkflowEdge(
+              sourceNodeId: idMap[edge.sourceNodeId] ?? edge.sourceNodeId,
+              targetNodeId: idMap[edge.targetNodeId] ?? edge.targetNodeId,
+              branch: edge.branch,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'nodes': nodes.map((n) => n.toJson()).toList(growable: false),
+    'edges': edges.map((e) => e.toJson()).toList(growable: false),
+  };
+}
+
+class WorkflowDetail {
+  const WorkflowDetail({required this.workflow, required this.graph});
+
+  factory WorkflowDetail.fromJson(Map<String, dynamic> json) {
+    return WorkflowDetail(
+      workflow: Workflow.fromJson(json),
+      graph: WorkflowGraph.fromJson(json),
+    );
+  }
+
+  final Workflow workflow;
+  final WorkflowGraph graph;
 }

@@ -27,6 +27,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
 import { typeOrmOptions } from './database/typeorm-options';
 import { GmailModule } from './services/gmail/gmail.module';
 import { TodoistModule } from './services/todoist/todoist.module';
+import { GoogleCalendarModule } from './services/google-calendar/google-calendar.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { TodoistModule } from './services/todoist/todoist.module';
     TodoistModule,
     SpotifyModule,
     GmailModule,
+    GoogleCalendarModule,
     RunsModule,
     HooksModule,
     WorkflowsModule,

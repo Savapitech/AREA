@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/service_logo.dart';
 
 class GoogleLoginException implements Exception {
   const GoogleLoginException(this.code);
@@ -198,7 +199,7 @@ class _LoginPageState extends State<LoginPage> {
                   height: 48,
                   child: OutlinedButton.icon(
                     onPressed: _isBusy ? null : _submitGoogle,
-                    icon: const Icon(Icons.login),
+                    icon: const ServiceLogo(service: 'google', size: 18),
                     label: Text(
                       _googleLoading
                           ? t.loginWithGoogleLoading
