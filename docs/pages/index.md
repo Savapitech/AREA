@@ -30,6 +30,7 @@ they rely on.
 | Know how the Actions are detected without a client | @ref hooks |
 | Know how long the server waits for a third party | @ref outgoing_calls |
 | Know which dependency is failing | @ref health_checks |
+| Know why a finished run can no longer be changed | @ref immutable_runs |
 | Know how services are connected with OAuth 2.0 and how their tokens are kept | @ref oauth_lifecycle |
 | Configure Google sign-in and understand account creation and linking | @ref google_authentication |
 | Know how third party tokens are encrypted and how encryption keys are managed | @ref token_encryption |
@@ -80,6 +81,7 @@ it on every pull request, fails on any Doxygen warning, and publishes it from
 - @subpage hooks
 - @subpage outgoing_calls
 - @subpage health_checks
+- @subpage immutable_runs
 - @subpage oauth_lifecycle
 - @subpage google_authentication
 - @subpage token_encryption

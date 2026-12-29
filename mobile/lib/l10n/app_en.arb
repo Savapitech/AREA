@@ -140,10 +140,207 @@
   "errorGoogleLoginFailed": "Google sign-in failed. Please try again.",
   "workflowToggleSemantics": "Toggle {name}",
   "@workflowToggleSemantics": {
-  "placeholders": {
-    "name": {
-      "type": "String"
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
-  }
+  },
+  "builderNewTitle": "New workflow",
+  "builderEditTitle": "Edit workflow",
+  "builderCreateTooltip": "Create workflow",
+  "builderCreateFirstAction": "Create a workflow",
+  "builderEditTooltip": "Edit workflow",
+  "builderSave": "Save",
+  "builderSaving": "Saving...",
+  "builderWorkflowNameLabel": "Workflow name",
+  "builderWorkflowNameHint": "e.g. GitHub issue to Discord",
+  "builderWorkflowNameRequired": "Please enter a workflow name.",
+  "builderLoadError": "Unable to load the workflow builder.",
+  "builderNotFoundError": "This workflow could not be found.",
+  "builderSaveErrorTitle": "Unable to save workflow",
+  "builderSaveGenericError": "Saving failed. Check the steps and try again.",
+  "builderLockedMessage": "This workflow is active or already has run history. Disable it or save a copy instead.",
+  "builderSaveCopy": "Save as copy",
+  "builderCopyName": "{name} (copy)",
+  "@builderCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "builderSavedMessage": "Workflow saved.",
+  "builderNodeKindAction": "ACTION",
+  "builderNodeKindCondition": "CONDITION",
+  "builderNodeKindReaction": "REACTION",
+  "builderStepConfigureAction": "Choose a trigger",
+  "builderStepConfigureCondition": "Choose a condition",
+  "builderStepConfigureReaction": "Choose a reaction",
+  "builderStepNotConfigured": "Needs setup",
+  "builderStepTapToConfigure": "Tap to configure",
+  "builderAddStepTooltip": "Add a step here",
+  "builderAddStepSheetTitle": "Add a step",
+  "builderAddReaction": "Add reaction",
+  "builderAddReactionSubtitle": "Runs an operation on a connected service.",
+  "builderAddCondition": "Add condition",
+  "builderAddConditionSubtitle": "Splits the flow into True and False branches.",
+  "builderAddConditionLimit": "A workflow can only contain one condition.",
+  "builderBranchTrue": "If True ({count})",
+  "@builderBranchTrue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "builderBranchFalse": "If False ({count})",
+  "@builderBranchFalse": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "builderBranchEmptyTitle": "Empty branch",
+  "builderBranchEmptySubtitle": "Add at least one reaction to this branch.",
+  "builderOtherBranchEmptyHint": "The \"{branch}\" branch also needs at least one reaction.",
+  "@builderOtherBranchEmptyHint": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "builderBranchTrueName": "If True",
+  "builderBranchFalseName": "If False",
+  "builderMoveUpTooltip": "Move step up",
+  "builderMoveDownTooltip": "Move step down",
+  "builderRemoveStepTooltip": "Remove step",
+  "builderRemoveConditionTitle": "Remove condition?",
+  "builderRemoveConditionMessage": "This condition has reactions in its branches. What would you like to do?",
+  "builderRemoveConditionKeepTrue": "Keep True branch",
+  "builderRemoveConditionAll": "Remove all",
+  "builderConfigTitle": "Configure step",
+  "builderConfigApply": "Apply",
+  "builderConfigCloseTooltip": "Close",
+  "builderConfigServiceLabel": "Service",
+  "builderConfigServicePlaceholder": "Select a service",
+  "builderConfigOperationLabel": "Operation",
+  "builderConfigOperationPlaceholder": "Select an operation",
+  "builderConfigNoServices": "No service available for this step type.",
+  "builderConfigParamsTitle": "Parameters",
+  "builderConfigNoParams": "This operation does not require any parameters.",
+  "builderConfigNodeNameLabel": "Step identifier",
+  "builderConfigNodeNameHelper": "Lowercase letters, digits and \"_\". Used for variables.",
+  "builderConfigNodeNameInvalid": "Must start with a lowercase letter (a-z, 0-9, _).",
+  "builderConfigNodeNameDuplicate": "This identifier is already used by another step.",
+  "builderConfigOutputsTitle": "Output variables",
+  "builderInsertVariable": "Variable",
+  "builderInsertVariableTooltip": "Insert a variable from a previous step",
+  "builderVariablePickerTitle": "Insert a variable",
+  "builderDiscardTitle": "Discard unsaved changes?",
+  "builderDiscardMessage": "Your unsaved changes will be lost.",
+  "builderDiscardConfirm": "Discard",
+  "builderParamRequiredBadge": "Required",
+  "builderErrorStepIncomplete": "Step \"{node}\": choose a service and an operation.",
+  "@builderErrorStepIncomplete": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorParamRequired": "Step \"{node}\": \"{param}\" is required.",
+  "@builderErrorParamRequired": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      },
+      "param": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorParamInvalidType": "Step \"{node}\": \"{param}\" must be a {type}.",
+  "@builderErrorParamInvalidType": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      },
+      "param": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorUnknownOperation": "Step \"{node}\": unknown operation.",
+  "@builderErrorUnknownOperation": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorInvalidNodeName": "Invalid step identifier: \"{node}\".",
+  "@builderErrorInvalidNodeName": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorDuplicateNodeName": "Step identifier \"{node}\" is used more than once.",
+  "@builderErrorDuplicateNodeName": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorConditionBranches": "The condition must have at least one reaction in both \"If True\" and \"If False\".",
+  "builderErrorKeyPathUnclosed": "A variable reference is not properly closed.",
+  "builderErrorKeyPathInvalid": "Invalid variable syntax: \"{expression}\".",
+  "@builderErrorKeyPathInvalid": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorKeyPathUnknownNode": "A variable references an unknown step: \"{node}\".",
+  "@builderErrorKeyPathUnknownNode": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorKeyPathNotAccessible": "Step \"{source}\" is not accessible from \"{target}\".",
+  "@builderErrorKeyPathNotAccessible": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorKeyPathUnknownOutput": "Unknown variable \"{key}\" on step \"{node}\".",
+  "@builderErrorKeyPathUnknownOutput": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderTypeString": "text",
+  "builderTypeNumber": "number",
+  "builderTypeBoolean": "boolean"
 }

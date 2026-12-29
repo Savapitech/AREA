@@ -303,4 +303,24 @@ describe('OAuthTokenService', () => {
       service.refreshAccessToken(provider, 'refresh-token'),
     ).rejects.toThrow(BadGatewayException);
   });
+
+  it('extracts the scopes granted by the provider', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({
+      access_token: 'access-token',
+      refresh_token: 'refresh-token',
+      expires_in: 3600,
+      scope: 'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events',
+    }));
+
+    const tokens = await service.exchangeCode(
+      provider,
+      authorizationCode,
+      codeVerifier,
+    );
+
+    expect(tokens.grantedScopes).toEqual([
+      'https://www.googleapis.com/auth/gmail.modify',
+      'https://www.googleapis.com/auth/calendar.events',
+    ]);
+  });
 });

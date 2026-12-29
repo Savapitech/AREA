@@ -447,4 +447,37 @@ describe('OAuthController', () => {
 
     expect(oauthService.listConnections).not.toHaveBeenCalled();
   });
+
+  it('sets Calendar OAuth cookies on the shared Gmail callback path', async () => {
+    oauthService.connect.mockResolvedValue({
+      authorizationUrl: 'https://mock.example/authorize',
+      state: STATE,
+      codeVerifier: VERIFIER,
+      callbackService: 'gmail',
+    });
+
+    await controller.connect(
+      'google_calendar',
+      authenticatedRequest() as never,
+      response as unknown as Response,
+    );
+
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_state',
+      STATE,
+      expect.objectContaining({
+        httpOnly: true,
+        path: '/oauth/gmail/callback',
+      }),
+    );
+
+    expect(response.cookie).toHaveBeenCalledWith(
+      'area_oauth_pkce',
+      VERIFIER,
+      expect.objectContaining({
+        httpOnly: true,
+        path: '/oauth/gmail/callback',
+      }),
+    );
+  });
 });

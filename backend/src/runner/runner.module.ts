@@ -17,6 +17,7 @@ import { NotionModule } from '../services/notion/notion.module';
 import { SpotifyModule } from '../services/spotify/spotify.module';
 import { GmailModule } from '../services/gmail/gmail.module';
 import { TodoistModule } from '../services/todoist/todoist.module';
+import { GoogleCalendarModule } from '../services/google-calendar/google-calendar.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { TodoistModule } from '../services/todoist/todoist.module';
     NotionModule,
     SpotifyModule,
     TodoistModule,
+    GoogleCalendarModule,
   ],
   providers: [RunProcessor, RunExecutor],
 })

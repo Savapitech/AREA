@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import 'service_logo.dart';
 
 class WorkflowCarouselCard extends StatelessWidget {
   const WorkflowCarouselCard({
@@ -10,6 +11,7 @@ class WorkflowCarouselCard extends StatelessWidget {
     required this.isFocused,
     required this.onToggle,
     this.onTap,
+    this.onEdit,
     this.onDelete,
   });
 
@@ -17,6 +19,7 @@ class WorkflowCarouselCard extends StatelessWidget {
   final bool isFocused;
   final ValueChanged<bool> onToggle;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
   @override
@@ -84,6 +87,12 @@ class WorkflowCarouselCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                if (onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: t.builderEditTooltip,
+                    onPressed: onEdit,
+                  ),
                 if (onDelete != null)
                   IconButton(
                     icon: Icon(Icons.delete_outline, color: colorScheme.error),
@@ -121,8 +130,8 @@ class WorkflowCarouselCard extends StatelessWidget {
                 children: workflow.services
                     .map(
                       (service) => Chip(
-                        label: Text(service),
-                        avatar: const Icon(Icons.extension_outlined, size: 16),
+                        label: Text(formatServiceDisplayName(service)),
+                        avatar: ServiceLogo(service: service, size: 16),
                         visualDensity: VisualDensity.compact,
                       ),
                     )
