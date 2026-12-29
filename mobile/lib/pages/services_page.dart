@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../api/oauth_browser_auth.dart';
 import '../controllers/services_controller.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/service_logo.dart';
 
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({
@@ -243,11 +244,7 @@ class _ServiceTile extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: colors.secondaryContainer,
-              foregroundColor: colors.onSecondaryContainer,
-              child: Icon(_serviceIcon(item.service)),
-            ),
+            ServiceAvatar(service: item.service, radius: 22),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -308,33 +305,4 @@ class _ServiceTile extends StatelessWidget {
   }
 }
 
-String _formatServiceName(String raw) {
-  switch (raw.toLowerCase()) {
-    case 'github':
-      return 'GitHub';
-    case 'discord':
-      return 'Discord';
-    case 'google':
-      return 'Google';
-    case 'spotify':
-      return 'Spotify';
-    default:
-      if (raw.isEmpty) return raw;
-      return raw[0].toUpperCase() + raw.substring(1);
-  }
-}
-
-IconData _serviceIcon(String raw) {
-  switch (raw.toLowerCase()) {
-    case 'github':
-      return Icons.code;
-    case 'discord':
-      return Icons.forum_outlined;
-    case 'google':
-      return Icons.mail_outline;
-    case 'spotify':
-      return Icons.music_note_outlined;
-    default:
-      return Icons.extension_outlined;
-  }
-}
+String _formatServiceName(String raw) => formatServiceDisplayName(raw);

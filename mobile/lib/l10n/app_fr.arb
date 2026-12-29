@@ -124,5 +124,202 @@
   "errorGoogleLoginConflict": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre mot de passe pour lier Google.",
   "errorGoogleLoginUnavailable": "La connexion avec Google est actuellement indisponible.",
   "errorGoogleLoginFailed": "La connexion avec Google a échoué. Veuillez réessayer.",
-  "workflowToggleSemantics": "Activer ou désactiver {name}"
+  "workflowToggleSemantics": "Activer ou désactiver {name}",
+  "builderNewTitle": "Nouveau workflow",
+  "builderEditTitle": "Modifier le workflow",
+  "builderCreateTooltip": "Créer un workflow",
+  "builderCreateFirstAction": "Créer un workflow",
+  "builderEditTooltip": "Modifier le workflow",
+  "builderSave": "Enregistrer",
+  "builderSaving": "Enregistrement...",
+  "builderWorkflowNameLabel": "Nom du workflow",
+  "builderWorkflowNameHint": "Ex. Issue GitHub vers Discord",
+  "builderWorkflowNameRequired": "Veuillez saisir un nom pour le workflow.",
+  "builderLoadError": "Impossible de charger le constructeur.",
+  "builderNotFoundError": "Ce workflow est introuvable.",
+  "builderSaveErrorTitle": "Impossible d'enregistrer le workflow",
+  "builderSaveGenericError": "L'enregistrement a échoué. Vérifiez les étapes et réessayez.",
+  "builderLockedMessage": "Ce workflow est actif ou possède déjà un historique d'exécutions. Désactivez-le ou enregistrez une copie.",
+  "builderSaveCopy": "Enregistrer une copie",
+  "builderCopyName": "{name} (copie)",
+  "@builderCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "builderSavedMessage": "Workflow enregistré.",
+  "builderNodeKindAction": "ACTION",
+  "builderNodeKindCondition": "CONDITION",
+  "builderNodeKindReaction": "RÉACTION",
+  "builderStepConfigureAction": "Choisir un déclencheur",
+  "builderStepConfigureCondition": "Choisir une condition",
+  "builderStepConfigureReaction": "Choisir une réaction",
+  "builderStepNotConfigured": "À configurer",
+  "builderStepTapToConfigure": "Appuyez pour configurer",
+  "builderAddStepTooltip": "Ajouter une étape ici",
+  "builderAddStepSheetTitle": "Ajouter une étape",
+  "builderAddReaction": "Ajouter une réaction",
+  "builderAddReactionSubtitle": "Exécute une opération sur un service connecté.",
+  "builderAddCondition": "Ajouter une condition",
+  "builderAddConditionSubtitle": "Divise le flux en branches Si Vrai et Si Faux.",
+  "builderAddConditionLimit": "Un workflow ne peut contenir qu'une seule condition.",
+  "builderBranchTrue": "Si Vrai ({count})",
+  "@builderBranchTrue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "builderBranchFalse": "Si Faux ({count})",
+  "@builderBranchFalse": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "builderBranchEmptyTitle": "Branche vide",
+  "builderBranchEmptySubtitle": "Ajoutez au moins une réaction dans cette branche.",
+  "builderOtherBranchEmptyHint": "La branche « {branch} » doit aussi contenir au moins une réaction.",
+  "@builderOtherBranchEmptyHint": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "builderBranchTrueName": "Si Vrai",
+  "builderBranchFalseName": "Si Faux",
+  "builderMoveUpTooltip": "Monter l'étape",
+  "builderMoveDownTooltip": "Descendre l'étape",
+  "builderRemoveStepTooltip": "Supprimer l'étape",
+  "builderRemoveConditionTitle": "Supprimer la condition ?",
+  "builderRemoveConditionMessage": "Cette condition contient des réactions dans ses branches. Que souhaitez-vous faire ?",
+  "builderRemoveConditionKeepTrue": "Garder « Si Vrai »",
+  "builderRemoveConditionAll": "Tout supprimer",
+  "builderConfigTitle": "Configurer l'étape",
+  "builderConfigApply": "Appliquer",
+  "builderConfigCloseTooltip": "Fermer",
+  "builderConfigServiceLabel": "Service",
+  "builderConfigServicePlaceholder": "Sélectionner un service",
+  "builderConfigOperationLabel": "Opération",
+  "builderConfigOperationPlaceholder": "Sélectionner une opération",
+  "builderConfigNoServices": "Aucun service disponible pour ce type d'étape.",
+  "builderConfigParamsTitle": "Paramètres",
+  "builderConfigNoParams": "Cette opération ne nécessite aucun paramètre.",
+  "builderConfigNodeNameLabel": "Identifiant de l'étape",
+  "builderConfigNodeNameHelper": "Lettres minuscules, chiffres et « _ ». Utilisé pour les variables.",
+  "builderConfigNodeNameInvalid": "Doit commencer par une lettre minuscule (a-z, 0-9, _).",
+  "builderConfigNodeNameDuplicate": "Cet identifiant est déjà utilisé par une autre étape.",
+  "builderConfigOutputsTitle": "Variables produites",
+  "builderInsertVariable": "Variable",
+  "builderInsertVariableTooltip": "Insérer une variable d'une étape précédente",
+  "builderVariablePickerTitle": "Insérer une variable",
+  "builderDiscardTitle": "Quitter sans enregistrer ?",
+  "builderDiscardMessage": "Vos modifications non enregistrées seront perdues.",
+  "builderDiscardConfirm": "Quitter",
+  "builderParamRequiredBadge": "Requis",
+  "builderErrorStepIncomplete": "Étape « {node} » : sélectionnez un service et une opération.",
+  "@builderErrorStepIncomplete": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorParamRequired": "Étape « {node} » : le paramètre « {param} » est requis.",
+  "@builderErrorParamRequired": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      },
+      "param": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorParamInvalidType": "Étape « {node} » : le paramètre « {param} » doit être de type {type}.",
+  "@builderErrorParamInvalidType": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      },
+      "param": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorUnknownOperation": "Étape « {node} » : opération non reconnue.",
+  "@builderErrorUnknownOperation": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorInvalidNodeName": "Identifiant d'étape invalide : « {node} ».",
+  "@builderErrorInvalidNodeName": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorDuplicateNodeName": "L'identifiant « {node} » est utilisé plusieurs fois.",
+  "@builderErrorDuplicateNodeName": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorConditionBranches": "La condition doit contenir au moins une réaction dans « Si Vrai » et dans « Si Faux ».",
+  "builderErrorKeyPathUnclosed": "Une référence de variable n'est pas fermée correctement.",
+  "builderErrorKeyPathInvalid": "Syntaxe de variable invalide : « {expression} ».",
+  "@builderErrorKeyPathInvalid": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorKeyPathUnknownNode": "Une variable fait référence à une étape inconnue : « {node} ».",
+  "@builderErrorKeyPathUnknownNode": {
+    "placeholders": {
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorKeyPathNotAccessible": "L'étape « {source} » n'est pas accessible depuis « {target} ».",
+  "@builderErrorKeyPathNotAccessible": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "builderErrorKeyPathUnknownOutput": "Variable « {key} » inconnue sur l'étape « {node} ».",
+  "@builderErrorKeyPathUnknownOutput": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "node": {
+        "type": "String"
+      }
+    }
+  },
+  "builderTypeString": "texte",
+  "builderTypeNumber": "nombre",
+  "builderTypeBoolean": "booléen"
 }
